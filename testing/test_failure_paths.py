@@ -1900,7 +1900,7 @@ def test_bundled_quotes_db_is_valid_utf8():
 
 
 def test_history_module_does_not_download_when_local_db_is_missing(monkeypatch):
-    monkeypatch.setattr(history_module, "LOCAL_DB_PATH", Path("/tmp/pc1-missing-history.json"))
+    monkeypatch.setattr(history_module, "HISTORY_DIR", Path("/tmp/pc1-missing-history"))
 
     events = history_module.get_events_for_today()
 
@@ -2058,6 +2058,9 @@ def test_adventure_ignores_invalid_choice_without_printing(monkeypatch, tmp_path
             return None
 
         def print_body(self, text):
+            self.bodies.append(text)
+
+        def print_bold(self, text):
             self.bodies.append(text)
 
         def print_caption(self, *args, **kwargs):  # noqa: ARG002

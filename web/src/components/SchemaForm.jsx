@@ -5,6 +5,7 @@ import KeyValueList from './widgets/KeyValueList';
 import PresetSelect from './widgets/PresetSelect';
 import WebhookTest from './widgets/WebhookTest';
 import ActionButton from './widgets/ActionButton';
+import AdventureProgress from './widgets/AdventureProgress';
 import RichTextEditor from './widgets/RichTextEditor';
 import ImageWidget from './widgets/ImageWidget';
 import SlackHelp from './widgets/SlackHelp';
@@ -428,14 +429,26 @@ const SchemaField = ({
         );
     }
     
+    if (widget === 'adventure-progress') {
+        return (
+            <div className="mb-6">
+                <FieldHeading title={title} description={description} />
+                <AdventureProgress moduleId={moduleId} />
+            </div>
+        );
+    }
+
     if (widget === 'action-button') {
         return (
-            <ActionButton
-                schema={schema}
-                uiSchema={uiSchema}
-                moduleId={moduleId}
-                onActionComplete={onActionComplete}
-            />
+            <div className="mb-6">
+                <FieldHeading title={title} description={description} />
+                <ActionButton
+                    schema={schema}
+                    uiSchema={uiSchema}
+                    moduleId={moduleId}
+                    onActionComplete={onActionComplete}
+                />
+            </div>
         );
     }
     
@@ -777,9 +790,9 @@ const SchemaField = ({
                     aria-describedby={errorId}
                 >
                     {!required && <option value="">Select...</option>}
-                    {schema.enum.map((option) => (
+                    {schema.enum.map((option, index) => (
                         <option key={option} value={option}>
-                            {option}
+                            {schema.enumNames?.[index] ?? option}
                         </option>
                     ))}
                 </select>

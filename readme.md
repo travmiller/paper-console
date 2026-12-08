@@ -400,7 +400,7 @@ paper-console/
 
 **Maze:** Easy / Medium / Hard; printable maze (bitmap) with start/end markers.
 
-**Adventure:** Interactive choose-your-own-adventure; uses dial + button (prints story nodes, exits to normal channel use when done).
+**Adventure:** Interactive choose-your-own-adventure stories; uses dial + button (prints story nodes, exits to normal channel use when done). Pick one story in settings or let the player choose from a menu on the device. Stories are plain-text files in `app/data/adventures/` (format documented in `app/adventure_stories.py`); `testing/test_adventure.py` checks every story for dead ends, typos and unreachable endings. **Restart from the beginning** in the module settings erases saved progress.
 
 **Astronomy:** Sunrise/sunset, moon phase, sun path graphic; uses global location.
 
@@ -412,19 +412,19 @@ paper-console/
 
 **Text / Note:** Rich text (TipTap JSON): headings, lists, bold/italic, horizontal rules.
 
-**Quotes:** Offline DB of thousands of quotes; random quote per print.
+**Quotes:** Offline DB of thousands of quotes (including Wikiquote, CC BY-SA); random quote per print.
 
-**Journal Prompt:** Offline prompt library; random prompt per print.
+**Journal Prompt:** Offline library of 1,000+ prompts; random prompt per print.
 
-**History:** Offline “on this day” events; optional event count in config.
+**History:** Offline “on this day” events from Wikipedia (CC BY-SA), favouring its curated anniversaries; optional event count in config. Data sources and rebuild scripts: `docs/data-sources.md`.
 
 **System Monitor:** Hostname, IP, WiFi, disk/memory bars, uptime, load, CPU temp (where available).
 
-**Word of the Day:** Merriam Webster's word of the day
+**Word of the Day:** Merriam-Webster's word of the day when online; otherwise one of 1,009 built-in words (part of speech, pronunciation, definition, example and origin), the same word all day. A setting switches to built-in words only.
 
 **Crossword:** Easy / Medium / Hard; generated crossword puzzle printed as bitmap grid.
 
-**Word Search:** Easy / Hard; generated word search puzzle printed as bitmap grid.
+**Word Search:** Easy / Hard; generated word search puzzle printed as bitmap grid. Each puzzle has a theme (66 to choose from, or a surprise), printed as its title, and a few unlisted theme words hidden as a bonus.
 
 ---
 

@@ -55,7 +55,7 @@ ANTIPATHY,A deep-seated feeling of aversion or dislike,hard
 ANVIL,Heavy iron block for shaping metal,easy
 AORTA,The main artery of the body,hard
 APATHETIC,Showing or feeling no interest or concern,hard
-APEX,Highest point,hard
+APEX,Tip-top point of a pyramid or a career,hard
 APPLE,Common red or green fruit,easy
 APRICOT,A small soft orange fruit,easy
 APRIL,The fourth month; known for April Fools' Day,easy
@@ -112,7 +112,7 @@ BALLOT,Method of voting,easy
 BANANA,A long curved yellow tropical fruit,easy
 BANDWIDTH,The maximum rate of data transfer in a network,hard
 BANGKOK,The bustling capital city of Thailand,easy
-BANNER,Flag or sign,easy
+BANNER,Long strip of cloth with a message on it,easy
 BARBIE,Iconic fashion doll created by Mattel,easy
 BARITONE,A male singing voice between tenor and bass,hard
 BAROMETER,An instrument that measures atmospheric pressure,hard
@@ -175,7 +175,7 @@ BROADWAY,Famous theater district in New York City,easy
 BRONZE,A third-place medal or the brown metal alloy,easy
 BROOCH,Decorative jewelry pin,hard
 BROWSER,Software used to access and navigate websites,easy
-BUFFER,Protective barrier,hard
+BUFFER,Cushion that softens a bump,hard
 BUNKER,A reinforced shelter or defensive structure,hard
 BUOY,A floating marker used at sea,easy
 BURROW,Animal’s underground home,easy
@@ -199,13 +199,13 @@ CANADA,Country known for the maple leaf and ice hockey,easy
 CANDLE,A wax stick used for light,easy
 CANDOR,The quality of being open and honest,hard
 CANDY,A sweet confection made mostly from sugar,easy
-CANOPY,Overhead covering,easy
+CANOPY,Leafy roof of a rainforest,easy
 CANVAS,A strong cloth used for painting or sails,easy
 CANYON,A deep gorge typically carved by a river,easy
 CAPILLARY,A tiny blood vessel in the body,hard
 CAPRICIOUS,Given to sudden and unaccountable changes of mood,hard
 CARAPACE,Hard outer shell of an animal,hard
-CARAVAN,Group traveling together,easy
+CARAVAN,Line of camels crossing the desert,easy
 CARBON,The element that forms the chemical basis of all life,easy
 CARNIVAL,A festive season with parades and entertainment,easy
 CARNIVORE,Meat-eating animal,easy
@@ -248,7 +248,7 @@ CHOCOLATE,A sweet treat made from cocoa,easy
 CHOREOGRAPHY,The art of creating and arranging dance sequences,hard
 CHORUS,A large group of singers performing together,easy
 CHROME,The web browser developed by Google,easy
-CHRONIC,Long-lasting condition,hard
+CHRONIC,Lasting a long time or coming back often,hard
 CHRONICLE,A factual written account of events over time,hard
 CHRONOLOGY,Arrangement of events in time order,hard
 CINEMA,A building where films are screened for an audience,easy
@@ -258,7 +258,7 @@ CIRCLE,A perfectly round flat shape,easy
 CIRCUIT,A closed path through which electricity flows,hard
 CIRCUMSPECT,Wary and unwilling to take risks,hard
 CITADEL,A fortress protecting a city,hard
-CLAN,Extended family group,easy
+CLAN,Scottish family group with its own tartan,easy
 CLAY,A soft earth material used in pottery,easy
 CLICK,The act of pressing a mouse button to select something,easy
 CLIENT,A computer or app that requests data from a server,hard
@@ -289,7 +289,7 @@ COMPUTER,Electronic data processing machine,easy
 CONCERT,A live musical performance,easy
 CONCILIATORY,Intended to placate or pacify someone,hard
 CONDUCTOR,A person who directs an orchestra or choir,easy
-CONDUIT,Channel for conveying fluids,hard
+CONDUIT,Pipe or tube that carries water or wires,hard
 CONE,A three-dimensional shape with a circular base tapering to a point,easy
 CONFETTI,Tiny pieces of colored paper thrown at celebrations,easy
 CONIFER,Cone-bearing tree,hard
@@ -301,7 +301,7 @@ COPPER,A reddish-brown metal used in electrical wiring,easy
 COPY,To make an identical duplicate of a file or text,easy
 CORAL,A marine organism forming reefs,easy
 CORN,A tall cereal crop producing yellow kernels on a cob,easy
-CORRIDOR,Long passageway,easy
+CORRIDOR,Long hallway with doors along it,easy
 COSMOS,The universe seen as a whole,hard
 COSPLAY,The practice of dressing up as a fictional character,easy
 COSTUME,Special clothing worn by an actor for a role,easy
@@ -325,7 +325,7 @@ CUSTODIAN,A person responsible for maintenance or care,hard
 CYCLING,Sport of racing on bicycles,easy
 CYCLONE,A large-scale air mass rotating around a low-pressure center,hard
 CYLINDER,A three-dimensional shape with two circular ends,easy
-DAHLIA,Type of flowering plant,hard
+DAHLIA,Pom-pom flower that blooms in late summer,hard
 DAISY,A small white-petaled flower with a yellow center,easy
 DALLAS,Major city in north Texas,easy
 DANDELION,Common yellow wildflower and weed,easy
@@ -334,7 +334,7 @@ DATA,Facts and information collected for analysis,easy
 DAY,A period of twenty-four hours,easy
 DEARTH,A scarcity or lack of something,hard
 DEBILITATE,To make someone weak and infirm,hard
-DEBRIS,Scattered fragments from destruction,hard
+DEBRIS,Bits and pieces left after a storm,hard
 DECADE,A period of ten years,easy
 DECATHLON,An athletics competition with ten different events,hard
 DECEMBER,The twelfth and final month; associated with Christmas,easy
@@ -354,10 +354,10 @@ DESKTOP,The main graphical interface of a computer screen,easy
 DESPOT,Tyrannical ruler,hard
 DESSERT,A sweet course served at the end of a meal,easy
 DESTITUTE,Without the basic necessities of life,hard
-DETOUR,Alternate route,easy
+DETOUR,Roundabout route around roadwork,easy
 DETROIT,The Motor City of Michigan known for car manufacturing,easy
 DIABETES,A chronic disease affecting blood sugar regulation,easy
-DIAGRAM,Visual representation,easy
+DIAGRAM,Labeled drawing that shows how something works,easy
 DIAMETER,The length of a straight line through the center of a circle,hard
 DIAPHANOUS,Light; delicate; translucent,hard
 DICE,Small cubes with numbered faces used in many board games,easy
@@ -407,7 +407,7 @@ ECLECTIC,Deriving ideas or style from diverse sources,hard
 ECLIPSE,An event where one celestial body blocks another,easy
 ECONOMY,System of production and consumption in a society,hard
 ECOSYSTEM,A community of living organisms and their environment,easy
-EDDY,Swirling current of water,hard
+EDDY,Little whirlpool in a stream,hard
 EDIFICE,A large imposing building,hard
 EFFERVESCENT,Vivacious and enthusiastic,hard
 EGREGIOUS,Outstandingly bad; shocking,hard
@@ -422,7 +422,7 @@ ELUCIDATE,To make something clear by explaining it,hard
 ELVIS,The King of Rock and Roll,easy
 EMAIL,Electronic messages sent and received via the internet,easy
 EMBERS,Glowing remains of a dying fire,easy
-EMBLEM,Symbol or badge,easy
+EMBLEM,Badge or crest that stands for a group,easy
 EMINEM,Rapper known as The Real Slim Shady,easy
 EMMY,Television industry award,easy
 EMOJI,A small digital image used to express an emotion,easy
@@ -431,7 +431,7 @@ EMULATE,To match or surpass by imitation,hard
 ENCLAVE,Territory within another territory,hard
 ENCORE,A repeat performance demanded by an appreciative audience,easy
 ENCRYPTION,The process of converting data into a coded format,hard
-ENDEAVOR,Serious attempt,easy
+ENDEAVOR,A serious try; or NASA's space shuttle,easy
 ENERVATE,To cause someone to feel drained of energy,hard
 ENGRAVE,Carve into a surface,easy
 ENIGMA,Something mysterious or puzzling,hard
@@ -458,9 +458,9 @@ EUROPA,An icy moon of Jupiter that may harbour a liquid ocean,hard
 EVENING,The period of time at the end of the day before night,easy
 EVEREST,The world's highest mountain peak,easy
 EVOLUTION,The process by which living things change over generations,easy
-EVOLVE,Develop gradually,easy
+EVOLVE,Change gradually over time,easy
 EXACERBATE,To make a problem or bad situation worse,hard
-EXCAVATE,Dig out material,easy
+EXCAVATE,Dig up like an archaeologist,easy
 EXCULPATE,To show or declare that someone is not guilty,hard
 EXILE,Forced removal from home,easy
 FABLE,A short story that teaches a moral lesson,easy
@@ -480,7 +480,7 @@ FASTIDIOUS,Very attentive to accuracy and detail,hard
 FATHOM,Unit of depth or to understand,hard
 FAUNA,Animal life of a region,hard
 FEBRUARY,The shortest month; usually 28 days,easy
-FELINE,Cat-like animal,easy
+FELINE,Cat-like; or a cat,easy
 FENCING,Sword-fighting combat sport,easy
 FERAL,Wild and untamed,hard
 FERMENTATION,Process of converting sugars into acids or alcohol,easy
@@ -504,10 +504,10 @@ FLOURISH,To grow or develop in a healthy way,easy
 FLOWER,The colorful part of a plant,easy
 FLUX,Continuous change,hard
 FOIBLE,A minor weakness or eccentricity in character,hard
-FOIL,Thin sheet of metal,easy
+FOIL,Shiny wrap for leftovers,easy
 FOLDER,A named container for organizing files on a computer,easy
 FOLLOWER,Someone who subscribes to another user's online content,easy
-FORAGE,Search for food,easy
+FORAGE,Hunt around for food like a squirrel,easy
 FOREST,A large area covered with trees,easy
 FORK,An eating utensil with two or more prongs,easy
 FORMIDABLE,Inspiring fear or respect through power or size,hard
@@ -516,7 +516,7 @@ FORTUITOUS,Happening by a lucky accident,hard
 FOSSIL,The preserved remains of an ancient organism,easy
 FOUNTAIN,A structure that sends water into the air,easy
 FRACTION,A number representing part of a whole,easy
-FRAGMENT,Broken piece,easy
+FRAGMENT,A leftover bit of a broken plate or a half-remembered dream,easy
 FRANCE,Country home to the Eiffel Tower and the Louvre,easy
 FREEZER,A kitchen appliance that keeps food frozen,easy
 FRESCO,Painting on wet plaster,hard
@@ -526,7 +526,7 @@ FRIEND,A person with whom one has a bond of mutual affection,easy
 FRIVOLOUS,Not having any serious purpose or value,hard
 FRODO,Hobbit who carried the One Ring to Mordor,easy
 FURNACE,An enclosed structure for heating,easy
-FUSION,Joining together,easy
+FUSION,Jazz-rock blend; or how the sun makes energy,easy
 GADGET,A small clever mechanical or electronic device,easy
 GAGA,Lady known for eccentric pop and fashion,easy
 GAINSAY,Deny or contradict a fact or statement,hard
@@ -552,16 +552,16 @@ GHOST,The spirit of a dead person,easy
 GIFT,An item given to someone without payment,easy
 GIGABYTE,A unit of digital data equal to one billion bytes,easy
 GLACIER,A slow-moving mass of ice,easy
-GLASS,A transparent drinking container,easy
+GLASS,Window material made from melted sand,easy
 GLIDER,A light aircraft without an engine,hard
-GLIMMER,Faint light,easy
+GLIMMER,Faint flicker of light or hope,easy
 GLOVES,Hand coverings for warmth or protection,easy
 GLYPH,A symbolic figure or carved character,hard
 GOAL,The structure into which a ball is scored; worth one point,easy
 GOALKEEPER,The player who guards the goal in soccer or hockey,hard
 GOLD,A precious yellow metal used in jewelry and currency,easy
 GOLLUM,Wretched creature obsessed with the One Ring,easy
-GONDOLA,Flat-bottomed boat,easy
+GONDOLA,Boat poled along Venice's canals,easy
 GORGE,A narrow steep-sided valley,hard
 GOSSAMER,Something very light; delicate; or insubstantial,hard
 GRAMMY,Music industry's top award,easy
@@ -589,7 +589,7 @@ HALLOW,To honor or regard as holy,hard
 HALLOWEEN,October 31st holiday,easy
 HAMBURGER,A ground beef patty served in a bread bun,easy
 HAMILTON,Award-winning musical by Lin-Manuel Miranda,easy
-HAMLET,Small village,easy
+HAMLET,Tiny village; or Shakespeare's Danish prince,easy
 HAMMER,A tool used to hit nails,easy
 HAMSTER,Small furry pet rodent,easy
 HANDBALL,Team sport where players throw a ball into a goal,easy
@@ -603,17 +603,17 @@ HARVEST,The process of gathering crops,easy
 HASHTAG,A word preceded by the hash symbol used online,easy
 HAT,A covering worn on the head,easy
 HAUGHTY,Arrogantly superior and disdainful,hard
-HAVEN,Place of safety,easy
+HAVEN,Safe harbor,easy
 HAWAII,US state made up of volcanic islands in the Pacific,easy
 HEADLINE,The large title at the top of a news article,easy
 HEART,The muscle that pumps blood around the body,easy
 HEDONISTIC,Devoted to the pursuit of pleasure,hard
 HELICOPTER,Aircraft with rotating blades,easy
 HELIUM,The lightest noble gas used to fill party balloons,easy
-HELIX,Spiral shape,hard
+HELIX,Twisty shape of a spring or DNA,hard
 HELMET,A protective headpiece worn in contact sports,easy
 HENDRIX,Left-handed guitar legend of the 1960s,easy
-HERALD,Messenger or announcer,easy
+HERALD,Messenger who announces news; or to announce,easy
 HERB,A plant used for flavoring food or in medicine,easy
 HERBIVORE,Plant-eating animal,easy
 HERITAGE,Traditions and qualities passed down,easy
@@ -645,23 +645,23 @@ HYBRID,A thing made by combining two different elements,hard
 HYDRA,Multi-headed mythical water serpent,easy
 HYDRATE,To supply with water,easy
 HYDROGEN,The lightest and most abundant element in the universe,easy
-HYENA,Scavenging mammal,easy
+HYENA,"""Laughing"" animal of the African plains",easy
 HYPOTHETICAL,Based on a suggested theory or scenario,hard
 ICEBERG,A large floating mass of ice,easy
 ICECAP,A mass of ice covering a region,easy
 ICON,A person or thing regarded as a symbol,easy
 ICONOCLAST,A person who attacks cherished beliefs or institutions,hard
 IDOL,A person greatly admired and looked up to,easy
-IGLOO,Snow house,easy
+IGLOO,Dome house made of snow blocks,easy
 IGNEOUS,Rock formed from magma or lava,hard
-ILLUSION,False perception,easy
-IMBUE,To inspire or permeate,hard
+ILLUSION,Trick that fools the eye,easy
+IMBUE,Fill with a feeling or quality,hard
 IMMINENT,About to happen,hard
 IMMUTABLE,Unchanging over time or unable to be changed,hard
 IMPECCABLE,In accordance with the highest standards; faultless,hard
 IMPETUOUS,Acting quickly without thought or care,hard
 IMPINGE,To have an encroaching or negative effect on,hard
-IMPRINT,Mark made by pressure,easy
+IMPRINT,Mark left by a pressed foot or stamp,easy
 IMPROVISATION,Performance created spontaneously without preparation,hard
 INBOX,The folder where incoming messages are received,easy
 INCISIVE,Intelligently analytical and clear-thinking,hard
@@ -675,10 +675,10 @@ INDOLENT,Wanting to avoid activity or exertion; lazy,hard
 INERT,Lacking the ability or tendency to move or react,hard
 INERTIA,Resistance to a change in motion,hard
 INEVITABLE,Certain to happen; unavoidable,hard
-INFER,To deduce,easy
+INFER,Work something out from clues,easy
 INFLUENCER,A social media user with a large and engaged following,easy
-INFUSE,To steep or fill,hard
-INGOT,Block of metal,hard
+INFUSE,To steep tea leaves in hot water,hard
+INGOT,Brick-shaped bar of gold or silver,hard
 INLET,A small arm of the sea,easy
 INSCRIBE,Write or carve onto a surface,hard
 INSTAGRAM,Social media app centered on sharing photos,easy
@@ -736,7 +736,7 @@ KEYBOARD,An input device with keys for typing text,easy
 KEYS,Small metal tools used to open locks,easy
 KILN,A furnace for firing pottery,easy
 KINDLE,To light or set something on fire,easy
-KINDRED,Similar in kind; related,hard
+KINDRED,Related; a ___ spirit,hard
 KINETIC,Relating to or resulting from motion,hard
 KINGDOM,A major classification in biology,hard
 KISMET,Destiny or fate,hard
@@ -757,10 +757,10 @@ LAMP,A device that provides artificial light,easy
 LANTANA,A flowering tropical plant,hard
 LANTERN,A portable light with a protective enclosure,easy
 LAPTOP,A portable computer designed for use on the go,easy
-LATENCY,Delay in data transfer,hard
-LATERAL,Sideways,hard
+LATENCY,Lag between a click and the response,hard
+LATERAL,Sideways; like a football pass,hard
 LATITUDE,Distance north or south of the equator,hard
-LATTICE,Crisscross structure,hard
+LATTICE,Crisscross wooden frame for climbing roses,hard
 LAUGH,To make sounds of amusement or joy,easy
 LAVA,Molten rock expelled by a volcano,easy
 LAVISH,Rich; elaborate; or spent in great amounts,easy
@@ -803,7 +803,7 @@ MAHJONG,A Chinese tile-based game usually played by four people,hard
 MALLEABLE,Able to be shaped or influenced easily,hard
 MALWARE,Software designed to damage or gain access to a computer,hard
 MAMMAL,A warm-blooded vertebrate with hair or fur,easy
-MANDATE,Official order,hard
+MANDATE,Official order to do something,hard
 MANILA,The capital city of the Philippines,easy
 MANTRA,A word or phrase repeated for focus or motivation,easy
 MARATHON,A long-distance running race of 26.2 miles,easy
@@ -811,10 +811,10 @@ MARCH,The third month; often associated with the start of spring,easy
 MARIO,Nintendo's famous mustachioed plumber,easy
 MARKET,A place where goods are sold,easy
 MARS,The Red Planet,easy
-MARSH,Wetland area,easy
+MARSH,Soggy grassland where reeds and frogs live,easy
 MARVEL,Comic book universe home to the Avengers,easy
 MATCH,A competitive game between two players or teams,easy
-MATRIX,Environment or structure,hard
+MATRIX,Grid of numbers in a math class,hard
 MAUDLIN,Self-pityingly or tearfully sentimental,hard
 MAY,The fifth month of the year,easy
 MEADOW,Field of grass and flowers,easy
@@ -840,10 +840,10 @@ MIDNIGHT,Twelve o'clock in the middle of the night,easy
 MILK,A white liquid produced by cows and other mammals,easy
 MILLENNIUM,A period of one thousand years,easy
 MINECRAFT,Hugely popular sandbox game about building with blocks,easy
-MINERAL,Naturally occurring substance,easy
+MINERAL,Quartz or talc; not animal or vegetable,easy
 MINUS,The symbol for subtraction,easy
 MINUTE,A sixtieth part of an hour,easy
-MIRAGE,Optical illusion,easy
+MIRAGE,Shimmering desert water that isn't there,easy
 MIRROR,A surface that reflects an image,easy
 MITOSIS,The process by which a cell divides into two identical cells,hard
 MOBILE,A small handheld device that can connect to a network,easy
@@ -859,7 +859,7 @@ MOON,Earth's natural satellite,easy
 MORAINE,Glacial debris deposit,hard
 MORNING,The part of the day from sunrise to noon,easy
 MOSAIC,Art made from small colored pieces,easy
-MOTIF,Recurring design element,hard
+MOTIF,A repeated pattern or theme,hard
 MOUNTAIN,A very tall natural landform,easy
 MOUSE,Small rodent with a long thin tail,easy
 MUNDANE,Lacking interest or excitement; dull,easy
@@ -883,7 +883,7 @@ NET,A mesh barrier used in tennis; soccer; and other sports,easy
 NETFLIX,Major video streaming service,easy
 NETWORK,A system of connected computers or devices,easy
 NEUTRON,A neutral subatomic particle found in an atom's nucleus,hard
-NEXUS,Connection or link,hard
+NEXUS,Central link where many things connect,hard
 NICKEL,A hard silvery metal also the name of a US 5-cent coin,easy
 NIGHT,Time of darkness between sunset and sunrise,easy
 NINTENDO,Japanese gaming company behind Mario and Zelda,easy
@@ -899,13 +899,13 @@ NOON,Twelve o'clock in the middle of the day,easy
 NORWAY,Scandinavian country famous for its fjords,easy
 NOSTALGIA,Sentimental longing for the past,hard
 NOTEBOOK,Book for writing notes,easy
-NOVA,Star explosion,hard
+NOVA,Star that suddenly flares bright,hard
 NOVEMBER,The eleventh month of the year,easy
 NOVICE,A person new to a field or activity,easy
 NUCLEAR,Relating to the energy in the nucleus of an atom,easy
 NUCLEUS,The dense central core of an atom,hard
 OASIS,A fertile spot in a desert where water is found,easy
-OBELISK,Tall stone pillar,hard
+OBELISK,Tall four-sided stone needle with a pointed top,hard
 OBFUSCATE,To make something unclear,hard
 OBLIQUE,Neither parallel nor at a right angle,hard
 OBLIVIOUS,Not aware of or concerned about what is happening,hard
@@ -915,7 +915,7 @@ OCEAN,A vast body of salt water,easy
 OCTAGON,A polygon with eight sides,easy
 OCTAVE,Interval of eight notes,easy
 OCTOBER,The tenth month; associated with Halloween,easy
-ODYSSEY,Long journey,hard
+ODYSSEY,Epic journey; Homer's tale of Odysseus,hard
 OFFLINE,Not connected to the internet,easy
 OLYMPIC,Relating to the international multi-sport Olympic Games,easy
 OMEGA,The last letter of the Greek alphabet,easy
@@ -933,14 +933,14 @@ ORACLE,Source of wise advice,hard
 ORANGE,Round citrus fruit,easy
 ORATORIO,A large-scale choral work on a religious theme,hard
 ORBIT,The curved path of a celestial object,easy
-ORBITAL,Path around a nucleus,hard
+ORBITAL,Like a satellite's path around a planet,hard
 ORCHESTRA,Large ensemble of musicians,easy
-ORCHID,Flowering plant,easy
-ORIGIN,Beginning point,easy
+ORCHID,Exotic flower often grown on a windowsill,easy
+ORIGIN,Where something comes from,easy
 OSCAR,Academy Award for excellence in film,easy
 OSTENTATIOUS,Characterized by pretentious or showy display,hard
 OUTCROP,Exposed rock formation,hard
-OVATION,Applause,easy
+OVATION,Standing ___,easy
 OVEN,A kitchen appliance used for baking and roasting,easy
 OVERTURE,An orchestral introduction to an opera or musical,hard
 OXYGEN,Gas we need to breathe,easy
@@ -966,7 +966,7 @@ PASTE,To insert previously copied content into a new location,easy
 PASTRY,A dough used for making pies; tarts; and other baked goods,easy
 PAVILION,Open-sided structure,easy
 PEACE,Freedom from conflict or disturbance,easy
-PEBBLE,Small stone,easy
+PEBBLE,Small smooth stone for skipping,easy
 PENCIL,A tool used for writing or drawing,easy
 PENDULUM,A weight swinging from a fixed point,hard
 PENGUIN,Flightless bird of the Antarctic,easy
@@ -975,23 +975,23 @@ PENITENT,Feeling or showing sorrow and regret for wrongdoing,hard
 PENTAGON,A polygon with five sides,easy
 PEPPER,A hollow vegetable that can be red; yellow; or green,easy
 PERCENT,A proportion expressed as parts per hundred,easy
-PERIMETER,Boundary line,easy
+PERIMETER,Distance all the way around a shape,easy
 PERNICIOUS,Having a harmful effect,hard
 PHALANX,Military formation,hard
 PHANTOM,Masked musical character who haunts an opera house,easy
 PHISHING,Fraudulent attempts to steal personal information online,hard
 PHOENIX,A mythical bird that rises from its own ashes,easy
-PHOSPHORUS,Chemical element,hard
+PHOSPHORUS,Element that makes match heads strike,hard
 PHOTOSYNTHESIS,The process by which plants use sunlight to make food,hard
 PHYSICS,The study of matter; energy; and the forces of nature,easy
-PILLAR,Tall vertical structure,easy
+PILLAR,Tall column that holds up a roof,easy
 PIRATE,Seafaring robber,easy
 PIXAR,Animation studio that made Toy Story,easy
 PIXEL,The smallest unit of a digital image,easy
 PIZZA,Flatbread topped with cheese and tomato sauce,easy
 PLANET,A large body orbiting a star,easy
 PLANKTON,Microscopic sea organisms,hard
-PLASMA,State of matter,hard
+PLASMA,Glowing fourth state of matter,hard
 PLATE,A flat dish used for serving and eating food,easy
 PLATEAU,Flat elevated land,easy
 PLATINUM,A rare dense silvery-white precious metal,hard
@@ -1000,7 +1000,7 @@ PLAYSTATION,Sony's line of home gaming consoles,easy
 PLAYWRIGHT,A person who writes plays,hard
 PLETHORA,A large or excessive amount of something,hard
 PLOT,The series of events that make up a story,easy
-PLUME,Feather or smoke column,easy
+PLUME,Big fancy feather; or a rising cloud of smoke,easy
 PLUS,The symbol for addition,easy
 PLUTO,The most famous dwarf planet in the solar system,easy
 PLUTONIUM,A highly radioactive element used in nuclear weapons,hard
@@ -1008,7 +1008,7 @@ PODCAST,An audio programme available for streaming or download,easy
 POINT,A single unit of scoring in a game,easy
 POKEMON,Franchise about collecting and battling pocket monsters,easy
 POKER,A card game involving betting and bluffing,easy
-POLAR,Relating to poles,easy
+POLAR,Like the regions near the North and South Poles,easy
 POLYGON,Shape with many sides,easy
 POPCORN,Light snack made from heated corn kernels,easy
 PORTAL,A gateway website that links to many other services,hard
@@ -1033,21 +1033,21 @@ PROTRACTOR,A semicircular instrument for measuring angles,hard
 PROXIMA,The star nearest to our own sun,hard
 PROXY,A server that acts as an intermediary between users and the web,hard
 PUZZLE,A game that tests your ingenuity,easy
-PYLON,Tower supporting cables,hard
+PYLON,Steel tower carrying power lines,hard
 PYRAMID,Ancient structure with a square base and triangular sides,easy
 PYTHON,A popular versatile high-level programming language,hard
-QUANTUM,Smallest unit in physics,hard
+QUANTUM,Physics of the very small: ___ mechanics,hard
 QUARRY,Stone excavation site,easy
 QUARTERBACK,The offensive player who leads plays in American football,hard
 QUARTZ,A hard mineral often found in crystals,hard
 QUASAR,Extremely bright galactic core,hard
 QUEBEC,The French-speaking province of Canada,easy
 QUEEN,Female monarch,easy
-QUELL,To suppress,hard
+QUELL,Put a stop to; calm,hard
 QUERULOUS,Complaining in a petulant or whining manner,hard
 QUEST,A mission or task in a role-playing game,easy
 QUICKSAND,Loose wet sand that yields easily to pressure,easy
-QUILL,Feather pen,easy
+QUILL,Feather pen dipped in ink,easy
 QUINTESSENTIAL,Representing the most perfect example,hard
 QUIVER,A case for holding arrows,hard
 QUORUM,Minimum members needed for a meeting,hard
@@ -1055,12 +1055,12 @@ QUOTA,A fixed share of something,hard
 RABBIT,Long-eared hopping mammal,easy
 RACE,A competitive event to see who is fastest,easy
 RADAR,A system for detecting objects using radio waves,hard
-RADIANT,Shining brightly,easy
+RADIANT,Glowing; beaming with joy,easy
 RADIUS,Distance from the center to the edge of a circle,easy
 RAIN,Droplets of water that fall from clouds,easy
 RAINBOW,A colorful arc seen in the sky after rain,easy
 RAVINE,Deep narrow valley,easy
-REACTOR,Device producing energy,hard
+REACTOR,Core of a nuclear power plant,hard
 RECALCITRANT,Obstinately uncooperative,hard
 RECIPE,A set of instructions for preparing a dish,easy
 RECORD,The best performance ever achieved in a sport or activity,easy
@@ -1083,7 +1083,7 @@ REVERIE,A state of being lost in one's thoughts,hard
 REVIEW,A critical assessment of a film; book; or performance,easy
 REVILE,Criticize in an abusive or insulting manner,hard
 RICE,A staple grain grown in flooded paddies,easy
-RIFT,Crack or split,easy
+RIFT,Crack in the ground; or a falling-out,easy
 RIHANNA,Pop superstar from Barbados,easy
 RIPPLE,A small wave on the surface of water,easy
 RITUAL,A religious or solemn ceremony,easy
@@ -1095,20 +1095,20 @@ ROCKET,A vehicle used to travel to space,easy
 ROMANCE,A genre focused on love stories,easy
 ROME,The Eternal City and capital of Italy,easy
 RONALD,The loyal red-haired Weasley boy,easy
-ROSTER,List of names,easy
+ROSTER,List of players or people on duty,easy
 ROUTER,A device that directs internet traffic between networks,hard
 ROW,A horizontal line of seats,easy
 ROWING,Sport of racing long narrow boats with oars,easy
-RUDDER,Steering device,easy
+RUDDER,Hinged fin that steers a boat,easy
 RUGBY,Contact team sport played with an oval ball,easy
 RULER,A straight-edged strip used to measure length,easy
-RUNE,Ancient symbol,hard
+RUNE,Letter in an old Norse alphabet,hard
 RUNNING,Moving rapidly on foot in competition,easy
 RUSSIA,The world's largest country by land area,easy
 SABER,Curved sword,easy
 SAFARI,The web browser developed by Apple,easy
 SAFFRON,Expensive spice from a crocus flower,hard
-SAGA,Long story,easy
+SAGA,Long tale of heroes; or any drawn-out story,easy
 SAGACIOUS,Wise and insightful,hard
 SAHARA,The world's largest hot desert in North Africa,easy
 SAILING,Sport of traveling on water using wind power,easy
@@ -1123,14 +1123,14 @@ SATELLITE,A natural or artificial object that orbits a planet,easy
 SATIRE,The use of humor and irony to criticize or expose folly,easy
 SATURDAY,The first day of the weekend,easy
 SATURN,Planet famous for its spectacular rings,easy
-SAVANNA,Tropical grassland,easy
+SAVANNA,Grassland where lions and zebras roam,easy
 SAVE,To store data so it is not lost,easy
 SAVORY,Having a pleasant salty or herby flavor,easy
 SCALAR,Quantity with magnitude only,hard
 SCANNER,A device that converts physical documents into digital files,easy
-SCARAB,Dung beetle,hard
+SCARAB,Sacred beetle of ancient Egypt,hard
 SCENE,A sequence of continuous dramatic action,easy
-SCHEMA,Organized framework,hard
+SCHEMA,Outline or plan of how data is organized,hard
 SCHOOL,A place where children learn,easy
 SCORE,The total number of points won by each side in a game,easy
 SCORIA,Porous volcanic rock,hard
@@ -1143,8 +1143,8 @@ SEARCH,To look for specific information using a search engine,easy
 SEASON,A complete set of episodes in one broadcast year,easy
 SEATTLE,The Emerald City in Washington state,easy
 SECOND,A sixtieth part of a minute,easy
-SECTOR,Part of a whole,easy
-SEDGE,Grass-like plant,hard
+SECTOR,Pie-slice part of a circle,easy
+SEDGE,Grassy plant with triangular stems found by ponds,hard
 SEDIMENTARY,Rock formed from deposited material,hard
 SEGA,Japanese company that created Sonic the Hedgehog,easy
 SEISMIC,Relating to earthquakes,hard
@@ -1161,25 +1161,25 @@ SET,The location constructed or used for filming a scene,easy
 SEXTANT,Navigational instrument,hard
 SHADOW,Dark area formed when an object blocks light,easy
 SHAKIRA,Colombian singer whose hips don't lie,easy
-SHARD,Broken piece,easy
+SHARD,Sharp sliver of broken glass or pottery,easy
 SHATTER,To break suddenly into many pieces,easy
 SHEEP,Farm animal with woolly fleece,easy
 SHELTER,A place providing protection from danger,easy
 SHIRT,Clothing worn on the upper body,easy
 SHREK,A green ogre with a Scottish accent,easy
 SIDEKICK,A hero's loyal companion and helper,easy
-SIGMA,Greek letter,easy
+SIGMA,Greek letter that looks like a sideways M,easy
 SILICON,A semiconductor element used to make computer chips,easy
-SILT,Fine sediment,easy
+SILT,Fine mud left behind by a river,easy
 SILVER,A shiny grey precious metal,easy
 SINATRA,The Chairman of the Board and Old Blue Eyes,easy
-SINEW,Tendon or strength,hard
+SINEW,Tough cord linking muscle to bone,hard
 SINGAPORE,Prosperous island city-state in Southeast Asia,easy
 SITCOM,Situation comedy series set in recurring locations,easy
-SKEIN,Length of yarn,hard
+SKEIN,Loose coil of yarn,hard
 SKELETON,The framework of bones in the body,easy
 SKY,The region of the atmosphere seen from the ground,easy
-SLATE,Fine-grained rock,easy
+SLATE,Gray rock split into roof tiles and chalkboards,easy
 SMILE,An expression of happiness,easy
 SNACK,A small amount of food eaten between main meals,easy
 SNAIL,Slow-moving creature with a spiral shell,easy
@@ -1195,10 +1195,10 @@ SOFA,A long upholstered seat for more than one person,easy
 SOFTBALL,Team sport similar to baseball using a larger ball,easy
 SOFTWARE,Programs and applications run by a computer,easy
 SOLACE,Comfort in a time of distress,hard
-SOLDIER,Member of an army,easy
+SOLDIER,Toy ___ in a red coat,easy
 SOLILOQUY,Act of speaking one's thoughts aloud when alone,hard
 SOLITAIRE,A patience card game played by one person,easy
-SOLSTICE,Sun’s extreme position,hard
+SOLSTICE,Longest or shortest day of the year,hard
 SONATA,An instrumental composition in several movements,hard
 SONIC,Sega's speedy blue hedgehog,easy
 SONNET,A 14-line poem,easy
@@ -1219,8 +1219,8 @@ SPINOFF,A show or film derived from an existing one,easy
 SPOILER,Information that reveals an upcoming plot twist,easy
 SPOOF,A light-hearted parody of something,easy
 SPOON,Utensil with a shallow bowl used for eating,easy
-SPRUCE,Evergreen tree,easy
-SPUR,Projection or incentive,easy
+SPRUCE,Evergreen often used as a Christmas tree; or to tidy up,easy
+SPUR,Cowboy's boot accessory with a little wheel,easy
 SQUANDER,Waste resources in a reckless manner,hard
 SQUARE,A four-sided shape with all sides equal and all right angles,easy
 STADIUM,A large outdoor arena built for sporting events,easy
@@ -1229,32 +1229,32 @@ STAR,A ball of burning gas visible in the night sky,easy
 STASIS,A period of no change or development,hard
 STATISTICS,Branch of mathematics concerned with analyzing data,hard
 STEAK,A thick cut of meat from beef,easy
-STEPPE,Treeless grassy plain,hard
+STEPPE,Vast grassy plain of Central Asia,hard
 STONES,Classic rock band fronted by Mick Jagger,easy
 STORM,Heavy rain with wind and thunder,easy
 STOVE,A kitchen appliance used for cooking on a flat surface,easy
-STRATA,Layers of rock,hard
+STRATA,Layers of rock like a cake,hard
 STREAMING,Watching video or listening to audio over the internet,easy
 STREET,A paved road in a town or city,easy
-STRIATION,Linear mark,hard
+STRIATION,One of the fine parallel lines or grooves on a surface,hard
 STUDIO,A facility where films; music; or art is produced,easy
 STUNTMAN,A person trained to perform dangerous scenes in films,easy
 SUBJECT,The title line summarizing the content of an email,easy
 SUBMARINE,Underwater vessel,easy
-SUBSTRATE,Underlying layer,hard
+SUBSTRATE,Surface a plant or barnacle grows on,hard
 SUDOKU,Number-placement logic puzzle,easy
 SUFFRAGE,Right to vote,easy
 SUGAR,A sweet crystalline substance used to sweeten food,easy
 SUMMER,The warmest season of the year,easy
-SUMMIT,Highest point,easy
+SUMMIT,Where a hiker finally eats the sandwich,easy
 SUN,The star at the center of our solar system,easy
 SUNDAY,The last day of the week and the traditional day of rest,easy
 SUNSHINE,Bright warm light from the sun,easy
 SUPERHERO,A fictional hero with extraordinary powers,easy
-SURGE,Sudden increase,easy
+SURGE,Sudden rush of power or water,easy
 SURPRISE,Something unexpected that causes wonder or shock,easy
 SURREPTITIOUS,Kept secret; stealthy,hard
-SWAMP,Wetland,easy
+SWAMP,Wetland with trees; alligator country,easy
 SWEDEN,Scandinavian country known for IKEA and ABBA,easy
 SWEET,Having a sugary taste like honey or ripe fruit,easy
 SWIFT,Taylor-made pop superstar and singer-songwriter,easy
@@ -1262,7 +1262,7 @@ SWIMMING,Sport of propelling oneself through water,easy
 SYCOPHANT,A person who seeks favor through flattery,hard
 SYDNEY,Australian city famous for its Opera House and Harbour Bridge,easy
 SYMBIOSIS,Close biological relationship between species,hard
-SYMBOL,Representation,easy
+SYMBOL,A heart for love or a dove for peace,easy
 SYMPHONY,An elaborate multi-movement orchestral composition,hard
 SYNDICATE,A group of individuals combined for a common purpose,hard
 TABLE,A flat surface on legs used for eating or working,easy
@@ -1272,24 +1272,24 @@ TACITURN,Reserved; saying little,hard
 TALON,Claw of a bird,easy
 TANGENT,Line touching a curve,hard
 TANTAMOUNT,Equivalent in seriousness or effect to,hard
-TARN,Mountain lake,hard
+TARN,Small mountain lake in a hollow,hard
 TEA,A hot drink made by steeping dried leaves in boiling water,easy
 TEAM,A group of people working together toward a shared goal,easy
 TECTONIC,Relating to Earth’s crust,hard
 TELESCOPE,Instrument for viewing distant stars,easy
 TEMERITY,Excessive confidence or boldness,hard
-TEMPERATE,Mild climate,easy
+TEMPERATE,Mild; neither too hot nor too cold,easy
 TEMPURA,Lightly battered fried dish,easy
 TENNIS,Racket sport played across a net,easy
 TERABYTE,A unit of digital data equal to one trillion bytes,hard
-TERRACE,Stepped platform,easy
+TERRACE,Flat step cut into a hillside; or a patio,easy
 TETRIS,Classic block-stacking video game,easy
 TEXAS,The Lone Star State of the USA,easy
 THEATER,A building where plays or shows are performed,easy
 THERMAL,Relating to heat,easy
 THESIS,A statement or theory put forward to be proved,hard
 THESPIAN,An actor; relating to drama and the theatre,hard
-THICKET,Dense group of bushes,easy
+THICKET,Tangle of bushes where rabbits hide,easy
 THIRSTY,Feeling the need to drink,easy
 THOR,The Marvel god of thunder,easy
 THRILLER,A genre characterized by suspense and tension,easy
@@ -1300,7 +1300,7 @@ TIDAL,Relating to the rise and fall of sea levels,easy
 TIGER,A large striped wild cat,easy
 TIKTOK,App famous for short user-made video clips,easy
 TIMES,The symbol used to indicate multiplication,easy
-TINKER,To repair casually,easy
+TINKER,Fiddle with a gadget to fix or improve it,easy
 TITAN,The largest moon of Saturn,hard
 TITANIC,Tragic ocean liner in a 1997 epic movie,easy
 TOKYO,Capital city of Japan,easy
@@ -1308,17 +1308,17 @@ TOMATO,A red fruit commonly used as a vegetable in cooking,easy
 TONY,Award for excellence in Broadway theatre,easy
 TORNADO,A violently rotating column of air,easy
 TORONTO,The largest city in Canada,easy
-TORRENT,Strong flow,easy
+TORRENT,Rushing flood of water or words,easy
 TOURNAMENT,An organized series of matches in a sport,easy
 TOWEL,A cloth used for drying after washing,easy
-TRACTOR,Farm vehicle,easy
+TRACTOR,Farm workhorse with big back wheels,easy
 TRAIN,Rail vehicle pulled by a locomotive,easy
 TRAJECTORY,Path of motion,hard
 TRANSIENT,Lasting only for a short time,hard
 TRAPEZOID,A four-sided shape with one pair of parallel sides,hard
 TRASH,The storage location for deleted files on a computer,easy
 TREACHEROUS,Guilty of or involving betrayal,hard
-TRENCH,Deep ditch,easy
+TRENCH,Long narrow ditch,easy
 TRENDING,Currently popular on social media,easy
 TREPIDATION,A feeling of fear or agitation about something,hard
 TRIAD,A group or set of three,easy
@@ -1328,12 +1328,12 @@ TRIBUTARY,Stream feeding a river,hard
 TRILOGY,A set of three related books; films; or other works,easy
 TRIVIAL,Of little value or importance,easy
 TROPHY,A decorative object given to the winner of a competition,easy
-TROPIC,Region near equator,easy
+TROPIC,Line of latitude near the equator,easy
 TRUCK,Large vehicle used for transporting goods,easy
 TRUMPET,Brass musical instrument,easy
 TUESDAY,The second day of the working week,easy
 TUNDRA,A cold treeless region with frozen soil,easy
-TURBINE,Rotating engine,hard
+TURBINE,Spinning engine turned by wind or water,hard
 TYCOON,Wealthy businessperson,hard
 UBIQUITOUS,Present everywhere at the same time,hard
 UBIQUITY,The state of being everywhere at the same time,hard
@@ -1352,7 +1352,7 @@ UPDRAFT,Rising air current,hard
 UPLOAD,The process of sending data to the internet,easy
 URANIUM,A heavy radioactive element used as nuclear fuel,hard
 URANUS,The seventh planet from the sun; an ice giant,easy
-URCHIN,Spiny sea creature,easy
+URCHIN,Spiny sea creature; or a scruffy kid,easy
 USER,A person who uses a computer or software application,easy
 USURP,Take a position of power or importance illegally,hard
 UTOPIA,An imagined place of perfection,easy
@@ -1360,25 +1360,25 @@ VACATION,A trip or period taken away from home for rest or leisure,easy
 VACCINE,A substance that stimulates immunity to a specific disease,easy
 VACUUM,A space entirely devoid of matter,easy
 VADER,Dark Lord of the Sith in Star Wars,easy
-VAGABOND,Wanderer,hard
+VAGABOND,Wanderer with no fixed home,hard
 VALLEY,Low land between hills or mountains,easy
 VALOR,Great courage in the face of danger,hard
 VAMPIRE,A mythical creature that survives by drinking blood,easy
-VAULT,Arched structure,easy
+VAULT,Bank's locked room; or to leap over,easy
 VECTOR,Quantity with direction,hard
 VEHEMENT,Showing strong feeling; forceful,hard
-VEIN,Tube carrying blood,easy
+VEIN,Blue line visible on the wrist,easy
 VELOCITY,Speed of something in a given direction,hard
 VELODROME,An indoor banked track used for cycle racing,hard
-VENTURE,Risky undertaking,easy
+VENTURE,Bold new undertaking or business,easy
 VENUE,The place or location where an event takes place,easy
 VENUS,The brightest natural object in the night sky after the Moon,easy
-VERGE,Edge or brink,hard
+VERGE,Grassy edge of a road; the brink,hard
 VERSATILE,Able to adapt to many different functions,easy
-VERTEX,Corner point,easy
+VERTEX,Pointy corner of a triangle,easy
 VERVE,Spirit and enthusiasm,hard
-VESSEL,Ship or container,easy
-VIAL,Small container,easy
+VESSEL,A ship; or a bowl or jug,easy
+VIAL,Tiny glass bottle for perfume or medicine,easy
 VICTORY,Success in defeating an opponent or rival,easy
 VIENNA,Capital of Austria known for classical music and coffee houses,hard
 VIGILANT,Keeping careful watch for possible danger,hard
@@ -1388,19 +1388,19 @@ VIRAL,Spreading rapidly across the internet,easy
 VIRTUAL,Existing on a computer rather than in the physical world,easy
 VIRTUOSO,A highly skilled musical performer,hard
 VIRUS,A microscopic agent that replicates inside living cells,easy
-VISTA,Wide scenic view,easy
+VISTA,Sweeping view from a lookout,easy
 VIVACIOUS,Attractively lively and animated,hard
 VLOG,A blog in video format shared online,easy
 VLOGGER,A person who creates and posts video journals online,easy
 VOCIFEROUS,Vehement or clamorous,hard
 VOLCANO,Mountain that erupts with lava,easy
 VORTEX,A mass of whirling fluid or air,hard
-WAFER,Thin slice,easy
+WAFER,Thin crisp cookie in a stack of layers,easy
 WAITER,A man who serves food in a restaurant,easy
 WAITRESS,A woman who serves food in a restaurant,easy
 WANDERLUST,A strong desire to travel and explore,hard
-WANE,To decrease,hard
-WARDEN,Supervisor,easy
+WANE,Shrink like the moon after full,hard
+WARDEN,Keeper of a game reserve or a college,easy
 WATER,Clear liquid essential for life,easy
 WATERFALL,Cascade of water,easy
 WATERSHED,An area of land draining into a river or lake,hard
@@ -1408,10 +1408,10 @@ WEBSITE,A collection of related pages hosted on the internet,easy
 WEDDING,A marriage ceremony,easy
 WEDNESDAY,The middle day of the working week,easy
 WEEK,A period of seven days,easy
-WEIRD,Strange or uncanny,easy
+WEIRD,Strange in an eerie way,easy
 WESTERN,A genre set in the American frontier era,easy
 WHALE,The largest animal on Earth,easy
-WHARF,Docking platform,easy
+WHARF,Pier where boats tie up,easy
 WHEAT,A cereal grain used to make flour; bread; and pasta,easy
 WHEEDLE,Use flattery or coaxing to persuade someone,hard
 WHIMSICAL,Playfully unusual,hard
@@ -1420,8 +1420,8 @@ WHISPER,A soft quiet way of speaking,easy
 WICKED,Musical retelling of the witches of Oz,easy
 WIFI,Wireless technology for connecting devices to the internet,easy
 WILDFIRE,A large uncontrolled fire in nature,easy
-WILLOW,Tree with drooping branches,easy
-WINCH,Lifting device,hard
+WILLOW,Tree with drooping branches beside a river,easy
+WINCH,Crank and drum for hauling up a heavy load,hard
 WIND,The natural movement of air from high to low pressure,easy
 WINDOW,A transparent opening in a wall,easy
 WINDOWS,The operating system made by Microsoft,easy
@@ -1431,7 +1431,7 @@ WIRELESS,Communicating using radio waves rather than cables,easy
 WISH,A desire or hope for something,easy
 WISTFUL,Having a feeling of vague longing or regret,hard
 WITCH,A woman said to practice magic or sorcery,easy
-WITHER,To dry up,hard
+WITHER,What a flower does without water,hard
 WIZARD,A person with magical powers,easy
 WOLF,Wild canine that hunts in packs,easy
 WRATH,Extreme anger,easy
@@ -1452,7 +1452,7 @@ YODA,Wise diminutive Jedi Master in Star Wars,easy
 YONDER,At some distance,hard
 YOUTHFUL,Young or seeming young,easy
 YOUTUBE,The world's largest video sharing platform,easy
-ZEAL,Great enthusiasm,easy
+ZEAL,Great eagerness and energy,easy
 ZEALOT,A person who is fanatically committed to a cause,hard
 ZEALOUS,Showing great energy or enthusiasm for a cause,hard
 ZEBRA,Striped African equine,easy

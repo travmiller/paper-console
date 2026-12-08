@@ -7,27 +7,39 @@ from app.config import current_date
 from PIL import Image, ImageDraw
 from app.module_registry import register_module
 
-LOCAL_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "history.json"
+# One file per month (01.json ... 12.json), built by scripts/datasets/build_history.py
+# from Wikipedia's "On this day" feed (CC BY-SA 4.0).
+HISTORY_DIR = Path(__file__).resolve().parent.parent / "data" / "history"
+
+# The data keeps things light: no wars, disasters or deaths. Cheerful events
+# (firsts, inventions, premieres, discoveries) are marked "highlight", and
+# random picks come from those.
+
+
+def load_day(target_date: date) -> Dict[str, Any]:
+    """All entries for a calendar day."""
+    path = HISTORY_DIR / f"{target_date.month:02d}.json"
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f).get(str(target_date.day), {})
 
 
 def get_events_for_date(target_date: date) -> List[str]:
-    """Reads events for a specific date from the local database."""
-    month = str(target_date.month)
-    day = str(target_date.day)
-
+    """Events for a calendar day as "YEAR: text", curated ones first."""
     try:
-        with open(LOCAL_DB_PATH, "r", encoding="utf-8") as f:
-            history = json.load(f)
-
-            # Navigate structure: Month -> Day -> List of Strings
-            month_data = history.get(month, {})
-            events = month_data.get(day, [])
-
-            return events
+        events = load_day(target_date).get("events", [])
     except FileNotFoundError:
         return ["Offline history database is missing."]
     except Exception:
         return ["Error reading history database."]
+    events = sorted(events, key=lambda e: not e.get("highlight"))
+    return [f"{e['year']}: {e['text']}" for e in events]
+
+
+def _highlight_count(target_date: date) -> int:
+    try:
+        return sum(1 for e in load_day(target_date).get("events", []) if e.get("highlight"))
+    except Exception:
+        return 0
 
 
 def get_events_for_today() -> List[str]:
@@ -58,7 +70,7 @@ def _resolve_reference_date(config: Dict[str, Any] | None) -> date:
 @register_module(
     type_id="history",
     label="On This Day",
-    description="Random historical events that happened on today's date",
+    description="Cheerful moments from history: firsts, inventions, premieres and discoveries on today's date",
     icon="hourglass",
     offline=True,
     category="content",
@@ -90,7 +102,8 @@ def format_history_receipt(
         if config and config.get("reference_date"):
             selected_events = events[:count]
         else:
-            selected_events = random.sample(events, count)
+            pool = events[: max(_highlight_count(target_date), count)]
+            selected_events = random.sample(pool, count)
     else:
         selected_events = events
 
@@ -139,7 +152,9 @@ def format_history_receipt(
                         description = event
             
             timeline_items.append({"year": year, "text": description})
-        
+
+        timeline_items.sort(key=lambda item: item["year"])
+
         # Print timeline graphic
         # Print timeline graphic
         width = getattr(printer, "PRINTER_WIDTH_DOTS", 384)

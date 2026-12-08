@@ -1,0 +1,2125 @@
+# Quotes kept after reading every one by hand: fingerprint, then a preview.
+# build_quotes.py prints only quotes listed here. Delete a line to drop a quote.
+f0cc24c553  Thomas Edison: Genius is one percent inspiration and ninety-nine percent perspiration
+5ba9136993  Yogi Berra: You can observe a lot just by watching.
+7d9b8c4e87  Abraham Lincoln: A house divided against itself cannot stand.
+193cb06e51  Carl Sandburg: Nothing happens unless first we dream.
+30f7f845ba  Aristotle: Well begun is half done.
+0fba654d49  Buddha: Peace comes from within. Do not seek it without.
+5b581f92cf  Iris Murdoch: We can only learn to love by loving.
+a63f4b80fd  -: Today is the tomorrow we worried about yesterday.
+2ca194cfa5  -: It's easier to see the mistakes on someone else's paper.
+1eebf41fe2  Lao Tzu: To lead people walk behind them.
+fef03e6396  William Shakespeare: Having nothing, nothing can he lose.
+20b7807284  Henry J. Kaiser: Trouble is only opportunity in work clothes.
+8f520ca311  Publilius Syrus: A rolling stone gathers no moss.
+6df01dc7f7  Lao Tzu: Doing nothing is better than being busy doing nothing.
+e13a8f53ed  Benjamin Spock: Trust yourself. You know more than you think you do.
+42710170e7  Sigmund Freud: From error to error one discovers the entire truth.
+bf24cff5ab  Benjamin Franklin: Well done is better than well said.
+ec2910385c  Ella Williams: Bite off more than you can chew, then chew it.
+d1bda1c7d6  Benjamin Franklin: One today is worth two tomorrows.
+7b2cd5b80d  Albert Einstein: God always takes the simplest way.
+8af95e473d  Chinese proverb: Learning is a treasure that will follow its owner everywhere
+e97bd1e4e9  Socrates: Be as you wish to seem.
+f19763d149  John Wooden: Never mistake activity for achievement.
+2bb59cba7a  Haddon Robinson: What worries you masters you.
+830a5974aa  Dalai Lama: Be kind whenever possible. It is always possible.
+034f27c529  Chinese proverb: Talk doesn't cook rice.
+27a075168a  James Lowell: A weed is no more than a flower in disguise.
+a64400c577  Yoda: Do, or do not. There is no try.
+31305d3133  Murray Gell-Mann: Think how hard physics would be if particles could think.
+7541863e4e  John Lennon: Love is the flower you've got to let grow.
+8ac8bbdb35  Socrates: Wisdom begins in wonder.
+f1d7b3540e  Baltasar Gracian: Without courage, wisdom bears no fruit.
+de5a11ecc6  Cullen Hightower: When performance exceeds ambition, the overlap is called success.
+3c311e5ea2  African proverb: When deeds speak, words are nothing.
+93f14a2393  Albert Einstein: I never think of the future. It comes soon enough.
+4549b8e026  Ralph Waldo Emerson: Skill to do comes of doing.
+316a425b09  Ralph Waldo Emerson: The years teach much which the days never know.
+88e6bf297d  Bodhidharma: All know the way; few actually walk it.
+7bf034098d  Winston Churchill: Courage is going from failure to failure without losing enthusiasm.
+badfa41f1a  Leo Tolstoy: The two most powerful warriors are patience and time.
+8d03b614d6  Lao Tzu: Anticipate the difficult by managing the easy.
+bf1c60ed74  Sophocles: A short saying often contains much wisdom.
+d99a5bb070  -: It takes both sunshine and rain to make a rainbow.
+4e2fcc0278  -: A beautiful thing is never perfect.
+363ce01988  Eleanor Roosevelt: No one can make you feel inferior without your consent.
+5023a3ce7c  Seneca: Luck is what happens when preparation meets opportunity.
+26d94de197  William Shakespeare: Love all, trust a few, do wrong to none.
+d931dc05d6  Thich Nhat Hanh: Smile, breathe, and go slowly.
+03f3386a30  Seneca: No man was ever wise by chance.
+35f27b0f0b  -: Some pursue happiness, others create it.
+03e9e32b84  William Shakespeare: He that is giddy thinks the world turns round.
+c05c8c1444  Albert Schweitzer: Do something wonderful, people may imitate it.
+5605927fb8  Eleanor Roosevelt: Do one thing every day that scares you.
+9983d2b052  Carl Jung: Who looks outside, dreams; who looks inside, awakes.
+1142ef585c  Buddha: What we think, we become.
+6831170081  -: The harder you fall, the higher you bounce.
+aec92e0e9f  German proverb: Silence is a fence around wisdom.
+0468e1739a  Richard Bach: The simplest things are often the truest.
+e13d6c4742  -: Everyone smiles in the same language.
+d971268fa4  Walt Disney: If you can dream it, you can do it.
+a09e94d42c  Buddha: It is better to travel well than to arrive.
+ad7ca78701  Anaïs Nin: Life shrinks or expands in proportion to one's courage.
+0fd2b24179  Confucius: Silence is a true friend who never betrays.
+b421c6a3f0  American proverb: From little acorns mighty oaks do grow.
+08096237d5  Jon Kabat-Zinn: You can't stop the waves, but you can learn to surf.
+7b697a53d0  William Shakespeare: Speak low, if you speak love.
+522e5994b5  John Lennon: Reality leaves a lot to the imagination.
+3ba59e2da3  Seneca: The greatest remedy for anger is delay.
+7e258dfde9  -: You can do what's reasonable or you can decide what's possible.
+6c85561c16  Confucius: Wherever you go, go with all your heart.
+9dbea86186  Ralph Waldo Emerson: Good luck is another name for tenacity of purpose.
+d60a349ba0  Sylvia Voirol: Rainbows apologize for angry skies.
+16e2160694  -: Friendship isn't a big thing. It's a million little things.
+6c103669b1  Oscar Wilde: Experience is simply the name we give our mistakes.
+e11d420fdc  -: A good plan today is better than a perfect plan tomorrow.
+e27840d9f1  Gloria Steinem: If the shoe doesn't fit, must we change the foot?
+54d663ca90  Publilius Syrus: While we stop to think, we often miss our opportunity.
+4d56f1049d  George Bernard Shaw: Life isn't about finding yourself. Life is about creating yourself.
+de9b3b1d5b  Richard Bach: To bring anything into your life, imagine that it's already there.
+ba4b577eff  German proverb: Begin to weave and God will give you the thread.
+9cee5c58d2  Confucius: The more you know yourself, the more you forgive yourself.
+4002171b82  Albert Einstein: Once we accept our limits, we go beyond them.
+d990e14bcb  Pablo Picasso: Everything you can imagine is real.
+a9e238b001  Usman Asif: Fear is a darkroom where negatives develop.
+4e3ba3bb62  Victor Hugo: Life is the flower for which love is the honey.
+ba196609e3  Epictetus: Freedom is the right to live as we wish.
+ca68a20834  Robert Heller: Never ignore a gut feeling, but never believe that it's enough.
+7d90cd2fe0  Thich Nhat Hanh: There is no way to happiness, happiness is the way.
+6f80e7627d  Proverb: A stumble may prevent a fall.
+724b3e4d86  Lao Tzu: He who talks more is sooner exhausted.
+a794ce038a  Lao Tzu: He who is contented is rich.
+b152b07988  Ralph Waldo Emerson: Our strength grows out of our weaknesses.
+dd86edf2c6  Mahatma Gandhi: We must become the change we want to see.
+3b25cdc818  Voltaire: No snowflake in an avalanche ever feels responsible.
+705711ee88  Virgil: Fortune favours the brave.
+4d3f60d386  Robert Frost: The best way out is always through.
+deec4cbeea  Seneca: The mind unlearns with difficulty what it has long learned.
+d02187abd2  Thomas Fuller: No garden is without its weeds.
+fed90f34c3  Elbert Hubbard: There is no failure except in no longer trying.
+dcbb54781e  Turkish proverb: Kind words will unlock an iron door.
+7ead552169  Hugh Miller: Problems are only opportunities with thorns on them.
+738077bfaf  Johann Wolfgang von Goethe: Mountains cannot be surmounted except by winding paths.
+b24808f341  John Dryden: Fortune befriends the bold.
+22cd5e350a  Mike Ditka: You're never a loser until you quit trying.
+2dd4928ea6  Immanuel Kant: Science is organized knowledge. Wisdom is organized life.
+dad85873a5  Johann Wolfgang von Goethe: Knowing is not enough; we must apply!
+e4f5731cb1  Albert Camus: Autumn is a second spring when every leaf is a flower.
+f2f3151cef  Toni Morrison: If you surrender to the wind, you can ride it.
+dbe8366bc4  Helen Keller: Keep yourself to the sunshine and you cannot see the shadow.
+adc76b1349  Paulo Coelho: Write your plans in pencil and give God the eraser.
+c98ac7fe70  Pablo Picasso: Inspiration exists, but it has to find us working.
+65eb9c9d8a  Janis Joplin: Don't compromise yourself. You are all you've got.
+d1526b9eb6  Honore de Balzac: When you doubt your power, you give power to your doubt.
+0bd001bde8  Francis Bacon: A prudent question is one half of wisdom.
+5c6652cc02  Epictetus: If you wish to be a writer, write.
+4fca7ff473  Publilius Syrus: Better be ignorant of a matter than half know it.
+848e041001  Benjamin Franklin: There never was a good knife made of bad steel.
+ba372d030e  Anatole France: To accomplish great things, we must dream as well as act.
+c3356ee485  Voltaire: To enjoy life, we must touch much of it lightly.
+0026053541  Maya Lin: To fly, we have to have resistance.
+28b4e91a56  -: What you see depends on what you're looking for.
+233219b736  Blaise Pascal: The heart has its reasons which reason knows not of.
+198c05ff71  Napoleon Bonaparte: Imagination rules the world.
+a5202df9d6  Blaise Pascal: Kind words do not cost much. Yet they accomplish much.
+b61f7d36f3  Swedish proverb: Worry gives a small thing a big shadow.
+16b4a5de83  Lao Tzu: The journey of a thousand miles begins with one step.
+119830f8b2  Peter Drucker: Efficiency is doing things right; effectiveness is doing the right thi
+5feb105901  Dr. Seuss: Don't cry because it's over. Smile because it happened.
+556c8aec18  Jason Fried: No is easier to do. Yes is easier to say.
+d2e9aa205f  Confucius: To be wrong is nothing unless you continue to remember it.
+aee8f47675  Babe Ruth: Yesterday's home runs don't win today's games.
+d6347eecb3  Leo Buscaglia: Don't smother each other. No one can grow in the shade.
+6b4830b1f2  Lao Tzu: An ant on the move does more than a dozing ox
+decfd5c9e4  Indira Gandhi: You can't shake hands with a clenched fist.
+4e2d868d10  Frederick Douglass: If there is no struggle, there is no progress.
+9d974feed1  Willa Cather: Where there is great love, there are always miracles.
+2480d9d69d  John Lennon: Time you enjoy wasting, was not wasted.
+b302d07f91  Richard Bach: Every problem has a gift for you in its hands.
+e1803f0ed3  Jean de La Fontaine: Sadness flies away on the wings of time.
+1ac9fb8510  Publilius Syrus: I have often regretted my speech, never my silence.
+d075ab4495  Thomas Jefferson: Never put off till tomorrow what you can do today.
+7dfc14bf4b  Thomas Dewar: Minds are like parachutes. They only function when open.
+40feb338db  Elbert Hubbard: To avoid criticism, do nothing, say nothing, be nothing.
+3a8d20af57  Ovid: All things change; nothing perishes.
+fa949fc3b7  Haynes Bayly: Absence makes the heart grow fonder.
+3045f2636a  Lauren Bacall: Imagination is the highest kite one can fly.
+990a3d5a75  Frank Herbert: The beginning of knowledge is the discovery of something we do not und
+517b7d8046  Elizabeth Barrett Browning: Love doesn't make the world go round, love is what makes the ride wort
+034c29ea4c  Arthur Conan Doyle: Whenever you have eliminated the impossible, whatever remains, however
+0f547f8432  Edward Gibbon: The winds and waves are always on the side of the ablest navigators.
+cb9b1ecc4f  Eleanor Roosevelt: The future belongs to those who believe in the beauty of their dreams.
+bc86e02d74  -: To get something you never had, you have to do something you never did
+3ec189c7e4  Lewis B. Smedes: To forgive is to set a prisoner free and realize that prisoner was you
+73cf4d5bcf  Nikos Kazantzakis: By believing passionately in something that does not yet exist, we cre
+19aa9f1c9c  A. A. Milne: One of the advantages of being disorderly is that one is constantly ma
+62cc0860f5  Marie Curie: I never see what has been done; I only see what remains to be done.
+2001d7c1e6  Seneca: Begin at once to live and count each separate day as a separate life.
+c969f99abe  Laurence J. Peter: If you don't know where you are going, you will probably end up somewh
+cc45492320  John Berry: The bird of paradise alights only upon the hand that does not grasp.
+fb7f58b2d5  Seneca: If one does not know to which port is sailing, no wind is favorable.
+2e96220798  -: Being right is highly overrated. Even a stopped clock is right twice a
+fd0989fc61  Ken S. Keyes: To be upset over what you don't have is to waste what you do have.
+d6b3faa844  Thomas Edison: If we did the things we are capable of, we would astound ourselves.
+a394466b9a  Marie Curie: Nothing in life is to be feared. It is only to be understood.
+d68603823b  Flora Whittemore: The doors we open and close each day decide the lives we live.
+73384ade16  Eden Phillpotts: The universe is full of magical things, patiently waiting for our wits
+def9d69257  Mark Twain: A thing long expected takes the form of the unexpected when at last it
+906bbf5a3a  Confucius: What you do not want done to yourself, do not do to others.
+d6f231d4e5  Winston Churchill: Short words are best and the old words when short are best of all.
+b077aba606  Buddha: If you light a lamp for somebody, it will also brighten your path.
+8e0401031c  Dave Weinbaum: The secret to a rich life is to have more beginnings than endings.
+bb19422602  Maya Angelou: If you don't like something, change it. If you can't change it, change
+e16ec5c79a  Confucius: Reviewing what you have learned and learning anew, you are fit to be a
+e4fed38f65  Augustinus Sanctus: The world is a book, and those who do not travel read only a page.
+98dd884f8c  Louisa May Alcott: I'm not afraid of storms, for I'm learning how to sail my ship.
+e9d8443b21  Voltaire: Think for yourselves and let others enjoy the privilege to do so too.
+1f0fbb46ff  Annie Dillard: How we spend our days is, of course, how we spend our lives.
+de0c053be3  Man Ray: It has never been my object to record my dreams, just to realize them.
+ed45521a6d  Henry Ford: If you think you can, you can. And if you think you can't, you're righ
+32345e3dd2  St. Augustine: Better to have loved and lost, than to have never loved at all.
+f1c5faa91e  Leo Tolstoy: Everyone thinks of changing the world, but no one thinks of changing h
+73ce5c82c2  Richard Bach: The best way to pay for a lovely moment is to enjoy it.
+03d1fcb8ab  John De Paola: Slow down and everything you are chasing will come around and catch yo
+28aaffeb7c  Lily Tomlin: I always wanted to be somebody, but I should have been more specific.
+05d7bb559b  Albert Einstein: Life is like riding a bicycle. To keep your balance you must keep movi
+3400c0c862  Thomas Edison: Opportunity is missed by most because it is dressed in overalls and lo
+cc85addd12  Henry David Thoreau: I cannot make my days longer so I strive to make them better.
+7f1fdade37  Chinese proverb: Tension is who you think you should be. Relaxation is who you are.
+4917b32754  Calvin Coolidge: We cannot do everything at once, but we can do something at once.
+7cbdc65b45  Abraham Lincoln: You have to do your own growing no matter how tall your grandfather wa
+e587dc62fc  Buckminster Fuller: There is nothing in a caterpillar that tells you it's going to be a bu
+d933c0b21b  Bruce Lee: If you spend too much time thinking about a thing, you'll never get it
+c0df345dee  Buddha: The way is not in the sky. The way is in the heart.
+7dbda7b8cb  Abraham Lincoln: Most people are about as happy as they make up their minds to be
+cb8f88a1ba  Buddha: Three things cannot be long hidden: the sun, the moon, and the truth.
+584b08fd49  Dalai Lama: More often than not, anger is actually an indication of weakness rathe
+909751b443  Jim Beggs: Before you put on a frown, make absolutely sure there are no smiles av
+7d74e08bc4  H. Jackson Browne: Don't be afraid to go out on a limb. That's where the fruit is.
+9720e59ef2  Vauvenargues: Wicked people are always surprised to find ability in those that are g
+453bde04dd  Charlotte Bronte: Life is so constructed that an event does not, cannot, will not, match
+8416a54abb  Buddha: You will not be punished for your anger, you will be punished by your 
+430282c29c  Robert Louis Stevenson: Don't judge each day by the harvest you reap but by the seeds you plan
+0388d5a1ae  Morris West: If you spend your whole life waiting for the storm, you'll never enjoy
+05500bf0ba  Franklin D. Roosevelt: The only limit to our realization of tomorrow will be our doubts of to
+2576d9df4f  Confucius: It does not matter how slowly you go as long as you do not stop.
+8432f52475  John Ruskin: Quality is never an accident; it is always the result of intelligent e
+bc149d3c6e  Confucius: To study and not think is a waste. To think and not study is dangerous
+8d439ee684  Thomas Hardy: Time changes everything except something within us which is always sur
+dba0126900  Leon Blum: The free man is he who does not fear to go to the end of his thought.
+afebb28d46  George Bernard Shaw: A life spent making mistakes is not only more honourable but more usef
+7708133b51  Charles Dickens: Don't leave a stone unturned. It's always something, to know you have 
+3e0c75b0b3  Sam Keen: We come to love not by finding a perfect person, but by learning to se
+e04cec56e0  -: Why worry about things you can’t control when you can keep yourself bu
+e9dcc19c3d  William Shakespeare: Be not afraid of greatness: some are born great, some achieve greatnes
+bc70432179  Antoine de Saint-Exupery: It is only with the heart that one can see rightly, what is essential 
+efda7f6664  Marcel Proust: Let us be grateful to people who make us happy; they are the charming 
+aa84c5074a  Epictetus: Make the best use of what is in your power, and take the rest as it ha
+b817b6e6d9  Robert McKain: The reason most goals are not achieved is that we spend our time doing
+2bd73befcb  Thomas Jefferson: I'm a great believer in luck and I find the harder I work, the more I 
+89dc361e66  Ralph Waldo Emerson: Do not waste yourself in rejection, nor bark against the bad, but chan
+fb25789f8f  Leonardo da Vinci: Iron rusts from disuse; water loses its purity from stagnation... even
+b7587f3c39  Isaac Asimov: A subtle thought that is in error may yet give rise to fruitful inquir
+7e59b66441  Henry van Dyke: Be glad of life because it gives you the chance to love, to work, to p
+932e659f93  Yogi Berra: You got to be careful if you don't know where you're going, because yo
+f6b0f368b6  Naguib Mahfouz: You can tell whether a man is clever by his answers. You can tell whet
+e654782dde  Jane Addams: Our doubts are traitors and make us lose the good we often might win, 
+03112a107a  Thomas Carlyle: By nature man hates change; seldom will he quit his old home till it h
+1becd2684b  -: It is better to take many small steps in the right direction than to m
+b6d0132e2b  Christopher Morley: There is only one success — to be able to spend your life in your own 
+98b9ea578a  Aldous Huxley: There is only one corner of the universe you can be certain of improvi
+e1be2054a3  Frank Crane: You may be deceived if you trust too much, but you will live in tormen
+1ce0a7a188  Kathleen Norris: All that is necessary is to accept the impossible, do without the indi
+6bce165ed8  Confucius: Choose a job you love, and you will never have to work a day in your l
+e502fe1a0f  Eckhart Tolle: You cannot find yourself by going into the past. You can find yourself
+151946e90b  Erasmus: The fox has many tricks. The hedgehog has but one. But that is the bes
+97c4350675  William Penn: True silence is the rest of the mind; it is to the spirit what sleep i
+5e4f3fe81b  -: As the rest of the world is walking out the door, your best friends ar
+ea0966832e  Robert Fulghum: Peace is not something you wish for. It's something you make, somethin
+f62edb1170  Bruce Lee: A wise man can learn more from a foolish question than a fool can lear
+300e995abf  Arthur Schopenhauer: Every man takes the limits of his own field of vision for the limits o
+57445caec7  André Gide: One does not discover new lands without consenting to lose sight of th
+a7fac00e24  Tom Lehrer: Life is like a sewer. What you get out of it depends on what you put i
+150964c410  Bruce Lee: Notice that the stiffest tree is most easily cracked, while the bamboo
+f5c342fbd9  Alfred Sheinwold: Learn all you can from the mistakes of others. You won't have time to 
+c08f8fd7a5  Anaïs Nin: The possession of knowledge does not kill the sense of wonder and myst
+4532c79090  Sydney Smith: It is the greatest of all mistakes to do nothing because you can only 
+4f51654bf3  Mary Kay Ash: Aerodynamically the bumblebee shouldn't be able to fly, but the bumble
+3ec8594501  Vista Kelly: Snowflakes are one of natures most fragile things, but just look what 
+40b6a1a029  Aldous Huxley: Experience is not what happens to a man. It is what a man does with wh
+a455f9d908  -: A good teacher is like a candle — it consumes itself to light the way 
+80367178fa  Oscar Wilde: The only thing to do with good advice is to pass it on. It is never of
+418facd069  -: Life is not measured by the breaths we take, but by the moments that t
+8824b9b6e4  Jacob Braude: Consider how hard it is to change yourself and you'll understand what 
+0b7348d63d  Nelson Mandela: There is nothing like returning to a place that remains unchanged to f
+eafeaee728  Aristotle: It is the mark of an educated mind to be able to entertain a thought w
+eccda7b95e  Jessamyn West: It is very easy to forgive others their mistakes; it takes more grit t
+73eb1e6844  Mother Teresa: Every time you smile at someone, it is an action of love, a gift to th
+418f3ec3e5  Margaret Runbeck: Silences make the real conversations between friends. Not the saying b
+7890f58bc9  Ovid: Chance is always powerful. Let your hook be always cast; in the pool w
+f25e7711d4  J. M. Barrie: We never understand how little we need in this world until we know the
+422c775324  Everett Dirksen: I am a man of fixed and unbending principles, the first of which is to
+5888ce5225  Henry Miller: The moment one gives close attention to anything, even a blade of gras
+8dfc668e4a  Niels Bohr: How wonderful that we have met with a paradox. Now we have some hope o
+d198aca6dc  Georg Christoph Lichtenberg: Everyone is a genius at least once a year. A real genius has his origi
+12d50fbc2f  Epictetus: Nature gave us one tongue and two ears so we could hear twice as much 
+ac0d79aa0b  Bruce Lee: Take things as they are. Punch when you have to punch. Kick when you h
+105f8fb7d0  Albert Einstein: I believe that a simple and unassuming manner of life is best for ever
+ba4f114df0  Anne Frank: How wonderful it is that nobody need wait a single moment before start
+c9e0b0a3b6  Ralph Waldo Emerson: It is one of the blessings of old friends that you can afford to be st
+04dd666ada  Abraham Lincoln: Give me six hours to chop down a tree and I will spend the first four 
+c80dc1aa62  E. M. Forster: One must be fond of people and trust them if one is not to make a mess
+618d4f337b  Lucille Ball: I'd rather regret the things I have done than the things I have not do
+b21ba1c3e4  Ralph Waldo Emerson: If the stars should appear but one night every thousand years how man 
+3e6e54f2cd  Laurence J. Peter: There are two kinds of failures: those who thought and never did, and 
+fa403110fa  Elizabeth Arden: I'm not interested in age. People who tell me their age are silly. You
+a925fcb232  Leo Aikman: Blessed is the person who is too busy to worry in the daytime, and too
+1c2ee33715  Carl Jung: The shoe that fits one person pinches another; there is no recipe for 
+e1bda426e3  Marcus Aurelius: Very little is needed to make a happy life; it is all within yourself,
+7342f807d2  G. K. Chesterton: I would maintain that thanks are the highest form of thought, and that
+d3fcd87bf8  Doug Larson: Wisdom is the reward you get for a lifetime of listening when you'd ha
+61f1850b55  Charles Lamb: The greatest pleasure I know is to do a good action by stealth, and to
+068ce68be6  John Muir: When one tugs at a single thing in nature, he finds it attached to the
+49edfb9b4a  Winston Churchill: Courage is what it takes to stand up and speak; courage is also what i
+ec93a16f0f  Helen Keller: The most beautiful things in the world cannot be seen or even touched.
+ff52962aa0  Pablo Picasso: I am always doing that which I cannot do, in order that I may learn ho
+42823e8aa1  -: Never miss an opportunity to make others happy, even if you have to le
+95b6c74268  Socrates: The greatest way to live with honor in this world is to be what we pre
+ef24d2ca7b  Ralph Waldo Emerson: Do not go where the path may lead, go instead where there is no path a
+2479a688bc  Robert Louis Stevenson: There is no duty we so underrate as the duty of being happy. By being 
+67ea1c4ed4  Robert Graves: Intuition is the supra-logic that cuts out all the routine processes o
+06aa8616fa  Pearl S. Buck: Every great mistake has a halfway moment, a split second when it can b
+9fcf0a0693  Margaret Mead: Never doubt that a small group of thoughtful, committed people can cha
+678069bfc4  John Steinbeck: If we could learn to like ourselves, even a little, maybe our crueltie
+6b48e7410f  Helen Keller: We could never learn to be brave and patient if there were only joy in
+be8dfa89ba  Blaise Pascal: Man is equally incapable of seeing the nothingness from which he emerg
+02ecb8a89c  Chinese proverb: If you are patient in one moment of anger, you will escape one hundred
+c1dd6b7c61  Abraham Lincoln: When you have got an elephant by the hind legs and he is trying to run
+db3789742d  Richard Bach: Can miles truly separate you from friends... If you want to be with so
+697477ce7c  Harry Kemp: The poor man is not he who is without a cent, but he who is without a 
+2ff4e9b73f  Marcus Aurelius: You have power over your mind — not outside events. Realize this, and 
+2276a55af8  Rene Descartes: It is not enough to have a good mind; the main thing is to use it well
+2882d26c85  Jimmy Dean: I can't change the direction of the wind, but I can adjust my sails to
+e70fc47a6f  Joseph Roux: A fine quotation is a diamond on the finger of a man of wit, and a peb
+d9dc213ec9  William Shakespeare: How far that little candle throws its beams! So shines a good deed in 
+749d969e87  Pierre Auguste Renoir: The pain passes, but the beauty remains.
+105a6c5a22  Bob Newhart: All I can say about life is, Oh God, enjoy it!
+d7d7ea1b67  Lao Tzu: I have just three things to teach: simplicity, patience, compassion. T
+2bb5bf90f7  Kin Hubbard: You won't skid if you stay in a rut.
+fceae7038e  Aristotle: Happiness depends upon ourselves.
+366201c2ff  Anne Frank: No one has ever become poor by giving.
+17da7420ee  Heraclitus: All is flux; nothing stays still.
+79d7499d5e  Samuel Johnson: Memory is the mother of all wisdom.
+a300c66837  Benjamin Franklin: Watch the little things; a small leak will sink a great ship.
+f5f4714b33  Chinese proverb: People who say it cannot be done should not interrupt those who are do
+e9a964138e  Japanese proverb: The day you decide to do it is your lucky day.
+79729954e8  Anatole France: It is better to understand a little than to misunderstand a lot.
+068241a2fd  -: Never be afraid to try, remember... Amateurs built the ark, Profession
+3d0b4146c0  Johann Wolfgang von Goethe: Correction does much, but encouragement does more.
+e9d50c38ac  Winston Churchill: History will be kind to me for I intend to write it.
+15495050cf  Leonardo da Vinci: Time stays long enough for anyone who will use it.
+6bef8279c1  -: Never tell me the sky’s the limit when there are footprints on the moo
+8f40e243d4  Lena Horne: Always be smarter than the people who hire you.
+1865b656fc  Lee Mildon: People seldom notice old clothes if you wear a big smile.
+7926719658  Walter Anderson: Nothing diminishes anxiety faster than action.
+da5b0703ac  André Gide: Man cannot discover new oceans unless he has the courage to lose sight
+0d74130c73  George Orwell: Myths which are believed in tend to become true.
+9a8afbe9e8  John Petit-Senn: Not what we have but what we enjoy constitutes our abundance.
+8aa2884b95  George Eliot: It is never too late to be what you might have been.
+90bb8f9f76  Satchel Paige: Don't look back. Something might be gaining on you.
+37e2bfd959  Epictetus: Men are disturbed not by things, but by the view which they take of th
+50fb571846  Mark Twain: Happiness is a Swedish sunset — it is there for all, but most of us lo
+f263e4e789  Blaise Pascal: The least movement is of importance to all nature. The entire ocean is
+bd832803b3  Ralph Waldo Emerson: Happiness is a perfume you cannot pour on others without getting a few
+bff5db8343  Thich Nhat Hanh: The amount of happiness that you have depends on the amount of freedom
+6958f35bd0  Babatunde Olatunji: Yesterday is history. Tomorrow is a mystery. And today? Today is a gif
+bc45bd2420  Aristotle: We are what we repeatedly do. Excellence, then, is not an act, but a h
+974df8d16c  Ray Bradbury: Living at risk is jumping off the cliff and building your wings on the
+5aa9857235  Albert Camus: In the depth of winter, I finally learned that there was within me an 
+ba46b5ec65  Madame de Stael: Wit lies in recognizing the resemblance among things which differ and 
+5448ab2468  Herbert Swope: I cannot give you the formula for success, but I can give you the form
+d6ac2c20b8  Abraham Lincoln: The best thing about the future is that it only comes one day at a tim
+991ef6d73b  Ed Cunningham: Friends are those rare people who ask how we are and then wait to hear
+0b2e07be7c  Ralph Waldo Emerson: A hero is no braver than an ordinary man, but he is braver five minute
+a68d1546ae  Sam Levenson: It's so simple to be wise. Just think of something stupid to say and t
+d8ecd54840  Alphonse Karr: Some people are always grumbling because roses have thorns; I am thank
+495618c26a  Nathaniel Hawthorne: Happiness is as a butterfly which, when pursued, is always beyond our 
+ab124b0787  Edward de Bono: It is better to have enough ideas for some of them to be wrong, than t
+a722216351  Abraham Lincoln: Character is like a tree and reputation like a shadow. The shadow is w
+91f889538f  Paul Graham: The most dangerous way to lose time is not to spend it having fun, but
+75d55a40f4  Amy Bloom: Love at first sight is easy to understand; its when two people have be
+2cbce02e86  Marcus Aurelius: When you arise in the morning, think of what a precious privilege it i
+d014954f21  Robert Fulghum: If you break your neck, if you have nothing to eat, if your house is o
+244a6baeb2  Albert Einstein: If A is success in life, then A equals x plus y plus z. Work is x; y i
+25a23f8c2d  Thornton Wilder: My advice to you is not to inquire why or whither, but just enjoy your
+ba5134e426  James Oppenheim: The foolish man seeks happiness in the distance, the wise grows it und
+c4aa333a86  Albert Einstein: Reality is merely an illusion, albeit a very persistent one.
+d2ba0cc540  Franklin D. Roosevelt: When you come to the end of your rope, tie a knot and hang on.
+0dfa3af597  Dale Carnegie: Success is getting what you want. Happiness is wanting what you get.
+df78f07bcc  David Eddings: No day in which you learn something is a complete loss.
+0ee20c5fe7  William Blake: In seed time learn, in harvest teach, in winter enjoy.
+1f1ded15e3  Pema Chodron: Nothing ever goes away until it has taught us what we need to know.
+8cd2f67dd7  Maya Angelou: When you learn, teach. When you get, give.
+b9b64f7a15  Andy Rooney: If you smile when no one else is around, you really mean it.
+57a05b155c  Carl Jung: In all chaos there is a cosmos, in all disorder a secret order.
+a2968abb12  Anne Lamott: Joy is the best makeup.
+723e04e813  Seneca: There is no great genius without some touch of madness.
+0f21aa4c6b  Walter Lippmann: Where all think alike, no one thinks very much.
+8577e72cb7  Marie Curie: Be less curious about people and more curious about ideas.
+34df741393  Richard Whately: Lose an hour in the morning, and you will spend all day looking for it
+d744c26ad2  William Shakespeare: Go to your bosom: Knock there, and ask your heart what it doth know.
+b8941ee4ea  William James: Act as if what you do makes a difference. It does.
+f92796163d  Alexander Pope: Do good by stealth, and blush to find it fame.
+b965d6a45a  George Bernard Shaw: We don't stop playing because we grow old; we grow old because we stop
+65c643434e  Mark Twain: Always tell the truth. That way, you don't have to remember what you s
+bf321b2ac7  Friedrich Nietzsche: You need chaos in your soul to give birth to a dancing star.
+e871158507  Frances de Sales: Nothing is so strong as gentleness. Nothing is so gentle as real stren
+4e1834049f  -: Don't wait for people to be friendly. Show them how.
+7ab29c4815  Winston Churchill: The pessimist sees difficulty in every opportunity. The optimist sees 
+a298ec530a  Albert Gray: Winners have simply formed the habit of doing things losers don't like
+0e66ad37ca  William Shakespeare: We know what we are, but know not what we may be.
+5001273e98  Jean-Paul Sartre: Freedom is what you do with what's been done to you.
+ea67d53554  Joseph Joubert: He who has imagination without learning has wings but no feet.
+cbb6235d82  Ella Fitzgerald: It isn't where you come from, it's where you're going that counts.
+3d4168b666  Robert Frost: In three words I can sum up everything I've learned about life: it goe
+d27243c551  -: Never let lack of money interfere with having fun.
+2038824ee1  Ralph Waldo Emerson: Most of the shadows of life are caused by standing in our own sunshine
+08c9437e3b  Antoine de Saint-Exupery: I know but one freedom and that is the freedom of the mind.
+8033a030f1  Mark Twain: When in doubt, tell the truth.
+6068b30e04  John Dewey: Every great advance in science has issued from a new audacity of the i
+e9abf727cb  Alice Walker: No person is your friend who demands your silence, or denies your righ
+a1949d024b  Japanese proverb: Vision without action is a daydream. Action without vision is a nightm
+c19835c9b7  Winston Churchill: I never worry about action, but only inaction.
+8066308444  Epictetus: No man is free who is not master of himself.
+41295e2430  Aesop: No act of kindness, no matter how small, is ever wasted.
+f9a2c61464  Henry Ford: Quality means doing it right when no one is looking.
+291b1c78d2  Mal Pancoast: The odds of hitting your target go up dramatically when you aim at it.
+e7a42153b7  Joyce Brothers: Trust your hunches. They're usually based on facts filed away just bel
+f222b9d73d  Plutarch: Know how to listen, and you will profit even from those who talk badly
+5118a70490  Edmond Rostand: A man is not old as long as he is seeking something.
+c050bb323f  Ymber Delecto: The time you think you're missing, misses you too.
+8aff053fe3  Naomi Williams: It is impossible to feel grateful and depressed in the same moment.
+d70866ebc5  Frederick Wilcox: Progress always involves risks. You can't steal second base and keep y
+0220533528  John Dryden: A thing well said will be wit in all languages.
+abf82e18f5  Yogi Berra: If you come to a fork in the road, take it.
+b53d735abb  Heraclitus: You cannot step twice into the same river, for other waters are contin
+4f190cc97d  Pablo Picasso: I begin with an idea and then it becomes something else.
+a522d77936  Mark Twain: Whoever is happy will make others happy, too.
+ed9446cb07  Woody Guthrie: Take it easy — but take it.
+c6ed094cbc  Ovid: Take rest; a field that has rested gives a bountiful crop.
+4579bf5db9  Anaïs Nin: Age does not protect you from love. But love, to some extent, protects
+77bc17bd1f  Coco Chanel: There are people who have money and people who are rich.
+7956c48471  Ambrose Bierce: Speak when you are angry and you will make the best speech you will ev
+08442940bc  Etty Hillesum: Sometimes the most important thing in a whole day is the rest we take 
+894931ade4  Benjamin Franklin: Experience keeps a dear school, but fools will learn in no other.
+396fc167a0  Mark Twain: Kindness is the language which the deaf can hear and the blind can see
+978227daaa  Theodore Roosevelt: Keep your eyes on the stars and your feet on the ground.
+b04c3bb006  John Ruskin: Sunshine is delicious, rain is refreshing, wind braces us up, snow is 
+ca78b6bb98  Robert Brault: Enjoy the little things, for one day you may look back and realize the
+8623fb0202  Rumi: Let the beauty of what you love be what you do.
+20dae540b4  John Lubbock: A day of worry is more exhausting than a day of work.
+c7633a337e  Winston Churchill: Never, never, never give up.
+beb7b54e72  Korean proverb: If you kick a stone in anger, you'll hurt your own foot.
+a5b34b0162  Douglas Adams: Human beings, who are almost unique in having the ability to learn fro
+824d98af3e  Muriel Rukeyser: The universe is made of stories, not atoms.
+9db76b830d  Marcus Aurelius: Waste no more time arguing about what a good man should be. Be one.
+6dee3f455c  John Barrymore: Happiness often sneaks in through a door you didn't know you left open
+9015445778  Mark Twain: There are basically two types of people. People who accomplish things,
+118cbdaa6d  Chinese proverb: He who deliberates fully before taking a step will spend his entire li
+6b906d50e7  Doug Horton: Be your own hero, it's cheaper than a movie ticket.
+7730b6a8be  Maori proverb: Turn your face toward the sun and the shadows will fall behind you.
+df69ee7fa6  Jack Buck: Things turn out best for those who make the best of the way things tur
+894a353cf0  Galileo Galilei: All truths are easy to understand once they are discovered; the point 
+638169e94f  Oscar Wilde: The smallest act of kindness is worth more than the grandest intention
+dd425a2e4e  George Eliot: What do we live for, if it is not to make life less difficult for each
+bf1639154f  Henry David Thoreau: The world is but a canvas to the imagination.
+7846ade2b9  Benjamin Disraeli: We make our own fortunes and we call them fate.
+b1a883bdc4  Victoria Holt: Never regret. If it's good, it's wonderful. If it's bad, it's experien
+0ba5bc413a  Leonardo da Vinci: In rivers, the water that you touch is the last of what has passed and
+17c131af31  Alfred Korzybski: There are two ways to slide easily through life: to believe everything
+2e6f2b7dc1  Winston Churchill: We make a living by what we get, but we make a life by what we give.
+411535316e  Peter Drucker: There is nothing so useless as doing efficiently that which should not
+5d731c0cfc  Michelangelo: The greatest danger for most of us is not that our aim is too high and
+6543bce43a  Robert Orben: Don't think of it as failure. Think of it as time-released success.
+ca328ea192  Abraham Lincoln: I walk slowly, but I never walk backward.
+4628c9a52e  Proverb: The best place to find a helping hand is at the end of your own arm.
+fabb2000b0  Oscar Wilde: Anybody can make history. Only a great man can write it.
+bfb8879f37  Hermann Hesse: If I know what love is, it is because of you.
+18348c7b83  David Bader: Be here now. Be someplace else later. Is that so complicated?
+c24b74954c  Ellen Parr: The cure for boredom is curiosity. There is no cure for curiosity.
+5a7b9ccbc1  Carlos Castaneda: The trick is in what one emphasizes. We either make ourselves miserabl
+73479346d5  Seneca: Things that were hard to bear are sweet to remember.
+8fa009af83  Henry James: Three things in human life are important. The first is to be kind. The
+90015b2f3b  Coco Chanel: How many cares one loses when one decides not to be something but to b
+fb74765761  Charles R. Swindoll: We are all faced with a series of great opportunities brilliantly disg
+29cb115d7a  Frank Tyger: Be a good listener. Your ears will never get you in trouble.
+436584e02b  Mark Twain: Wrinkles should merely indicate where smiles have been.
+26ef82f83c  Paul Boese: Forgiveness does not change the past, but it does enlarge the future.
+bee34f178a  Antoine de Saint-Exupery: Love does not consist of gazing at each other, but in looking together
+9ed4271aca  Robert Southey: It is with words as with sunbeams. The more they are condensed, the de
+69312f20f3  Oprah Winfrey: Lots of people want to ride with you in the limo, but what you want is
+1af08e0d2f  Edith Wharton: If only we'd stop trying to be happy we'd have a pretty good time.
+0b99332ee7  Oscar Wilde: Be yourself; everyone else is already taken.
+54517ef6e8  Edna St. Vincent Millay: I am glad that I paid so little attention to good advice; had I abided
+aa1d2bffa0  George Bernard Shaw: My reputation grows with every failure.
+790e068560  John Simone: If you're in a bad situation, don't worry it'll change. If you're in a
+3da273cfbc  Voltaire: We never live; we are always in the expectation of living.
+ff1e4a08ff  Henry Ford: Obstacles are those frightful things you see when you take your eyes o
+e5dd1f48c6  Carla Gordon: If someone in your life talked to you the way you talk to yourself, yo
+0b83348f06  Georg Christoph Lichtenberg: I cannot say whether things will get better if we change; what I can s
+ca43901cef  Alexander Pope: Blessed is the man who expects nothing, for he shall never be disappoi
+ce88f55505  Peter Drucker: The best way to predict your future is to create it.
+fce97a700f  May Sarton: A garden is always a series of losses set against a few triumphs, like
+eaa669dd6e  Ernest Hemingway: Never mistake motion for action.
+3c17694871  George Bernard Shaw: The reasonable man adapts himself to the world; the unreasonable man p
+d672934cbb  Carl Sagan: Imagination will often carry us to worlds that never were. But without
+603f9877f7  Helen Keller: When one door of happiness closes, another opens; but often we look so
+1d0140298a  Elizabeth Montagu: I endeavour to be wise when I cannot be merry, easy when I cannot be g
+7ac53a8e24  Rabbi Hillel: If I am not for myself, who will be for me? If I am not for others, wh
+50f4b5e5c3  Mark Twain: To get the full value of joy you must have someone to divide it with.
+4b389378c3  Agatha Christie: Good advice is always certain to be ignored, but that's no reason not 
+0e6a619ea1  Sam Rayburn: No one has a finer command of language than the person who keeps his m
+e8c18addcf  John Lennon: Life is what happens to you while you're busy making other plans.
+e4a4063b56  Jonathan Swift: Discovery consists of seeing what everybody has seen and thinking what
+76abf0ab3d  Will Rogers: If you find yourself in a hole, the first thing to do is stop digging.
+bc877d527e  Horace: Begin, be bold, and venture to be wise.
+08681d31b0  Eddie Cantor: Slow down and enjoy life. It's not only the scenery you miss by going 
+cfe7726d00  Plato: Wise men talk because they have something to say; fools, because they 
+459aeab1aa  -: Beware of the half truth. You may have gotten hold of the wrong half.
+9e4959ffb5  Calvin Coolidge: I have never been hurt by anything I didn't say.
+9d9e8949c2  Robert M. Pirsig: The only Zen you find on the tops of mountains is the Zen you bring up
+340dab345a  Doris Day: Gratitude is riches. Complaint is poverty.
+77923dac03  Pablo Picasso: All children are artists. The problem is how to remain an artist once 
+8bcd1013d4  Philip Sidney: Either I will find a way, or I will make one.
+c30fa10ce2  Anne Bradstreet: If we had no winter, the spring would not be so pleasant; if we did no
+e92993f1d4  John Lubbock: What we see depends mainly on what we look for.
+aa59f9f112  John Junor: An ounce of emotion is equal to a ton of facts.
+3e6a032085  Maya Angelou: Nothing will work unless you do.
+bedfc76442  Harold Nicolson: We are all inclined to judge ourselves by our ideals; others, by their
+27c307c422  Douglas Adams: A common mistake that people make when trying to design something comp
+23489cc381  William Hazlitt: There is … no prejudice so strong as that which arises from a fancied 
+62c7ef59fe  Kurt Vonnegut: History is merely a list of surprises. ... It can only prepare us to b
+5dc8261ad6  Josh Billings: I honestly beleave it iz better tew know nothing than two know what ai
+5bbe4d98a0  Thomas Jefferson: Honesty is the first chapter in the book of wisdom.
+989e5a309e  Leonardo da Vinci: Love shows itself more in adversity than in prosperity; as light does,
+bd82f613b2  Leonardo da Vinci: He who thinks little, errs much.
+a06e09b3ba  Benjamin Jowett: Doubt comes in at the window, when Inquiry is denied at the door.
+1faec3ebd5  Anatole France: If fifty million people say a foolish thing, it is still a foolish thi
+207d354901  Anatole France: It is human nature to think wisely and to act in an absurd fashion.
+7f164489a1  Thornton Wilder: It is only in appearance that time is a river. It is rather a vast lan
+bc03bb8324  Thornton Wilder: Money is like manure; it's not worth a thing unless it's spread around
+9a2d559234  Thornton Wilder: Hope, like faith, is nothing if it is not courageous; it is nothing if
+ed8ccfc041  Thornton Wilder: Wherever you come near the human race there's layers and layers of non
+8fbfaed95a  Leopold Stokowski: A painter paints his pictures on canvas. But musicians paint their pic
+22a41e8251  Peter S. Beagle: I can never regret. I can feel sorrow, but it's not the same thing.
+efd5cf40a6  Dinah Craik: There never was night that had no morn.
+7f427e9a38  Peter S. Beagle: I'm always dreaming, even when I'm awake; it is never finished.
+db04404302  Peter S. Beagle: Don't look back, and don't run. You must never run from anything immor
+1dd71dafa7  Walter Mondale: If you are sure you understand everything that is going on, you are ho
+2bfc955e3a  Catherine II of Russia: I like to praise and reward loudly, to blame quietly.
+726b17e396  Louise Glück: The advantage of poetry over life is that poetry, if it is sharp enoug
+c136afd9c7  Tertullian: Truth persuades by teaching, but does not teach by persuading.
+3d89c6ba86  Wolfgang Pauli: The best that most of us can hope to achieve in physics is simply to m
+19e6a6a05c  Terry Pratchett: Everything makes sense a bit at a time. But when you try to think of i
+26e897d0ad  Terry Pratchett: Ninety per cent of most magic merely consists of knowing one extra fac
+0496af3df0  Harper Lee: You never really understand a person until you consider things from hi
+66b47b212d  Henri Poincaré: It is by logic that we prove, but by intuition that we discover. To kn
+372d366ff9  Henri Poincaré: To doubt everything or to believe everything are two equally convenien
+df6ddc4d63  Jerry Seinfeld: The fact is: almost everything is funny. You just have to have a way o
+781ef80b3f  Larry Niven: Anything you don't understand is dangerous until you do understand it.
+74f4e018f8  Carl Friedrich Gauss: I have had my results for a long time: but I do not yet know how I am 
+3f73e76df9  Taisen Deshimaru: Keep your hands open, and all the sands of the desert can pass through
+614b0b5bfe  Carl Friedrich Gauss: I write slowly. This is chiefly because I am never satisfied until I h
+d84778da8a  Francis Bacon: The monuments of wit survive the monuments of power.
+d66d2180cf  Herman Melville: A smile is the chosen vehicle of all ambiguities.
+1065ec5575  Herman Melville: Familiarity with danger makes a brave man braver, but less daring. Thu
+db94db6b8e  Walter Scott: O, what a tangled web we weave, / When first we practise to deceive!
+c749fefdf4  Steve Martin: All of a sudden I had to remember some words that Marlowe had told me 
+b0f6c7ad45  Napoleon Bonaparte: The fool has one great advantage over a man of sense — he is always sa
+4e2219419c  Jean de La Bruyère: Liberality consists less in giving a great deal than in gifts well tim
+898bd58e85  Jean de La Bruyère: It is a sad thing when men have neither enough intelligence to speak w
+605e35a6e1  V. S. Naipaul: Life doesn't have a neat beginning and a tidy end, life is always goin
+95493a7da5  Bernard Baruch: I'm not smart. I try to observe. Millions saw the apple fall but Newto
+0122ff8ce6  Ogden Nash: The most exciting happiness is the happiness generated by forces beyon
+bf5d668328  Orville Wright: If we all worked on the assumption that what is accepted as true is re
+2403bd309e  Bernard Baruch: Every man has a right to his own opinion, but no man has a right to be
+08459277ac  Ogden Nash: The weather is so very mild, / That some would call it warm. / Good gracio
+22e0f88c1c  Patricia Rozema: Isn't life the strangest thing you've ever seen?
+91c3ee2874  Ray Bradbury: Stuff your eyes with wonder ... live as if you'd drop dead in ten seco
+397240a7c2  Ray Bradbury: Mysteries abound where most we seek for answers.
+4f9ba8482e  Max Beerbohm: I am a Tory Anarchist. I should like every one to go about doing just 
+f247a36e15  John Buchan: The true definition of a snob is one who craves for what separates men
+57bf149573  Robertson Davies: To be apt in quotation is a splendid and dangerous gift. Splendid, bec
+4e0f331308  Rupert Brooke: Cities, like cats, will reveal themselves at night.
+00e6ddff84  Warren Buffett: It takes 20 years to build a reputation and five minutes to ruin it. I
+90bb034048  Warren Buffett: Criticize by category — praise by name.
+e71042bb43  William Saroyan: I can't hate for long. It isn't worth it.
+7ed17e6b7c  Alfred, Lord Tennyson: Who are wise in love / Love most, say least.
+1bcc62f59d  Garrison Keillor: Some luck lies in not getting what you thought you wanted but getting 
+8d5f4f67d0  Garrison Keillor: Nothing you do for children is ever wasted. They seem not to notice us
+2c63c6b6e3  Paul Dirac: In science one tries to tell people, in such a way as to be understood
+55a4077136  Marvin Minsky: What magical trick makes us intelligent? The trick is that there is no
+365bb97819  Rex Stout: Why taunt me? Why upbraid me? I am merely a genius, not a god. A geniu
+16d1bc506f  Rex Stout: There's nothing as safe as ignorance — or as dangerous.
+e9be03d7b4  Rex Stout: I don't answer questions containing two or more unsupported assumption
+c51731a948  Rex Stout: The more you put in a brain, the more it will hold — if you have one.
+faad5187f2  Tom Stoppard: We do on stage things that are supposed to happen off. Which is a kind
+b18dbc35b9  Emily Dickinson: Dreams — are well — but Waking's better, / If One wake at morn — / If One 
+0e4c375687  Aleksandr Solzhenitsyn: Can a man who's warm understand one who's freezing?
+32a31c4865  Gustave Flaubert: Nothing is more humiliating than to see idiots succeed in enterprises 
+d5cfcb2840  Zorba the Greek: A man needs a little madness, or else he never dares cut the rope and 
+2ff86182c8  Arthur C. Clarke: If we have learned one thing from the history of invention and discove
+a2ad249cae  George Santayana: The young man who has not wept is a savage, and the older man who will
+4a06026eba  Rob Reiner: As you get older, all those dumb clichés, they’re all true. You only h
+b5f73f666a  Maria Callas: Some say I have a beautiful voice, some say I have not. It is a matter
+8d9e07b27f  Nigel Calder: The big discoveries raise questions that make astronomers work feveris
+60128e64b7  Michael Caine: I decided to be an actor because I thought it would be a lot better th
+a9738d8901  Samuel Smiles: Even happiness itself may become habitual. There is a habit of looking
+e20cca81f0  Frank Costanza, Seinfeld: Welcome, newcomers. The tradition of Festivus begins with the airing o
+a02cb11136  Giuseppe Tomasi di Lampedusa: If we want things to stay as they are, things will have to change.
+fc838c7aca  Fritz Leiber: Poets are wiser than anyone because they’re the only people who have t
+9993db92c9  Henry Miller: Every man is working out his destiny in his own way and nobody can be 
+8cd59d135e  Henry Miller: One’s destination is never a place, but rather a new way of looking at
+c7fa2d96f1  Oscar Levant: What the world needs is more geniuses with humility; there are so few 
+ecdd99b2a5  Oscar Levant: There is a thin line between genius and insanity. / I have erased this l
+7a9c88ea40  John von Neumann: If people do not believe that mathematics is simple, it is only becaus
+65b876b23c  John von Neumann: Young man, in mathematics you don't understand things. You just get us
+c76b9e080e  Alasdair Gray: Work as if you live in the early days of a better world.
+ff715ceeba  Mary Tyler Moore: Pain nourishes courage. You can't be brave if you've only had wonderfu
+ceb67885a9  Warren Buffett: You only have to do a very few things right in your life so long as yo
+d6a1469d90  Romain Rolland: I imagine that a hero is a man who does what he can. The others do not
+da3a9ade96  Bjarne Stroustrup: If you think it's simple, then you have misunderstood the problem.
+7ae9242fb3  Brigitte Bardot: I have been very happy, very rich, very beautiful, much adulated, very
+9f77f5dc42  Henri Matisse: I have always tried to hide my efforts and wished my works to have the
+f20ebdaa9d  Donald E. Westlake: Life is a slow-motion avalanche, and none of us are steering.
+140686727a  Samuel Butler: Life is the art of drawing sufficient conclusions from insufficient pr
+4ca81b8211  Thomas Carlyle: What we become depends on what we read after all of the professors hav
+30a0caaeb1  Walt Disney: All you've got to do is own up to your ignorance honestly, and you'll 
+1b05207d09  Walt Disney: Disneyland will never be completed. It will continue to grow as long a
+2a37acc777  Willa Cather: In the course of twenty crowded years one parts with many illusions. I
+9789a3e9b9  Horace: Force without wisdom falls of its own weight.
+65967de8e4  Horace: He who has begun has half done. Dare to be wise; begin!
+e4b6f438c6  James Thurber: There is no safety in numbers, or in anything else.
+19b9f198c4  Catherine O'Hara: I think everyone is born with humor, but your life can beat it out of 
+e67f372a82  Jimmy Durante: Politics is developing more comedians than radio ever did.
+8f6b278776  Leó Szilárd: I'm looking for a market for wisdom.
+cdce6c1cf6  Leó Szilárd: In order to succeed it is not necessary to be much cleverer than other
+d293b4de3e  Leó Szilárd: Science is progressing at such a rapid rate that when you make a predi
+0ea370462d  Thomas Edison: We don't know a millionth of one percent about anything.
+d864791c00  Eleanor Farjeon: No love-story has ever been told twice. I never heard any tale of love
+0a4963617b  Robert A. Heinlein: Work is not an end in itself; there must always be time enough for lov
+d62a28700f  Miranda July: People think that foot pain is a fact of life, but life is actually be
+aa3c95f9b5  Henry Adams: No one means all he says, and yet very few say all they mean, for word
+9a223e9d77  Henry Adams: I know of nothing useful in life except what is beautiful or creates b
+179bf7ecf9  Dwight D. Eisenhower: What counts is not necessarily the size of the dog in the fight — it's
+2663a9f2ac  Henry Adams: No man likes to have his intelligence or good faith questioned, especi
+2b5d858767  Henry Adams: Half of our wise men declare that the world is going straight to perdi
+ed7de9f55a  Yoko Ono: A dream you dream alone is only a dream. A dream you dream together is
+fa18b749d0  Anonymous: It don't take a genius to spot a goat in a flock of sheep.
+365359900b  Roger Ebert: When you find yourself needing the phrase "This is like Groundhog Day"
+b6c775a761  Edna St. Vincent Millay: My candle burns at both ends; / It will not last the night; / But, ah, my 
+063c571a05  Steve Jobs: It's really hard to design products by focus groups. A lot of times, p
+659b29e9f2  Chester W. Nimitz: Hindsight is notably cleverer than foresight.
+220d923495  John Leonard: There are too many ironies in the fire!
+3d23043222  Victor Hugo: Music expresses that which cannot be said and on which it is impossibl
+1533a229bc  John Steinbeck: No one wants advice, only corroboration.
+cfa1d57c6d  John Steinbeck: Time is the only critic without ambition.
+3e9a18939c  Michel de Montaigne: Let us give Nature a chance; she knows her business better than we do.
+8c5e57d759  Michel de Montaigne: The most manifest sign of wisdom is a continual cheerfulness; her stat
+a44dc7545a  Simone Weil: Imaginary evil is romantic and varied; real evil is gloomy, monotonous
+bdcab508b6  Adlai Stevenson: My definition of a free society is a society where it is safe to be un
+c25468192f  Aaron Burr: Never do today what you can put off till tomorrow. Delay may give clea
+728494402a  Babe Ruth: Every strike brings me closer to the next home run.
+8d98761121  Ronald Reagan: Politics is supposed to be the second oldest profession. I have come t
+85abad6167  Charles Dickens: Reflect upon your present blessings — of which every man has many — no
+a81d0fb138  Charles Dickens: Take nothing on its looks; take everything on evidence. There's no bet
+035daec0c2  J. M. Coetzee: Our lies reveal as much about us as our truths.
+82c195a9ad  William James: As a rule we disbelieve all the facts and theories for which we have n
+ada5268c8d  Scott Adams: Nothing defines humans better than their willingness to do irrational 
+ee97e0bd15  Robert Anton Wilson: "Is," "is." "is" — the idiocy of the word haunts me. If it were abolis
+8708694a41  Robert Anton Wilson: Everyone has a belief system, B.S., the trick is to learn not to take 
+a452873566  Robert Anton Wilson: You simply cannot invent any conspiracy theory so ridiculous and obvio
+c95e8ce2e9  Isaac Asimov: To succeed, planning alone is insufficient. One must improvise as well
+4b5d61976c  Isaac Asimov: There is no belief, however foolish, that will not gather its faithful
+7617f55981  Federico Fellini: Experience is what you get while looking for something else.
+9abc387acd  David Lynch: One change of attitude would change everything. If everyone realized t
+ce5f5e7daa  David Crosby: "It can't happen here" is number one on the list of famous last words.
+54dc383237  U Thant: As a Buddhist, I was trained to be tolerant of everything except intol
+88dfb553db  Stendhal: Beauty is nothing other than the promise of happiness.
+69b0fe567e  William Congreve: I warrant you, if he danced till doomsday, he thought I was to pay the
+bcd337ead8  William Congreve: Let us be very strange and well-bred: / Let us be as strange as if we ha
+50d3cbcbd3  Arno Allan Penzias: If you don’t want to be replaced by a machine, don’t try to act like o
+eb591cd920  Edith Wharton: No insect hangs its nest on threads as frail as those which will susta
+5a0b5f7b13  Virginia Woolf: Old Madame du Deffand and her friends talked for fifty years without s
+060087a89e  Colette: To a poet, silence is an acceptable response, even a flattering one.
+bf170edcc7  José Martí: It is necessary to make virtue fashionable.
+4d786b92bd  Edward Abbey: We're all undesirable elements from somebody's point of view.
+2b0dc82d46  Gregory Benford: Any technology that does not appear magical is insufficiently advanced
+a2f8b22319  Tallulah Bankhead: The cynic says "blessed is he who expecteth nothing, for he shall not 
+3a13a90f2e  Isaac Newton: I can calculate the motions of the heavenly bodies, but not the madnes
+50673e9163  Georg Christoph Lichtenberg: If an angel were ever to tell us anything of his philosophy I believe 
+aa899c1b65  Carl Reiner: Every morning I pick up my newspaper, get the obituary section, see if
+0f44966d2f  Georg Christoph Lichtenberg: The most dangerous untruths are truths moderately distorted.
+a653381121  E. B. White: Humor can be dissected, as a frog can, but the thing dies in the proce
+444d46b6dc  Harper Lee: I'm gonna be a new kind of clown. I'm gonna stand in the middle of the
+f9b9388004  Buckminster Fuller: You never change things by fighting the existing reality. To change so
+818c6df504  William Osler: The best preparation for tomorrow is to do today's work superbly well.
+cf53d7a3b4  Julius Caesar: Alea iacta est. / The die is cast.
+473475adf3  Kenneth Clark: The eye instinctively looks for analogies and amplifies them, so that 
+5d663cd641  Rembrandt: A painting is finished when the artist says it is finished.
+e1fff7b3df  J. D. Salinger: I'll be all right. I'm just going through a phase right now. Everybody
+4c32ca36ce  Isaac Watts: How doth the little busy bee / Improve each shining hour, / And gather hon
+9bcd547f20  Edgar Degas: A painting requires a little mystery, some vagueness, and some fantasy
+4a58de77df  Wisława Szymborska: Any knowledge that doesn't lead to new questions quickly dies out: it 
+373f3d6a3b  NASA: HERE MEN FROM THE PLANET EARTH / FIRST SET FOOT UPON THE MOON / JULY 1969,
+472b53405a  Robin Williams: You're only given a little spark of madness. You mustn't lose it.
+274fb9e39e  J. K. Rowling: It does not do to dwell on dreams and forget to live, remember that.
+333487b7af  Marshall McLuhan: All words, in every language, are metaphors.
+de937c2c97  Raymond Chandler: A good story cannot be devised; it has to be distilled.
+71b6344380  Raymond Chandler: There are no vital and significant forms of art; there is only art, an
+009904ab59  Barbie: It is the best day ever — and so is yesterday, and so is tomorrow, and
+020be2189a  George Bernard Shaw: All great truths begin as blasphemies.
+9abaaf7b18  Gracie Allen: Try to understand me. Nothing is impossible.
+a072f1059a  Aldous Huxley: Happiness is not achieved by the conscious pursuit of happiness; it is
+cce063a677  Tom Lehrer: I'd like to take you now, on wings of song as it were, and try and hel
+ccc9fd8684  William Beebe: The isness of things is well worth studying; but it is their whyness t
+6fcf309d9f  Don Marquis: If you make people think they're thinking, they'll love you; But if yo
+02f8e9ca14  Isidor Isaac Rabi: I think physicists are the Peter Pans of the human race. They never gr
+9d51310f42  W. H. Davies: What is this life if, full of care, / We have no time to stand and stare
+50be18651a  Elie Wiesel: Whenever an angel says "Be not afraid!" you'd better start worrying. A
+1502943898  Tom Stoppard: We cross our bridges when we come to them, and burn them behind us, wi
+ed06648604  Franz Kafka: In the struggle between yourself and the world, back the world.
+b4517ee68e  Jean Cocteau: Art produces ugly things which frequently become more beautiful with t
+acda81bb9a  P. T. Barnum: Money is in some respects like fire; it is a very excellent servant bu
+c08b05246d  P. T. Barnum: The plan of "counting the chickens before they are hatched" is an erro
+acd1a1f546  Robert A. Heinlein: There was so much to grok, so little to grok from.
+050c813e74  Robert A. Heinlein: I would be disappointed if everything I saw turned out to be something
+d6380e4f10  Robert A. Heinlein: Never underestimate the power of human stupidity.
+8dedd915a2  Gustav Mahler: If a composer could say what he had to say in words he would not bothe
+16ba0dcae1  Jean de La Fontaine: Everyone believes very easily whatever they fear or desire.
+8fc870b6a4  Jean de La Fontaine: There's nothing useless to a man of sense.
+06349aca61  Jean-Luc Picard: Seize the time, Meribor. Live now. Make now always the most precious t
+0a6f0c766b  Thelonious Monk: You can’t make anything go anywhere. It just happens.
+ac2997e5c0  John Constable: We see nothing truly till we understand it.
+fc726bd35b  Ben Jonson: A good life is a main argument.
+3a014dabe5  Djuna Barnes: Destiny and history are untidy.
+b6256b8937  Len Wein: A true friend is someone who is there for you when he'd rather be anyw
+47550f2a47  Fernando Pessoa: Be plural, like the universe!
+e6fe50477c  William McFee: There is nothing like an odor to stir memories.
+0a76a87967  Murray Leinster: There are some people so stupid you have to show them everything. I di
+415502b6fe  M. C. Escher: My work is a game, a very serious game.
+87b3a94f79  Roger Ebert: A plot is about things that happen. A story is about people who behave
+7dd95fa847  Salman Rushdie: The only people who see the whole picture are the ones who step outsid
+5a9e503523  Salman Rushdie: I do not envy people who think they have a complete explanation of the
+fb9d9b4239  Blaise Pascal: A mere trifle consoles us, for a mere trifle distresses us.
+d23b3ddf81  Thomas Hardy: To find beauty in ugliness is the province of the poet.
+6c3cff2aaa  Lillian Hellman: Nobody outside of a baby carriage or a Judge's chamber can believe in 
+7243e93c97  Lillian Hellman: Nothing, of course, begins at the time you think it did.
+00da00d3cc  Willie Mays: I wasn't the best hitter, Ted Williams was. I wasn't the best fielder,
+9b4cc62a51  Anne Morrow Lindbergh: One cannot collect all the beautiful shells on the beach. One can coll
+aa4ce9556f  Joss Whedon: All worthy work is open to interpretations the author did not intend. 
+463be86e4c  Joss Whedon: Very occasionally, if you really pay attention, life doesn’t suck.
+aa77c8492a  Joss Whedon: The greatest expression of rebellion is joy.
+2dcfca20ab  Martin Rees: Absence of evidence is not evidence of absence.
+9c65a07430  Ambrose Bierce: Corporation, n. An ingenious device for obtaining individual profit wi
+4080aee6db  Ambrose Bierce: A popular author is one who writes what the people think. Genius invit
+f935f07e81  George Orwell: Each generation imagines itself to be more intelligent than the one th
+dbf0157d26  Pearl S. Buck: The young do not know enough to be prudent, and so they attempt the im
+82ce9432bb  Pearl S. Buck: Ah well, perhaps one has to be very old before one learns how to be am
+b4a3360ba0  Jacques Deval: God loved the birds and invented trees. Man loved the birds and invent
+795a747965  Antoine de Saint-Exupéry: To love is not to look at one another: it is to look, together, in the
+c75b472621  Antoine de Saint-Exupéry: A rock pile ceases to be a rock pile the moment a single man contempla
+047a98ef03  Sydney Smith: I am old, but I certainly have not that sign of old age, extolling the
+0e905d371a  Robert Fulghum: I don't think the thing is to be well known, but being worth knowing.
+cca7754663  Robert Fulghum: Don't worry that children never listen to you; worry that they are alw
+5dd4d6f900  John Maynard Keynes: Words ought to be a little wild, for they are the assault of thoughts 
+30ac76935a  John Maynard Keynes: The old saying holds. Owe your banker £1000 and you are at his mercy; 
+2452e58600  William Ralph Inge: There are two kinds of fools: one says, "This is old, therefore it is 
+3b833d62e2  Pierre Corneille: The manner of giving is worth more than the gift.
+5669d3da31  Elizabeth Bowen: Experience isn't interesting until it begins to repeat itself — in fac
+ee743e7150  Scott Adams: Remember there’s no such thing as a small act of kindness. Every act c
+04663cb626  Scott Adams: The world isn't fair, but as long as it's tilting in my direction I fi
+94ef688495  Tim Berners-Lee: Anyone who has lost track of time when using a computer knows the prop
+2c393bbd19  Marguerite Yourcenar: It is not difficult to nourish admirable thoughts when the stars are p
+6aa9aea595  William Dean Howells: The mortality of all inanimate things is terrible to me, but that of b
+5b5746ebe8  Douglas Adams: We are not an endangered species ourselves yet, but this is not for la
+e17eac9503  Douglas Adams: In the beginning the Universe was created. / This has made a lot of peop
+1a73d39add  Douglas Adams: If you try and take a cat apart to see how it works, the first thing y
+f6fa5af86a  Edward Albee: I've noticed that there is not necessarily a great relationship betwee
+ddad342d5f  Terry Pratchett: Rincewind thought: I can’t be talking to a tree. If I was talking to a
+889b0dbe7d  Hugh Walpole: The whole secret of life is to be interested in one thing profoundly a
+49afb34a74  Stephen Hawking: Life would be tragic if it weren't funny. … My expectations were reduc
+9c5c60cec8  René Daumal: Each time dawn appears, the mystery is there in its entirety.
+fc473876b6  John Updike: From infancy on, we are all spies; the shame is not this but that the 
+76357a88df  Dr. Seuss: UNLESS someone like you / cares a whole awful lot, / nothing is going to g
+a691090418  Dr. Seuss: It’s a troublesome world. All the people who're in it / are troubled wit
+89a71f026e  Dr. Seuss: You can get help from teachers, but you are going to have to learn a l
+342eef5d2c  Dr. Seuss: The more that you read, / The more things you will know. / The more that y
+9620df41c1  B. F. Skinner: The real question is not whether machines think but whether men do. Th
+4db9410d4a  Jean Paul: A timid person is frightened before a danger, a coward during the time
+9bc3c0a4b8  Louis L'Amour: There will come a time when you believe everything is finished; that w
+97dc7f9c34  Wernher von Braun: One test result is worth one thousand expert opinions.
+a7065c3983  George Foreman: My life is much more than boxing — I've been knocked out more outside 
+f60903a705  Robert Quillen: Discussion is an exchange of knowledge; argument an exchange of ignora
+2d5895ff1a  Paul Erdős: It is not enough to be in the right place at the right time. You shoul
+55e9c664a2  Robert Frost: The woods are lovely, dark and deep, / But I have promises to keep, / And 
+c5e064d49f  Teresa of Ávila: Be gentle to all and stern with yourself.
+9917c20a47  Eugene McCarthy: The only thing that saves us from the bureaucracy is inefficiency. An 
+878e398cc0  Émile Chartier: Nothing is more dangerous than an idea, when it's the only one we have
+144e50f937  Vincent van Gogh: The more I think it over, the more I feel that there is nothing more t
+cfa6f45e74  Vincent van Gogh: Poetry surrounds us everywhere, but putting it on paper is, alas, not 
+0e95d4ff45  Seán O'Casey: It's my rule never to lose me temper till it would be dethrimental to 
+98b12c4b30  Vincent van Gogh: Find things beautiful as much as you can, most people find too little 
+8e6aa08b73  Leo Buscaglia: I don't want to talk about the texts or the class. We can do that anot
+8257c95944  Lucy Larcom: I do not own an inch of land, / But all I see is mine.
+3e2d5a08af  Stanisław Jerzy Lec: All is in the hands of Man. Therefore you should wash them often.
+d30b55bf27  Stanisław Jerzy Lec: When everything has to be right, something isn't.
+395c48eabb  Kenneth Grahame: As a rule, indeed, grown-up people are fairly correct on matters of fa
+8f2a64bf2e  Oliver Wendell Holmes Jr.: A page of history is worth a volume of logic.
+a73d50a86c  Oliver Wendell Holmes Jr.: Certitude is not the test of certainty. We have been cocksure of many 
+080e1f399d  Neil Postman: A definition is the start of an argument, not the end of one.
+2cb383d33c  Kenneth Grahame: The Wild Wood is pretty well populated by now; with all the usual lot,
+605f9532b3  Vita Sackville-West: I have come to the conclusion, after many years of sometimes sad exper
+55df722629  Richard Feynman: Our imagination is stretched to the utmost, not, as in fiction, to ima
+2b645344fd  Florence Nightingale: How very little can be done under the spirit of fear.
+e131a5e62d  John Masefield: I have seen flowers come in stony places / And kind things done by men w
+fe20419293  Roger Zelazny: The thing that has never happened before is still happening. It is sti
+ec6b3e3472  George Lucas: Don't avoid the clichés — they are clichés because they work!
+f15903a764  L. Frank Baum: It is a callous age; we have seen so many marvels that we are ashamed 
+cf3fa69a37  Doris Day: The really frightening thing about middle age is the knowledge that yo
+17bd35e90a  Lloyd Alexander: Is there not glory enough in living the days given to us? You should k
+1c29a788b6  Bertrand Russell: A stupid man's report of what a clever man says is never accurate, bec
+3053985b39  Bertrand Russell: The point of philosophy is to start with something so simple as not to
+a714b06f8f  Edward de Bono: Unhappiness is best defined as the difference between our talents and 
+27e8c93e0e  Lorraine Hansberry: Just sit a while and think. Never be afraid to sit a while and think.
+7bbf5f565d  Novalis: Every stage of education begins with childhood. That is why the most e
+af4d5f1e40  Alexander Pope: Some people will never learn anything, for this reason, because they u
+cc8789dad4  Alexander Pope: Some old men, by continually praising the time of their youth, would a
+3ec57f74a3  Arthur Conan Doyle: My name is Sherlock Holmes. It is my business to know what other peopl
+e3612e009c  Arthur Conan Doyle: It was easier to know it than to explain why I know it. If you were as
+7b10690034  Harry Emerson Fosdick: Self-pity gets you nowhere. One must have the adventurous daring to ac
+3bac304976  Maya Angelou: People will forget what you said / People will forget what you did / But p
+3444f8d4c1  Ian Fleming: Never say "no" to adventures. Always say "yes", otherwise you’ll lead 
+e7a7822022  Steven Weinberg: It seems that scientists are often attracted to beautiful theories in 
+895190a68f  Horace Mann: Lost — Yesterday, somewhere between sunrise and sunset, two golden hou
+c98209ffe3  Søren Kierkegaard: The presence of irony does not necessarily mean that the earnestness i
+442ab1e431  Mark Twain: Faith is believing what you know ain't so.
+09969019fc  Joseph Joubert: The aim of argument, or of discussion, should not be victory, but prog
+4a4b3125c8  Edwin H. Land: We live in a world changing so rapidly that what we mean frequently by
+e7d46eca9e  Thomas Pynchon: Why should things be easy to understand?
+84d53a0f21  J. M. Barrie: When a new baby laughs for the first time a new fairy is born, and as 
+91a5a22f1a  Neil Gaiman: Honestly, if you're given the choice between Armageddon or tea, you do
+ba152620c1  Neil Gaiman: Have been unavoidably detained by the world. / Expect us when you see us
+516ddf0a1c  Neil Gaiman: Fairy tales are more than true: not because they tell us that dragons 
+3f7b41e5c2  Kurt Vonnegut: Just because some of us can read and write and do a little math, that 
+6c574cc73b  Michael Ende: There are people that can't go to Fantastica. There are those who can 
+610c0d564f  William Shenstone: Some men are called sagacious, merely on account of their avarice: whe
+c5c6ce1d92  William Shenstone: Every good poet includes a critic; the reverse will not hold.
+53814a27f2  P. J. O'Rourke: Violence is interesting. This is a great obstacle to world peace and a
+d9910285c1  Robert Nozick: You can't satisfy everybody; especially if there are those who will be
+c58a4975c5  Steven Moffat: Do you know how you make someone into a Dalek? Subtract Love, add Ange
+0d13b8c887  Jodie Foster: Normal is not something to aspire to, it is something to get away from
+5f09f560af  Thomas Shadwell: The haste of a fool is the slowest thing in the world.
+76ee3afae9  Dick Cavett: There's so much comedy on television. Does that cause comedy in the st
+5f82dad575  Lois McMaster Bujold: Men may move mountains, but ideas move men.
+288a3c78d6  Lois McMaster Bujold: There is no safety. Only varying states of risk. And failure.
+6343284d49  Alfonso X of Castile: Had I been present at the Creation, I would have given some useful hin
+adb4e6ef49  Lewis Thomas: It is not a simple life to be a single cell, although I have no right 
+021a9e0562  Eugène Ionesco: Why do people always expect authors to answer questions? I am an autho
+ad05650ee2  David Zindell: If the brain were so simple we could understand it, we would be so sim
+9781a24766  David Zindell: You must remember that an oak tree is not a crime against the acorn.
+fd73e8fed5  C. S. Lewis: When things go wrong, you'll find they usually go on getting worse for
+8182f98e8b  C. S. Lewis: Friendship ... is born at the moment when one man says to another "Wha
+c374ba8efd  C. S. Lewis: I am almost inclined to set it up as a canon that a children's story w
+58a6d44921  Jonathan Swift: Satire is a sort of glass, wherein beholders do generally discover eve
+ada98595be  Jonathan Swift: Proper words in proper places, make the true definition of a style.
+2f4a1be79f  Jonathan Swift: Vision is the art of seeing things invisible.
+93924a19a3  Jonathan Swift: There is nothing in this world constant, but inconstancy.
+fbac0107b0  Will Rogers: You know everybody is ignorant, only on different subjects.
+8fe3611606  Julie Andrews: Life is Supercalifragilisticexpialidocius.
+ca6b9d9e1b  Lin Yutang: Besides the noble art of getting things done, there is the noble art o
+46b4c4a21d  Lin Yutang: A man who has to be punctually at a certain place at five o'clock has 
+71b554957e  John Kenneth Galbraith: Wealth, in even the most improbable cases, manages to convey the aspec
+df24cc44cb  Hugh Latimer: The drop of rain maketh a hole in the stone, not by violence, but by o
+98652ff628  Oscar Wilde: Nowadays people know the price of everything and the value of nothing.
+f76adebf62  Logan Pearsall Smith: How many of our daydreams would darken into nightmares if there seemed
+54f8ff0b50  Leigh Hunt: The same people who can deny others everything are famous for refusing
+9271a33a68  Lewis Mumford: I would die happy if I knew that on my tombstone could be written thes
+12ed5705d0  Wallace Stevens: Everything is complicated; if that were not so, life and poetry and ev
+d29fd47e37  Ursula K. Le Guin: It is good to have an end to journey towards, but it is the journey th
+66c9379416  Doris Lessing: That is what learning is. You suddenly understand something you've und
+896e20a308  Timothy Leary: The universe is an intelligence test.
+1109ad5dd6  George Saintsbury: Nothing is more curious than the almost savage hostility that Humour e
+673942f92a  Richard E. Byrd: Half the confusion in the world comes from not knowing how little we n
+99d9ef69c9  Jean Giraudoux: Only the mediocre are always at their best.
+e26a2de2fb  Jean Giraudoux: There is no better way of exercising the imagination than the study of
+249dbb92b0  Charles M. Schulz: There are three things I have learned never to discuss with people: re
+b0c8e51639  Charles M. Schulz: OH GREAT PUMPKIN, WHERE ARE YOU?!
+ef623e2e4b  Buster Keaton: Charlie Chaplin and I would have a friendly contest: Who could do the 
+e844e5c002  Denis Diderot: We swallow greedily any lie that flatters us, but we sip only little b
+c642d71bcf  David Brin: Beware of assumptions that seem 'obvious' in one decade. They may beco
+1114cfea4e  David Brin: Anyone who tries to predict the future is inevitably a fool. Present c
+47d88cac5c  Lily Tomlin: Why is it when we talk to God we're said to be praying, but when God t
+f18c0b0114  Lily Tomlin: Sometimes I feel like a figment of my own imagination.
+9a6473f7c4  Lily Tomlin: Remember we're all in this alone.
+e8272ec8c1  Lily Tomlin: Reality is nothing but a collective hunch.
+7b4648ba22  Mary Oliver: You can have the other words — chance, luck, coincidence, serendipity.
+6cbc9e5450  Mary Oliver: What I want in my life is to be willing to be dazzled — to cast aside 
+7320c72047  Mary Oliver: Instructions for living a life: Pay attention. Be astonished. Tell abo
+855e391e66  H. L. Mencken: Democracy is the theory that the common people know what they want, an
+6853bb712d  H. L. Mencken: Truth would quickly cease to be stranger than fiction, once we got use
+0d108d2b6d  Roald Dahl: "The matter with human beans," the BFG went on, "is that they is absol
+7c87953230  Roald Dahl: It doesn't matter who you are or what you look like so long as somebod
+4b92122f2e  Roald Dahl: "Dreams is very mystical things," the BFG said. "Human beans is not un
+d62341581c  Sydney J. Harris: Freud's prescription for personal happiness as consisting of work and 
+a7c457b0f6  Sydney J. Harris: Work and play are an artificial pair of opposites, because the best ki
+2eaec8b12a  Murray Gell-Mann: If I have seen further than others, it is because I am surrounded by d
+897b5e13f6  François de La Rochefoucauld: What often prevents us from abandoning ourselves to one vice is that w
+321a7dc7fa  Agatha Christie: I don't think necessity is the mother of invention — invention, in my 
+f89c053d36  François de La Rochefoucauld: Nothing is given so profusely as advice.
+fe5fdcf68c  Laurence J. Peter: Some problems are so complex that you have to be highly intelligent an
+db191366a8  Laurence J. Peter: In a hierarchy every employee tends to rise to his level of incompeten
+1bbaeb28bb  Ken Kesey: You have to laugh at the things that hurt you just to keep yourself in
+1b1c7f9a20  Ken Kesey: I'd rather be a lightning rod than a seismograph.
+68474a65b3  Norm Macdonald: My dad died, and my grandfather died, and my great-grandfather died. A
+9004b2a8c7  Samuel Johnson: The true measure of a man is how he treats someone who can do him abso
+86af5404cb  Samuel Johnson: Men more frequently require to be reminded than informed.
+23a3f7fa32  Stephen King: Humor is almost always anger with its makeup on.
+6beb424bf3  Lord Chesterfield: Advice is seldom welcome; and those who want it the most always like i
+5b5128b308  Lord Chesterfield: It is an undoubted truth, that the less one has to do, the less time o
+5f6509c6e4  Roger Zelazny: Don't wake me for the end of the world unless it has very good special
+b4275fbaf2  Horace Walpole: The world is a comedy to those that think; a tragedy to those that fee
+3f99a49cd6  William Faulkner: The past is never dead. It's not even past.
+673c94357d  T. S. Eliot: Do I dare / Disturb the universe? / In a minute there is time / For decision
+5f7d4b0374  Evelyn Beatrice Hall: There is always more goodness in the world than there appears to be, b
+2988c4092d  Evelyn Beatrice Hall: If every man did the little he could — what a different world!
+9d08cc3a61  Evelyn Beatrice Hall: I disapprove of what you say, but I will defend to the death your righ
+281f793539  Miguel de Cervantes: Time ripens all things. No man is born wise.
+a060734528  Miguel de Cervantes: There's not the least thing can be said or done, but people will talk 
+296334ed52  Rumi: You were born with wings. Why prefer to crawl through life?
+d6929d1598  Gloria Steinem: When humans are ranked instead of linked, everyone loses.
+2053a72c07  Joan Rivers: I succeeded by saying what everyone else is thinking.
+000836a2cc  Robert M. Pirsig: Steel can be any shape you want if you are skilled enough, and any sha
+6cbbfd3039  Edith Sitwell: I have often wished I had time to cultivate modesty… But I am too busy
+349273e2e0  Elizabeth I of England: Brass shines as fair to the ignorant as gold to the goldsmiths.
+36af32e9ba  August Kekulé: Let us learn to dream, gentlemen, and then perhaps we shall learn the 
+3ef2cc98b7  Peter Sellers: There is no me. I do not exist. There used to be a me but I had it sur
+7a3f6d1a74  Lucille Ball: Knowing what you can not do is more important than knowing what you ca
+810fb2ef48  Yuval Greenfield: Breath is strange, if you hold it for too long you run out.
+105d3f1795  Elbert Hubbard: There is something that is much more scarce, something finer far, some
+88bcb90a97  Elbert Hubbard: One machine can do the work of fifty ordinary men. No machine can do t
+0768f71a27  Laurence J. Peter: Competence, like truth, beauty and contact lenses, is in the eye of th
+54aaed6fbe  Rust Cohle, True Detective: Life's barely long enough to get good at one thing. So be careful what
+6de7dbf4dc  Plutarch: A Traveler at Sparta, standing long upon one leg, said to a Lacedaemon
+25d9bb920d  George Bernard Shaw: Martyrdom... is the only way in which a man can become famous without 
+4f05d351e1  Sydney Smith: The world is like a board with holes in it, and the square men have go
+541388143b  Giovanni Boccaccio: Do as we say, not as we do.
+e6c0173f2b  Elfan B. Rees: It is some time since so few have been asked to do so much for so many
+63bdb4e187  Euripides: Zeus hates busybodies and those who do too much.
+2c69e4102c  E. M. Forster: My dear, life rarely gives us what we want at the moment we consider a
+cc1aeef53f  Edwin Hubble: Equipped with his five senses, man explores the universe around him an
+5e463b3f2d  Aesop: Never trust the advice of a man in difficulties.
+6ab3ae8d58  Mason Cooley: Advice is more agreeable in the mouth than in the ear.
+6e4ec40102  Edsger W. Dijkstra: We must be very careful when we give advice to younger people: sometim
+e76dfc1f4e  Benjamin Franklin: Fools need Advice most, but wise Men only are the better for it.
+b4f06e3bd0  Benjamin Franklin: Who says Jack is not generous? he is always fond of giving: and cares 
+8094169725  Benjamin Franklin: We may give advice, but we cannot give conduct.
+00a7c9746c  Horace: Whatever advice you give, be short.
+71db129750  François de La Rochefoucauld: Old men delight in giving good advice as a consolation for the fact th
+1c6c9ab5a6  Terence: We all, when we are well, give good advice to the sick.
+2d17c2bf52  J. R. R. Tolkien: Advice is a dangerous gift, even from the wise to the wise, and all co
+d8d7d6eb96  Oscar Wilde: I always pass on good advice. It is the only thing to do with it. It i
+2db6f5bfbb  Frank Lloyd Wright: The physician can bury his mistakes, but the architect can only advise
+d1a01446f0  Cicero: No one is so old that he does not think he could live another year.
+f1d547fa3c  Henri Estienne: If youth only knew; if only age could.
+ec9dac986b  Thomas Fuller: An old goat is never the more reverend for his beard.
+473cec969e  Michel de Montaigne: Age imprints more wrinkles on the mind than it does on the face.
+2e2f7d6ca3  Edward Bulwer-Lytton: There is an old age which has more youth of heart than youth itself.
+172976038e  Woody Allen: I recently turned 60. Practically a third of my life is over.
+362a869e51  Jean Anouilh: When you're forty, half of you belongs to the past — and when you're s
+22e144a930  Jacques Barzun: Old age is like learning a new profession. And not one of your own cho
+300681837e  Jack Benny: Age is strictly a case of mind over matter. If you don't mind, it does
+ce9266dfd5  Ambrose Bierce: AGE, n. That period of life in which we compound for the vices that we
+cee9c7f7d1  Oliver Wendell Holmes Sr.: Old age is like an opium-dream. Nothing seems real except what is unre
+2387eb049c  Philip Larkin: Perhaps being old is having lighted rooms inside your head, and having
+a931c6323c  André Maurois: Growing old is no more than a bad habit which a busy man has no time t
+e87bfcd45a  Terry Pratchett: Inside every old person is a young person wondering what happened.
+c803330672  Edward G. Robinson: The first symptom is that hair grows on your ears. It's very disconcer
+eb312243a9  Vint Cerf: There are some people who imagine that older adults don't know how to 
+0fcd2f1e9e  Athenæus: On one occasion some one put a very little wine into a wine cooler, an
+8e67dacfa6  Isaac Bickerstaf: By candle-light nobody would have taken you for above five-and-twenty.
+90271e1e56  Cicero: You must become an old man in good time if you wish to be an old man l
+e6bb8eeecf  Ralph Waldo Emerson: We do not count a man's years, until he has nothing else to count.
+553ddb2a25  Oliver Wendell Holmes Sr.: To be seventy years young is sometimes far more cheerful and hopeful t
+95275fa580  Alonso of Aragon: Old wood to burn! Old wine to drink! Old friends to trust! Old authors
+061132a945  John Selden: Old friends are best. King James us'd to call for his Old Shoes, they 
+2da2920eba  Jonathan Swift: Every man desires to live long; but no man would be old.
+5ca9991a27  Charles Bukowski: There ought to be a place for people without ambition, I mean a better
+2a8bf3c5ec  Nicolas Chamfort: Love, a pleasant folly; ambition, a serious stupidity.
+75f83ecc92  James Richardson: I am not unambitious. I am just too ambitious for what you call ambiti
+f48058e68e  Jonathan Swift: Ambition often puts men upon doing the meanest offices; so climbing is
+c4942fcf76  George Eliot: Animals are such agreeable friends - they ask no questions, they pass 
+ceb802d0b3  Jane Goodall: I wanted to talk to the animals like Dr. Dolittle.
+da70ac2bbd  Kenneth Grahame: Animals when in company walk in a proper and sensible manner, in singl
+90c279beb1  George Orwell: All animals are equal — but some animals are more equal than others.
+4bac325b4f  Mark Twain: It is just like man's vanity and impertinence to call an animal dumb b
+57a991b0aa  Voltaire: There are two things for which animals are to be envied: they know not
+7dbcc09dd2  Ambrose Bierce: ARCHITECT, n. One who drafts a plan of your house, and plans a draft o
+1695d3b7b9  John Prebble: Architects and engineers are among the most fortunate of men since the
+406aeed0e0  Francis Bacon: Houses are built to live in, not to look on; therefore, let use be pre
+01dd3d8edb  Thomas Gray: Rich windows that exclude the light, / And passages that lead to nothing
+ae4318441e  James Baldwin: Art would not be important if life were not important, and life is imp
+395493fb0e  Leonard Baskin: Pop art is the inedible raised to the unspeakable.
+8c85e8078d  Albert Camus: If the world were clear, art would not exist.
+9b8e61dac6  John Cheever: Art is the triumph over chaos.
+99afae6e1b  G. K. Chesterton: Art, like morality, consists in drawing the line somewhere.
+3a0d6ed091  Salvador Dalí: Drawing is the honesty of the art. There is no possibility of cheating
+e8288c3c43  Federico Fellini: All art is autobiographical; the pearl is the oyster's autobiography.
+8f41c9948c  André Gide: The great artists are the ones who dare to entitle to beauty things so
+9cd471f015  Vincent van Gogh: I dream my painting, and then I paint my dream.
+6e16d41ea0  André Malraux: The artist is not the transcriber of the world, he is its rival.
+02837fb6ab  Henri Matisse: Impressionism is the newspaper of the soul.
+81de5cb658  Henri Matisse: Drawing is like making an expressive gesture with the advantage of per
+77bc7eddb4  Simon Munnery: Many are willing to suffer for their art. Few are willing to learn to 
+3392fee704  Quintilian: The perfection of art is to conceal art.
+df13792571  Jean Paul Richter: Art is indeed not the bread but the wine of life.
+2bac1a99d9  William Saroyan: Art is what is irresistible.
+6027b3dc3c  Jacek Tylicki: Art happens all the time, everywhere. All we have to do is to keep our
+2679e80429  Elizabeth Barrett Browning: Earth's crammed with heaven, / And every common bush afire with God; / And
+7fcf816f98  James Whitcomb Riley: O, it sets my heart a clickin' like the tickin' of a clock, / When the f
+50aa537c33  Douglas Adams: Isn't it enough to see that a garden is beautiful without having to be
+f502e332d0  Jean Anouilh: Things are beautiful if you love them.
+63de360443  Francis Bacon: There is no excellent beauty that hath not some strangeness in the pro
+eed11d2619  Iain Banks: Beauty is something that disappears when you try to define it.
+487dc59129  Peter S. Beagle: Beautiful is a word for young people. Beauty is a phase you grow throu
+d82d4d72a5  Ambrose Bierce: Beauty. The power by which a woman charms a lover and terrifies a husb
+68f1581814  Lady Blessington: There is no cosmetic for beauty like happiness.
+300898ed0e  John Constable: I never saw an ugly thing in my life: for let the form of an object be
+f852768c1e  Joan Crawford: I think that the most important thing a woman can have - next to talen
+f1c4d546d2  Eugene Field: Any color, so long as it's red, / Is the color that suits me best, / Thoug
+596d4172ce  Yuri Gagarin: Orbiting Earth in the spaceship, I saw how beautiful our planet is. Pe
+8f86115d68  John Kenneth Galbraith: There is certainly no absolute standard of beauty. That is precisely w
+54dbd0d792  Kahlil Gibran: Beauty is eternity gazing at itself in a mirror.
+c969ad6faa  Frank Herbert: If you need something to worship, then worship life — all life, every 
+10c27883e3  George Herbert: Beauty draws more than oxen.
+27a78bd47b  Max Jacob: When you get to the point where you cheat for the sake of beauty, you'
+546d751087  Jean Kerr: I'm tired of all this nonsense about beauty being only skin-deep. That
+77b505375e  Robin Wall Kimmerer: Why is the world so beautiful? is a question that we all ought to be e
+2ace443bbb  Sophia Loren: Nothing makes a woman more beautiful than the belief that she is beaut
+e9b0d813e1  W. Somerset Maugham: Beauty is an ecstasy; it is as simple as hunger. There is really nothi
+f1b25497fd  Robert Oppenheimer: Science is not everything, but science is very beautiful.
+f8c3e7455b  Camille Pissarro: Blessed are they who see beautiful things in humble places where other
+d604cbec67  Plautus: It is a great plague to be too handsome a man.
+e4ba2d0e64  Sappho: Some say a host of cavalry, some say infantry. / Some say a host of ship
+89a3fbb346  Herbert Spencer: The saying that beauty is but skin deep, is but a skin-deep saying.
+c072680a5e  John Greenleaf Whittier: Beauty is its own excuse.
+ec5b475eb8  Don Marquis: 'Tis evanescence that endures; / The loveliness that dies the soonest ha
+06f6e21feb  Margaret Atwood: Another belief of mine: that everyone else my age is an adult, whereas
+b009368693  J. M. Barrie: Whenever a child says "I don't believe in fairies" there's a little fa
+712e5b8669  Philip K. Dick: Reality is that which, when you stop believing in it, doesn't go away.
+f3d5e72d38  William James: Be not afraid of life. Believe that life is worth living, and your bel
+eca67f3644  Michel de Montaigne: Nothing is so firmly believed as that which we least know.
+7ea130d3f8  George Bernard Shaw: A thing that nobody believes cannot be proved too often.
+1c1e3e6fe2  George Will: Someone who is determined to disbelieve something can manage to disreg
+b724ca8f75  William Butler Yeats: I have believed the best of every man, / And find that to believe it is 
+3b625e4cdd  Miguel de Cervantes: Never look for birds of this year in the nests of the last.
+fb858e9c73  Noah Strycker: Birds teach us that borders are just lines drawn on a map—a lesson we 
+454defb0cf  Gene Wolfe: There are people who love birds so much they free them. There are othe
+44080097d9  Martial: That which prevents disagreeable flies from feeding on your repast, wa
+c3326716ab  Sumerian proverb: The voice of the duck is the glory of the marshes.
+5c381bcec7  Dorothy L. Sayers: How fleeting are all human passions compared with the massive continui
+05ae8ebcda  Pete Dunne: The bird is a mouse. A frustrating, feathered mouse, no more inclined 
+b761d3a059  Robert T. Bakker: The dinosaurs are not extinct. The colorful and successful diversity o
+fa8bd59403  Naomi Shihab Nye: I needed the birds worse & worse as I got older / as if some crack had o
+6c700c1f49  Logan Pearsall Smith: What I like in a good author is not what he says, but what he whispers
+ddc5a58bb6  Mortimer Adler: In the case of good books, the point is not to see how many of them yo
+891ce2a8f0  Ambrose Bierce: The covers of this book are too far apart.
+3f2b41e86b  Harold Bloom: Reading well is one of the great pleasures that solitude can afford yo
+c58f5dd9c6  Jorge Luis Borges: I have always imagined Paradise as a kind of library.
+6eb3b692db  Ray Bradbury: Don’t mind me, Miss Adams. You ever smell new books? Binding, pages, p
+6fa5ff70c4  Italo Calvino: Reading is going toward something that is about to be, and no one yet 
+1981f013fb  G. K. Chesterton: There is no such thing on earth as an uninteresting subject; the only 
+2fc3fcb909  G. K. Chesterton: There is a great deal of difference between the eager man who wants to
+29081ea804  Charles Caleb Colton: Many books require no thought from those who read them, and for a very
+a5e98af8da  Robertson Davies: A truly great book should be read in youth, again in maturity and once
+4719e1ab98  Walt Disney: There is more treasure in books than in all the pirates' loot on Treas
+733b170c13  Umberto Eco: Books are not made to be believed, but to be subjected to inquiry.
+b0390ed707  Jasper Fforde: Books may look like nothing more than words on a page, but they are ac
+702022c92a  Liana Finck: HOW TO READ A BOOK / 1. READ IT / 2. CHANGE A LOT / 3. REREAD IT
+0fbb8865b9  E. M. Forster: Long books, when read, are usually overpraised, because the reader wan
+856e2e1b06  William Hazlitt: If I have not read a book before, it is, to all intents and purposes, 
+008b607623  Samuel Johnson: A man will turn over half a library to make one book.
+f914583a6f  Georg Christoph Lichtenberg: A sure sign of a good book is that you like it more the older you get.
+5f15a7e1f2  Vladimir Nabokov: A book is like a trunk tightly packed with things. At the customs an o
+d2577305b4  Ezra Pound: Literature is news that stays news.
+93bd807dba  Bertrand Russell: There are two motives for reading a book: one, that you enjoy it; the 
+b344ad73c0  Dorothy L. Sayers: Books … are like lobster shells, we surround ourselves with 'em, then 
+e7a2593553  Richard Brinsley Sheridan: You shall see them on a beautiful quarto page, where a neat rivulet of
+7a59990bfa  Logan Pearsall Smith: People say that life is the thing, but I prefer reading.
+198cf42d4c  Vincent Starrett: When we are collecting books, we are collecting happiness.
+c73a0f2dc5  Henry David Thoreau: How many a man has dated a new era in his life from the reading of a b
+61824ac2bb  Martin Farquhar Tupper: A good book is the best of friends, the same today and forever.
+4cefdc4a0b  Alfred de Vigny: A book is a bottle thrown into the sea on which this label should be a
+27e08058f6  Bill Watterson: Rainy days should be spent at home with a cup of tea and a good book.
+cacc6b0557  Oscar Wilde: There is no such thing as a moral or an immoral book. Books are well w
+f4eba030a5  Amos Bronson Alcott: That is a good book which is opened with expectation and closed with p
+9dcfd85d11  Oliver Wendell Holmes Sr.: The foolishest book is a kind of leaky boat on a sea of wisdom; some o
+ef643e159c  Ben Jonson: Blest be the hour wherein I bought this book; / His studies happy that c
+61d26a4e21  Martial: You importune me, Tucca, to present you with my books. I shall not do 
+a5b18bfecf  Jonathan Swift: Books, the children of the brain.
+fd813c3ac7  John Wesley: Beware you be not swallowed up in books! An ounce of love is worth a p
+b218c4a625  Ben Aaronovitch: I'll say this for the Queen. She was brave—or possibly stupid. It's ea
+f79151ada5  Katie Coyle: I wonder if this is what bravery is: adrenaline plus love plus absolut
+685488daeb  William Makepeace Thackeray: Bravery never goes out of fashion.
+9924a0fdc7  Douglas Adams: I think all cats are wild. They only act tame if there's a saucer of m
+95b9ac4403  Douglas Adams: If you try and take a cat apart to see how it works, you end up with a
+ca66dd01fc  Kingsley Amis: Nothing divided people more deeply than how they felt about cats.
+7825f9a720  T. S. Eliot: The Naming of cats is a difficult matter; / It isn't just one of your ho
+76b3279c28  Neil Gaiman: Little one, I would like to see anyone — prophet, king or God — persua
+0646bbae6c  Robert A. Heinlein: Anyone who considers protocol unimportant has never dealt with a cat.
+ca2c431b14  Ernest Hemingway: One cat just leads to another.
+b5b5025f52  Eugène Ionesco: All cats are mortal. Socrates is mortal. Therefore Socrates is a cat.
+5a5c6b3ad0  Joseph Wood Krutch: Cats seem to go on the principle that it never does any harm to ask fo
+8414f229a5  Joseph Wood Krutch: Cats are rather delicate creatures and they are subject to a good many
+2fb1756a33  C. S. Lewis: Yes, it is strange that anyone should dislike cats. But cats themselve
+b0acfaf08e  Jeffrey Moussaieff Masson: The idea, to a cat, that somebody else owns him is ludicrous.
+accbe34399  Jeffrey Moussaieff Masson: Unlike a human smile, purring cannot be, as far as anyone knows, faked
+65f57ae288  Michel de Montaigne: When I play with my cat, who knows whether she isn't amusing herself w
+e375097405  Terry Pratchett: In ancient times cats were worshiped as gods; they have not forgotten 
+26e075c9a3  Antoine de Rivarol: A cat doesn't caress us, it caresses itself on us.
+0a12fe7c24  Hippolyte Taine: I have studied many philosophers and many cats. The wisdom of cats is 
+f6e0a352f8  Mark Twain: When a man loves cats, I am his friend and comrade, without further in
+b02c2c483f  Mark Twain: If animals could speak, the dog would be a blundering outspoken fellow
+115fc12d65  Henry Carey: Lauk! what a monstrous tail our cat has got!
+2eb67fbe5e  John Heywood: The cat would eat fish, and would not wet her feet.
+9b0ebbb1f4  Christiaan Huygens: I believe that we do not know anything for certain, but everything pro
+02ebf03276  Rudyard Kipling: A woman's guess is much more accurate than a man's certainty.
+6fcacb22f9  C. S. Lewis: We may not be able to get certainty, but we can get probability, and h
+59469696ef  Ashley Montagu: The scientist believes in proof without certainty, the bigot in certai
+bc4864888d  Max Perutz: What is known for certain is dull.
+4ad740dc37  Richard Henry Tawney: The certainties of one age are the problems of the next.
+3bb146fe63  Voltaire: Doubt is not a pleasant condition, but certainty is an absurd one.
+17cfdb0bd8  Bertolt Brecht: Because things are the way they are, things will not stay the way they
+ace8f9adc0  Charles Dickens: Change begets change. Nothing propagates so fast.
+37c0281744  Henry Ford: Nothing can remain static. Things are either moving forward or moving 
+3695486595  Heraclitus: Nothing endures but change.
+01b6dd9020  Heraclitus: You could not step twice into the same river; for other waters are eve
+73e53953be  Grace Hopper: Humans are allergic to change. They love to say, "We've always done it
+8db2d0655f  Alphonse Karr: The more things change, the more they stay the same.
+4e517b99e7  Letitia Elizabeth Landon: A great change in life is like a cold bath in winter — we all hesitate
+5623bc50da  Letitia Elizabeth Landon: The pleasure of change is opposed by that of habit; and if we love bes
+7ff8bb2aff  Paul J. McAuley: You can’t hate change. It’s like hating life.
+705e7dc90c  John Henry Newman: Growth is the only evidence of life.
+1dd47fa522  Tom Robbins: If you want to change the world, change yourself.
+566a787e34  Seneca: It is best to bear what cannot be changed.
+9df75c34c6  Dwight L. Moody: Character is what you are in the dark.
+313c3769a3  Jean-Jacques Rousseau: If I am not better, at least I am different.
+706e037956  Richard Brinsley Sheridan: As headstrong as an allegory on the banks of the Nile.
+439db43ab8  Richard Brinsley Sheridan: I'm called away by particular business. But I leave my character behin
+77ea51e2b0  Sydney Smith: Daniel Webster struck me much like a steam engine in trousers.
+14be66948c  Quentin Tarantino: Just because you are a character doesn't mean you have character.
+449ed4325e  George Eliot: There is a great deal of unmapped country within us which would have t
+3f5477fbd4  Heinrich Heine: No talent, but yet a character.
+8e93f05b5d  Juvenal: No one ever became thoroughly bad all at once.
+cab1646886  Lycurgus: There thou beholdest the walls of Sparta, and every man a brick.
+7cf4c72724  Martial: In all thy humours, whether grave or mellow, / Thou'rt such a touchy, te
+67f0649efc  Charles de Montesquieu: Men, who are rogues individually, are in the mass very honorable peopl
+f161c930d4  Jean Paul Richter: A man never shows his own character so plainly as by his manner of por
+8a67e39fe4  Walt Whitman: I celebrate myself, and sing myself, / And what I assume you shall assum
+54b0574a96  Proverbs 17:22: A merry heart doeth good like a medicine: but a broken spirit drieth t
+f91114c631  Samuel Butler: Cheered up himself with ends of verse / And sayings of philosophers.
+ce477e82f4  Philander Johnson: Cheer up, the worst is yet to come.
+246681071a  Philip Massinger: Cheerful looks make every dish a feast.
+fdf22458a9  Michel de Montaigne: The most manifest sign of wisdom is continued cheerfulness.
+75025e4df9  John Betjeman: Childhood is measured out by sounds and smells / And sights, before the 
+18c416735e  Alice Hoffman: No one knows you like a person with whom you've shared a childhood. No
+f872da896c  Eugene Field: Wynken, Blynken and Nod one night / Sailed off in a wooden shoe— / Sailed 
+9bad8bba4c  Charles Lamb: A babe is fed with milk and praise.
+f6dd205f35  Plutarch: The wildest colts make the best horses.
+adb9c4a548  Robert Louis Stevenson: In winter I get up at night / And dress by yellow candle-light. / In summe
+a7ecce6f73  Robert Louis Stevenson: When I am grown to man's estate / I shall be very proud and great / And te
+413f966292  James Baldwin: Children have never been very good at listening to their elders, but t
+2111a8ab6b  Alice Meynell: There is something very cheerful and courageous in the setting out of 
+8bc130cda6  Alice Meynell: Play is not for every hour of the day, or for any hour taken at random
+43e92b8889  William Saroyan: My daughter, before she was sixteen, and especially before she was six
+5f013beb31  Homer Simpson: I believe the children are the future... Unless we stop them now!
+3fd332b9e9  Thomas Szasz: Happiness is an imaginary condition, formerly attributed by the living
+89b23d2d79  Rabindranath Tagore: Every child comes with the message that God is not yet discouraged of 
+caaa8911fb  Joseph Joubert: Children have more need of models than of critics.
+aa23805a1f  Lydia Sigourney: We speak of educating our children. Do we know that our children also 
+6f7026679a  Cyril Connolly: No city should be too large for a man to walk out of in a morning.
+ed90250293  Euripides: The first requisite to happiness is that a man be born in a famous cit
+4c0fe94ded  Aristophanes: Have you ever, looking up, seen a cloud like to a Centaur, a Pard, or 
+394e39fd3c  John G. C. Brainard: I saw two clouds at morning / Tinged by the rising sun, / And in the dawn 
+33c8d6825a  Robert Bridges: Were I a cloud I'd gather / My skirts up in the air, / And fly I well know
+54edb1a3b5  Victor Hugo: The clouds,—the only birds that never sleep.
+d6739d059f  Jilly Cooper: Never drink black coffee at lunch; it will keep you awake in the after
+719ea0e800  James S. A. Corey: “Right,” Holden said. “No coffee. This is a terrible, terrible planet.
+21166728d9  T. S. Eliot: I have measured out my life with coffee spoons.
+f211d3bee6  William Gibson: There was coffee. Life would go on.
+a914733e34  Terry Pratchett: Coffee was only a way of stealing time that should by rights belong to
+04d13ae46a  Richard Wilson: “Morning, Sam,” the coffee boy said. “How about some coffee?” / “‘Mornin
+1b5d7e13d8  J. M. Barrie: It's grand, and you canna expect to be baith grand and comfortable.
+e775a995e8  Elizabeth Drew Stoddard: Comfort is tedious when it lasts too long.
+1e0c8916de  Josh Billings: Wit, without sense, iz like a razor without a handle
+ead34ddb79  Stuart Chase: Common sense is that which tells us the world is flat.
+0cc647b1ce  Tom Heehler: Common Sense and Education: The more you think you have of one, the le
+3b3ec436eb  Robert A. Heinlein: The phrase is self-contradictory; "sense" is never "common".
+56f51e588f  H. L. Mencken: I am strongly in favor of common sense, common honesty and common dece
+224623eb0e  Gertrude Stein: Everybody gets so much information all day long that they lose their c
+193c2c6fa8  Henry David Thoreau: There is absolutely no common sense; it is common nonsense.
+cd542f7494  Richard Feynman: The highest forms of understanding we can achieve are laughter and hum
+abd6127608  Dalai Lama: Compassion and tolerance are not a sign of weakness, but a sign of str
+7fa88aac07  Albert Schweitzer: Until he extends the circle of his compassion to all living things, ma
+78b997bd40  Richard Summerbell: It is not sufficient to have compassion only for those who are cute.
+a2ffcd4413  William Hazlitt: As is our confidence, so is our capacity.
+7d10d31b54  Edgar Allan Poe: I have confidence in fools... self-confidence is what my friends call 
+84f5826695  John Gay: With thee conversing, I forget the way.
+4e605eaf25  Hannah More: That silence is one of the great arts of conversation is allowed by Ci
+4a7031774d  Laurence Sterne: Writing, when properly managed (as you may be sure I think mine is), i
+a7903a9a3b  Amos Bronson Alcott: Many can argue, not many converse.
+98299946fe  Amos Bronson Alcott: Egotists cannot converse, they talk to themselves only.
+472c725ec8  O. Henry: Inject a few raisins of conversation into the tasteless dough of exist
+6e3db19091  W. Somerset Maugham: Do you know that conversation is one of the greatest pleasures in life
+bd8799f210  André Maurois: British conversation is like a game of cricket or a boxing match; pers
+2ed7703c02  Rebecca West: There is no such thing as conversation. It is an illusion. There are i
+cf3582853a  Ludwig Wittgenstein: A philosopher who is not taking part in discussions is like a boxer wh
+a8716383f6  Suetonius: More quickly than asparagus is cooked.
+45d2b25dee  Ray Bradbury: Go to the edge of the cliff and jump off. Build your wings on the way 
+cfcd76ca4c  Robert Frost: Courage is in the air in bracing whiffs / Better than all the stalemate 
+3c4127aefe  Tom Heehler: Courage is the ability to ignore your options.
+c9f78b27f3  Alice Hoffman: My darling girl, when are you going to realize that being normal is no
+be47d6e888  Clare Boothe Luce: Courage is the ladder on which all the other virtues mount.
+b4778bbff0  George R. R. Martin: "Can a man still be brave if he's afraid?" / "That is the only time a ma
+6b8a114005  Carl Sagan: If we long for our planet to be important, there is something we can d
+05ed9f39d1  Robert Blair: The schoolboy, with his satchel in his hand, / Whistling aloud to bear h
+db4a8b7b8b  Aaron Hill: Tender handed stroke a nettle, / And it stings you for your pains; / Grasp
+a2172c3cc5  Torquato Tasso: Grave was the man in years, in looks, in word, / His locks were gray, ye
+3add35ad73  Laurence Sterne: The best hearts are ever the bravest.
+2d8f99b1a7  John O'Donohue: We were created to be creators.
+b94186b92d  Aphra Behn: Where there is no novelty, there can be no curiosity.
+457c1435a1  David Brin: Wisdom. No match for the troublemaker Curiosity.
+a36867ffa1  John Burroughs: Joy in the universe, and keen curiosity about it all - that has been m
+624cca387a  Alistair Cooke: Curiosity endows the people who have it with a generosity in argument 
+e0bce0cda9  Anatole France: The whole art of teaching is only the art of awakening the natural cur
+2555492506  Thomas Hobbes: Curiosity is the lust of the mind.
+262675ba2d  Zora Neale Hurston: Research is formalized curiosity. It is poking and prying with a purpo
+ab8e3749a1  Eleanor Roosevelt: I think, at a child's birth, if a mother could ask a fairy godmother t
+1ebdbdcab4  George Bernard Shaw: First love is only a little foolishness and a lot of curiosity.
+4ec226ea42  James Stephens: Curiosity will conquer fear even more than bravery will.
+ffe4bf8b4c  Jack Vance: My brain, otherwise a sound instrument, has a serious defect—a hypertr
+39ace41411  Jack Williamson: You have a right to be curious. And I have a right to refuse to satisf
+547648a999  Fred Astaire: I have no desire to prove anything by it. I have never used it as an o
+b33e6c3caf  George Carlin: If people stand in a circle long enough, they'll eventually begin to d
+c7cd9e2655  Lewis Carroll: There comes a pause, for human strength / Will not endure to dance witho
+5065733dae  Ursula K. Le Guin: The dance of renewal, the dance that made the world, was always danced
+02e3cf467b  Friedrich Nietzsche: I would only believe in a God that knows how to dance.
+70ca5f3e39  William Butler Yeats: O body swayed to music, O brightening glance, / How can we know the danc
+3c41431093  Glen Cook: Morning is wonderful. Its only drawback is that it comes at such an in
+7156944f50  Susan Coolidge: Slow buds the pink dawn like a rose / From out night's gray and cloudy s
+792b82f753  Paul Laurence Dunbar: An angel, robed in spotless white, / Bent down and kissed the sleeping N
+54f768c87a  A. A. Milne: The Sun was still in bed, but there was a lightness in the sky over th
+3d885a7174  Boniface Mwangi: There are two most powerful days in your life: the day you're born, an
+120d23bb85  Pliny the Younger: O happy day, and one to be marked for me with the whitest of chalk.
+6edc55f12f  Publilius Syrus: Each day is the scholar of yesterday.
+606e0ec976  François Villon: My days are gone a-wandering.
+890ba34358  William Morris: If you want a golden rule that will fit everybody, this is it: Have no
+e32507aadb  Joanna Baillie: A willing heart adds feather to the heel, / And makes the clown a winged
+910987c76c  Arthur Schopenhauer: Man can do what he wills but he cannot will what he wills.
+4e69681892  François Rabelais: I have known many who could not when they would, for they had not done
+757ed03fc8  Frances Power Cobbe: I could discern clearly, even at that early age, the essential differe
+2b1d714f97  Walter de la Mare: Couched in his kennel, like a log, / With paws of silver sleeps the dog.
+fda9bd94e2  George R. R. Martin: "Why do you let people call you a dog? You won't let anyone call you a
+65df273a31  David Ogilvy: The good salesman combines the tenacity of a bulldog with the manners 
+4c7d25905c  Eleanor Porter: It's funny how dogs and cats know the inside of folks better than othe
+165b37f07c  Bertrand Russell: A dog cannot relate his autobiography; however eloquently he may bark,
+4229db8297  Adam Smith: Nobody ever saw a dog make a fair and deliberate exchange of one bone 
+e6342fcfd5  August Strindberg: I loathe people who keep dogs. They are cowards who haven't got the gu
+e38c99924b  Alphonse de Lamartine: The more I see the representatives of the people, the more I love my d
+75d5d33315  Le Roux de Lincy: Who loves me loves my dog.
+884bd4096a  Oliver Wendell Holmes Jr.: To have doubted one's own first principles is the mark of a civilized 
+2249f38dfc  H. W. Nevinson: I should always like to follow in the path of Goethe when he said: "If
+eb11e41162  Dante Alighieri: Doubting charms me not less than knowledge.
+882dd1d5a5  Edmund Hoyle: When in doubt, win the trick.
+cb9c08b09d  Emily Brontë: I've dreamt in my life dreams that have stayed with me ever after, and
+983294727d  James Branch Cabell: Man alone of animals plays the ape to his dreams.
+6d32c0b5ae  James Branch Cabell: People must have both their dreams and their dinners in this world, an
+d43787f5db  Chaim Weizmann: Realities are very often more miraculous than dreams
+998d9dfc49  René Char: A poet should leave traces of his passage, not proofs. Traces alone en
+3ca8d318f5  Harlan Ellison: You can live in your dreams, but only if you are worthy of them.
+7777e5cfcc  Marie von Ebner-Eschenbach: Don't call yourself poor, because your dreams are unfulfilled. Truly p
+203030e58f  Robert Frost: The fact is the sweetest dream that labor knows.
+d6ce9d9bc0  Theodor Herzl: Dream and deed are not as different as many think. All the deeds of me
+968a1a2eff  Alice Hoffman: What you dream, you can grow.
+4d6f06aab5  Langston Hughes: Hold fast to dreams, for if dreams die, life is a broken winged bird t
+cb02aeec6c  Thomas Jefferson: I like the dreams of the future better than the history of the past, —
+c39ea5f57f  Novalis: We are near awakening when we dream that we dream.
+ce34a434b4  Edgar Allan Poe: They who dream by day are cognizant of many things which escape those 
+bd5b9b530f  George Bernard Shaw: You see things; and you say "Why?" But I dream things that never were;
+304dda3aa6  Henry David Thoreau: If you have built castles in the air, your work need not be lost; that
+91c26e71f1  Marcus Terentius Varro: No sick man's monstrous dream can be so wild that some philosopher won
+08842b8fea  William Butler Yeats: I have spread my dreams beneath your feet; / Tread softly because you tr
+7822d3a495  Thomas Lovell Beddoes: If there were dreams to sell, / Merry and sad to tell, / And the crier run
+d14df50050  Alfred Bunn: I dreamt that I dwelt in marble halls, / With vassals and serfs at my si
+28e72b4fbe  Charles Churchill: Like the dreams, / Children of night, of indigestion bred.
+d44b78ee5c  Leigh Hunt: Abou Ben Adhem (may his tribe increase!) / Awoke one night from a deep d
+ba52f1d35c  Clinton Scollard: Some must delve when the dawn is nigh; / Some must toil when the noonday
+4f7b7d1912  Rebecca Helm: Times are tough, but never forget the awe and majesty of life on this 
+306823a019  Walt Whitman: The earth, that is sufficient, I do not want the constellations any ne
+20ba21dd38  Henry Adams: Nothing in education is so astonishing as the amount of ignorance it a
+ef3f149ea7  John Dewey: Education, therefore, is a process of living and not a preparation for
+155c200dd3  François Fénelon: The greatest defect of common education is, that we are in the habit o
+8e27ac2fc7  Tom Heehler: The educated don't get that way by memorizing facts; they get that way
+55dffeaad7  Sumio Iijima: True education means fostering the ability to be interested in somethi
+e6efdaea76  Robert Morley: Show me the man who has enjoyed his schooldays and I will show you a b
+61180abed6  George Bernard Shaw: A fool's brain digests philosophy into folly, science into superstitio
+0074b4178c  George Bernard Shaw: If you teach a man anything he will never learn it.
+7ca9e8ecbb  Adlai Stevenson: "Via ovicipitum dura est," or, for the benefit of the engineers among 
+7d97171ce3  Lewis Carroll: "Reeling and Writhing, of course, to begin with," the Mock Turtle repl
+ab2452df5a  Isaac D'Israeli: The Self-Educated are marked by stubborn peculiarities.
+a8795f27ac  George Santayana: Fanaticism consists in redoubling your efforts when you have forgotten
+cabf45bc85  Alfred Hitchcock: The length of a film should be directly related to the endurance of th
+408b64cf28  Richard Feynman: It is important to realize that in physics today, we have no knowledge
+4bf2752361  Arthur Helps: Do not mistake energy for enthusiasm; the softest speakers are often t
+106d1e3a8c  Arthur Helps: The most enthusiastic man in a cause is rarely chosen as the leader.
+588f447a63  Christian Morgenstern: Enthusiasm is the most beautiful word in the world.
+0213c4c3bb  Rita Mae Brown: Good judgment comes from experience, and experience comes from bad jud
+c2b2156960  Louis-Ferdinand Céline: Experience is a dim lamp, which only lights the one who bears it.
+5b80150f0d  Mason Cooley: Experience is a great spoiler of pleasures.
+43736ff842  Walter de la Mare: Experience seems to be like the shining of a bright lantern. It sudden
+60bc923ff2  Robert Gascoyne-Cecil, 3rd Marquess of Salisbury: A gram of experience is worth a ton of theory.
+b3c1fdaf5d  Gene Wolfe: Experience is a wonderful teacher, but one whose lessons come too late
+3d04f467d9  Roger Ascham: By experience we find out a shorter way by a long wandering. Learning 
+2151070800  Livy: Experience is the teacher of fools.
+f9c6e49fd3  Jacques-Yves Cousteau: What is a scientist after all? It is a curious man looking through a k
+908ba148c8  T. S. Eliot: We shall not cease from exploration / And the end of all our exploring / W
+436649fbf2  Bill Watterson: It's a magical world, Hobbes, ol' buddy...Let's go exploring!
+f7ebc9c063  Jasper Fforde: Failure concentrates the mind wonderfully. If you don’t make mistakes,
+aa01663d01  Jasper Fforde: To fail spectacularly is a loser’s paradise.
+2666d3b155  Thomas Henry Huxley: There is the greatest practical benefit in making a few failures early
+dae4726b2f  Jean Ingelow: If one cannot have success, the next most agreeable thing is failure.
+8d48acf546  Lewis Morris: How far high failure overleaps the bound / Of low successes.
+ea4d52a18a  Erasmus: The camel set out to get him horns and was shorn of his ears.
+c4a56f929e  Thomas De Quincey: Allow me to offer my congratulations on the truly admirable skill you 
+49dc042d8b  Georges Clemenceau: A man's life is interesting primarily when he has failed—I well know. 
+023751a218  Emily Dickinson: Faith is a fine invention / For gentlemen who see; / But Microscopes are p
+67bf53762b  Johann Wolfgang von Goethe: If you have any faith, give me, for heaven's sake, a share of it! Your
+1073eb1663  Norman Gale: God comes down in the rain, / And the crop grows tall— / This is the count
+273b0a69b4  Edna St. Vincent Millay: Not Truth, but Faith, it is / That keeps the world alive.
+3f7ef55269  Edgar Pangborn: “Faith,” she said gently. “But, Will darling, I just never have seen a
+be832d8689  Heinrich Böll: A family without a black sheep is not a typical family.
+32d6880009  Rose Cherin: Heirlooms we don't have in our family. But stories we've got.
+dd242f4bd4  J. F. Marmontel: Where can one be better than in the bosom of one's family?
+e75312909d  Gertrude Stein: The family is always the family but during vacations it is an extended
+a6b163c6de  Dale Bailey: “I ain’t afraid of nothin.” / “You’re a bigger fool than I took you for,
+c80d550808  Alphonse Daudet: Where would be the merit if heroes were never afraid?
+53695dd2bd  Fyodor Dostoevsky: Taking a new step, uttering a new word, is what people fear most.
+e497115dd2  Marie von Ebner-Eschenbach: Fear not those who argue but those who dodge.
+d78fb6ba57  Ferdinand Foch: None but a coward dares to boast that he has never known fear.
+aded136db8  H. P. Lovecraft: The oldest and strongest emotion of mankind is fear, and the oldest an
+089c027c9b  Yoda: Fear is the path to the Dark Side. Fear leads to anger, anger leads to
+abba3cf2e6  Conan O'Brien: There are few things more liberating in this life than having your wor
+dd36f8ec30  Veronica Roth: Fear doesn't shut you down; it wakes you up.
+997d4f4529  Patrick Rothfuss: There are three things all wise men fear: the sea in storm, a night wi
+ed5820e05c  Carl Sagan: In any case, we do not advance the human cause by refusing to consider
+fdf61cc859  Baruch Spinoza: Fear cannot be without hope nor hope without fear.
+28e7f9e414  Arthur Wellesley, 1st Duke of Wellington: The only thing I am afraid of is fear.
+a0e7c1a8d0  Francis Quarles: A lamb appears a lion, and we fear / Each bush we see's a bear.
+9a05da4961  Walter Raleigh: Fain would I climb, yet fear I to fall.
+49fb6fa02a  Henry Ward Beecher: Flowers are the sweetest things that God ever made, and forgot to put 
+d47abb857f  Virginia Woolf: One cannot grow fine flowers in a thin soil.
+28226cf8b5  Henry Ward Beecher: As for marigolds, poppies, hollyhocks, and valorous sunflowers, we sha
+f2d263614b  Bishop Coxe: Flowers are words / Which even a babe may understand.
+4301151da1  Peter Newell: "A milkweed, and a buttercup, and cowslip," / said sweet Mary, / "Are grow
+b838b7e326  Peter Newell: "Of what are you afraid, my child?" inquired the kindly teacher. / "Oh, 
+f0317d7407  Edwin Arnold: Almond blossom, sent to teach us / That the spring days soon will reach 
+4bc317a05d  Mosleh Eddin Saadi: If of thy mortal goods thou art bereft, / And from thy slender store two
+5c3a8597cf  John Cleveland: The marigold, whose courtier's face / Echoes the sun, and doth unlace / He
+f4c08b177f  Anatoly Kudryavitsky: Summer night, / blossoming in the pond, / water-lilies and stars
+059c867ef6  Dave Barry: You must be careful about what you eat, unless you want your body maki
+c1243550b8  Ludwig Andreas Feuerbach: Tell me what you eat, and I shall tell you what you are.
+cf8d67da92  Fuchsia Dunlop: Like many Chinese people, particularly those of the older generation, 
+eb09cea513  Josh Billings: There is no revenge so complete as forgiveness.
+100a240baa  Maria Edgeworth: Surely it is much more generous to forgive and remember, than to forgi
+5327c8f18c  Grace Hopper: It's easier to ask forgiveness than it is to get permission.
+1219b81e9a  Thomas à Kempis: Know all and you will pardon all.
+722f40e264  Pittacus of Mytilene: Forgiveness is better than revenge.
+cb8ef6b242  Anne Louise Germaine de Staël: To understand makes one very indulgent.
+9b51feb2ca  Laurence Sterne: The brave only know how to forgive.
+dc4f256d2c  Simone Weil: I also am other than what I imagine myself to be. To know this is forg
+57b1176b3f  Salvador Dalí: I think that the sweetest freedom for a man on earth consists in being
+497a930811  Arthur M. Jolly: One cannot restrain a dancing cow.
+d18a663886  Nikos Kazantzakis: How does the light of a star set out and plunge into black eternity in
+87e7d67d32  Jean-Paul Sartre: I am condemned to be free.
+1bf7b4c46c  Mae West: Give a man a free hand and he'll try to put it all over you.
+52c6c3f467  Henrik Ibsen: One should never put on one's best trousers to go out to fight for fre
+53d010977f  Jean Paul Richter: Oh, only a free soul will never grow old!
+091c0d6a5b  Kahlil Gibran: You can muffle the drum, and you can loosen the strings of the lyre, b
+76dbee4b89  Thomas Henry Huxley: A man's worst difficulties begin when he is able to do as he likes.
+3a5c7005bb  Logan Pearsall Smith: We need new friends; some of us are cannibals who have eaten their old
+815f5b11fb  Henry Adams: Friends are born, not made.
+4882109664  Amos Bronson Alcott: Stay is a charming word in a friend's vocabulary.
+6b950effeb  Hilaire Belloc: From quiet homes and first beginning, / Out to the undiscovered ends, / Th
+9107cfaa73  Gelett Burgess: Love is only chatter, / Friends are all that matter.
+23df3eb376  Marie von Ebner-Eschenbach: There are very few honest friends—the demand is not particularly great
+b2702b5f7f  Sarah Orne Jewett: Yes'm, old friends is always best, 'less you can catch a new one that'
+5df5da72f5  Helen Keller: I would rather walk with a friend in the dark, than alone in the light
+e0446e7a7e  C. S. Lewis: Friendship is unnecessary, like philosophy, like art... It has no surv
+ff90fe406a  Anaïs Nin: Each friend represents a world in us, a world possibly not born until 
+2a1c8fe54d  John Selden: Old friends are best. King James used to call for his old shoes; they 
+44b6876333  Horace Walpole: Old friends are the great blessing of one's latter years—half a word c
+8ed5dff843  Robert Blair: Friendship! mysterious cement of the soul, / Sweet'ner of life, and sold
+896cf17f06  George Canning: Give me the avowed, the erect, the manly foe; / Bold I can meet—perhaps 
+635857607d  Jacques Delille: Chance makes our parents, but choice makes our friends.
+36bf938684  Eustache Deschamps: Friends, those relations that one makes for one's self.
+b5b695e512  John H. Frere: A sudden thought strikes me—Let us swear an eternal friendship.
+7ba9233962  Thomas Southerne: 'Tis something to be willing to commend; / But my best praise is, that I
+74b2deee9f  Walt Disney: It's kind of fun to do the impossible.
+9e0cd31022  Ashleigh Brilliant: Nothing we do can change the past, but everything we do changes the fu
+7393e6b7c9  George Carlin: The future will soon be a thing of the past.
+1447be61f2  Winston Churchill: The empires of the future are the empires of the mind.
+cb7e96d72e  Peter Drucker: The only thing we know about the future is that it is going to be diff
+7ae0a7251b  Freeman Dyson: Lawrence Bragg, a shrewd observer of the birth of quantum mechanics, s
+8794dd3bf1  Antoine de Saint-Exupéry: Your task is not to foresee the future, but to enable it.
+e64bc3a089  Dennis Gabor: The future cannot be predicted, but futures can be invented.
+edac44bc1f  William Gibson: The future is already here — it's just not very evenly distributed.
+d201cf43f6  Stephen Hawking: Even if some different theory is discovered in the future, I don’t thi
+1d6cce8b7a  Alan Kay: The best way to predict the future is to invent it.
+d007ad9421  Bill Watterson: "The problem with the future is that it keeps turning into the present
+b9576c0263  Joss Whedon: My visions of the future are always pretty much standard issue. The ri
+c029e44301  J. K. Stephen: When the Rudyards cease from Kipling / And the Haggards ride no more.
+f9d16e8361  Alfred Austin: Show me your garden, provided it be your own, and I will tell you what
+8a7aa593fd  Evelyn Underhill: We have descended into the garden and caught 300 slugs. How I love the
+eaf6c554bf  Dorothy Frances Gurney: One is nearer God's heart in a garden / Than anywhere else on earth.
+ab4d19fee4  Rosario Castellanos: I have confidence not so much in my own abilities as in the generosity
+29546f1464  Peter Altenberg: God thinks in the geniuses, dreams in the poets, and sleeps in the oth
+121174d199  Henri-Frédéric Amiel: Doing easily what others find it difficult is talent; doing what is im
+dd0c9c0721  Josh Billings: There iz this difference between genius and common sense in a fox: Com
+d64241291c  F. Scott Fitzgerald: Genius goes around the world in its youth incessantly apologizing for 
+cabd1adbea  William Hazlitt: Genius, like humanity, rusts for want of use.
+646000fd84  Arthur Helps: There is hardly a more common error than that of taking the man who ha
+c8ac1345fb  Matthew Hughes: “I have a reputation for genius,” I said, though I lowered my voice. “
+adf6aa5af6  Georg Christoph Lichtenberg: Everyone is a genius at least once a year. The real geniuses simply ha
+38af73fb56  George S. Patton: Never tell people how to do things. Tell them what to do, and they wil
+2c8f7f27e9  Ezra Pound: Genius is the capacity to see ten things where the ordinary man sees o
+e8c3f6cb6f  Ernesto Sábato: A genius is someone who discovers that the stone that falls and the mo
+dd59b3b0a5  Leslie Stephen: Genius is a capacity for taking trouble.
+c46af3ade2  E. B. White: Genius is more often found in a cracked pot than in a whole one.
+cba50c8f6d  Ludwig Wittgenstein: Genius is talent exercised with courage.
+518a6c9fee  Joel Hawes: Aim at the sun, and you may not reach it; but your arrow will fly far 
+d26918cfae  Mandell Creighton: No people do so much harm as those who go about doing good.
+3896a5f6a7  Marie von Ebner-Eschenbach: Only those few people who practice it believe in goodness.
+5650ff3a34  Lemony Snicket: People aren't either wicked or noble. They're like chef's salads, with
+9ed44935fd  Rupert Brooke: One may not doubt that, somehow Good / Shall come of Water and of Mud; / A
+309160b95e  George Crabbe: Now, at a certain time, in pleasant mood, / He tried the luxury of doing
+d36be71ecf  John O'Keefe: A glass is good, and a lass is good, / And a pipe to smoke in cold weath
+e0939f6aaf  Christina G. Rossetti: You're good for Madge or good for Cis / Or good for Kate, maybe: / But wha
+28cf375bd9  Sappho: What is beautiful is good, and who is good will soon also be beautiful
+d533282275  Nancy Dennis Sproat: How pleasant is Saturday night, / When I've tried all the week to be goo
+9a5ecc908e  William A. Ward: God gave you a gift of 86,400 seconds today. Have you used one to say 
+bdac0b3d72  Rebecca Solnit: Every minute of every hour of every day you are making the world, just
+245d56c755  Neal A. Maxwell: We should certainly count our blessings, but we should also make our b
+e6b5b0b411  Henry Fielding: When I'm not thank'd at all, I'm thank'd enough, / I've done my duty, an
+18152d7296  Ojibwe Saying: May you be strengthened by yesterday’s rain, walk straight in tomorrow
+97704098c1  George Colman the Younger: Praise the bridge that carried you over.
+feef566663  Alan Watts: The only way to make sense out of change is to plunge into it, move wi
+418e6a5c82  Alexander Graham Bell: You cannot force ideas. Successful ideas are the result of slow growth
+2f74b281fb  Julia Cameron: Growth is an erratic forward movement: two steps forward, one step bac
+1dc7f29a8c  Lewis Duncombe: The lofty oak from a small acorn grows.
+69746649f9  Petronius: Alas! worse every day! this colony grows backward like the tail of a c
+716675324c  Samuel Smiles: To uproot an old habit is sometimes a more painful thing, and vastly m
+17bbf4db62  Erasmus: A nail is driven out by another nail, habit is overcome by habit.
+1458d89cb1  Hannah More: Small habits, well pursued betimes, / May reach the dignity of crimes.
+8b0ce81e0e  Suetonius: The fox changes his skin but not his habits.
+40e39e7f53  L. Frank Baum: I shall take the heart... for brains do not make one happy, and happin
+a91c7a5f6b  L. Frank Baum: In all this world there is nothing so beautiful as a happy child.
+6e0f1652ce  Cary Grant: It is the law of life that if you are kind to someone you feel happy. 
+8bab112a4a  William Ralph Inge: The happiest people seem to be those who have no particular cause for 
+ff7d380794  Nikos Kazantzakis: Only when the happiness is past and we look back on it we do suddenly 
+6debd21146  H. L. Mencken: Puritanism is the haunting fear that someone, somewhere, may be happy.
+b4b03ca510  Christopher Morley: Happiness is surely the best teacher of good manners: only the unhappy
+825f4f1f57  Tom Robbins: The key to self-generated happiness (the only reliable kind) is the re
+9db502e24a  François de La Rochefoucauld: Little is needed to make a wise man happy, but nothing can content a f
+23d99161e4  William Saroyan: The greatest happiness you can have is knowing that you do not necessa
+4de3ac7da1  Arkady and Boris Strugatsky: Happiness, free, for everyone, and let no one be forgotten!
+dee8665845  Catullus: What is there given by the gods more desirable than a happy hour?
+f017a449b5  Pierre Corneille: Happiness seems made to be shared.
+0ccc5bda18  John Mason Good: Now happiness consists in activity: such is the constitution of our na
+cdaa0911ac  John Heywood: The loss of wealth is loss of dirt, / As sages in all times assert; / The 
+ac3cc32289  Amy Lowell: Happiness, to some elation; / Is to others, mere stagnation.
+18053cce64  Anonymous: Why should (need) a man die who has sage in his garden?
+93678fd6a8  Émile Coué: Day by day, in every way, I'm getting better and better.
+89ef1287d7  Izaak Walton: Health is the second blessing that we mortals are capable of: a blessi
+f0ce9dd890  E. B. White: If a man is in health, he doesn't need to take anybody else's temperat
+c76b354ddf  Marcus Terentius Varro: He who overlooks a healthy spot for the site of his house is mad and o
+487e625770  Philip Larkin: I have a theory that "holidays" evolved from the medieval pilgrimage, 
+594a6ebd47  Margaret Fuller: A house is no home unless it contain food and fire for the mind as wel
+bdf96e940d  Charles Stuart Calverley: I've read in many a novel, that unless they've souls that grovel— / Folk
+06090d69ad  John Clarke: Home is home, though it be never so homely.
+a8af026c6b  J. Howard Payne: 'Mid pleasures and palaces though we may roam, / Be it ever so humble, t
+2f90118226  William Barnes Rhodes: My lodging is in Leather-Lane, / A parlor that's next to the sky; / 'Tis e
+cc3a49a696  James Whitcomb Riley: Just the wee cot—the cricket's chirr— / Love and the smiling face of her
+d820425a7b  Diogenes of Sinope: I am looking for a human.
+9cd1def330  Yukteswar Giri: Straightforwardness without civility is like a surgeon's knife, effect
+a622215c3d  Johann Kaspar Lavater: The more honesty a man has, the less he affects the air of a saint.
+3ec6f2816c  Thomas Otway: Honesty needs no disguise nor ornament; be plain.
+e092c07e20  Virginia Woolf: If you do not tell the truth about yourself, you cannot tell it about 
+836d2304ae  Björk: Nature has fixed no limits on our hopes.
+a93d58643f  Charles Bukowski: That was all a man needed: hope. It was a lack of hope that discourage
+d95d1aec4a  William Ellery Channing: I laugh, for hope hath happy place with me, / If my bark sinks, 'tis to 
+fb1d64355b  Samuel R. Delany: “As time progresses,” Lump stated, “people learn. That’s the only hope
+009319541a  Václav Havel: Hope is definitely not the same thing as optimism. It is not the convi
+91b385a689  William Hazlitt: Hope is the best possession. None are completely wretched but those wh
+1e624792d5  Douglas Jerrold: In all the wedding cake, hope is the sweetest of the plums.
+55295447f3  Helen Keller: Optimism is the faith that leads to achievement; nothing can be done w
+c920258964  Lu Xun: Hope is like a road in the country; there was never a road, but when m
+9a147a70bc  Mignon McLaughlin: Hope is the feeling we have that the feeling we have is not permanent.
+f77da03cc4  Carl Sandburg: I'm an idealist. I don't know where I'm going, but I'm on my way.
+ebfd37c175  Naomi Shihab Nye: Hope makes itself every day / springs up from the tiniest places
+8d429095a8  Tibullus: Hope ever urges on, and tells us to-morrow will be better.
+25f48bc405  J. R. R. Tolkien: Many are the strange chances of the world... and help oft shall come f
+1d41a8e516  Tim Wirkus: As I said, such a possibility is a remote one, and I refuse to allow h
+a0c5b6eb74  Thomas Bailey Aldrich: When friends are at your hearthside met, / Sweet courtesy has done its m
+35257f34db  Rabindranath Tagore: Ah me, why did they build my house by the road to the market town?
+e1a893ee6d  Harry Emerson Fosdick: At very best, a person wrapped up in himself makes a small package.
+b10b532929  Thomas Henry Huxley: Sit down before fact as a little child, be prepared to give up every p
+5027edcf49  Jean-Paul Sartre: I will not be modest. Humble, as much as you like, but not modest. Mod
+1e0a478a07  William Shakespeare: Often, to our comfort, shall we find / The sharded beetle in a safer hol
+ce96b3095e  Charles Spurgeon: Humility is to make a right estimate of one's self. It is no humility 
+e0a0c390bf  Fred Allen: A good comedian can say things funny and other guys just say funny thi
+790fa681a7  Karl Barth: Laughter is the closest thing to the grace of God.
+71e21952ff  Jim Carrey: Imagine if you could actually be that happy? That would be powerful, m
+6c01798c83  Charles Churchill: A joke's a very serious thing.
+d32bb1f05f  Groucho Marx: I refuse to join any club that would have me as a member.
+c84f621c32  R. A. Lafferty: The law of levity is allowed to supersede the law of gravity.
+2b1a6e3a5d  Christian Morgenstern: Humor is the contemplation of the finite from the point of view of the
+b80701d12b  Christopher Morley: Humor is perhaps a sense of intellectual perspective: an awareness tha
+0cec3fcbaf  George Jean Nathan: The test of a real comedian is whether you laugh at him before he open
+a13b294932  Richard Pryor: I'd like to make you laugh for about ten minutes. Though I'm gonna be 
+888ea6c600  Peter Ustinov: Comedy is simply a funny way of being serious.
+7598ee9964  John Dennis: A man who could make so vile a pun would not scruple to pick a pocket.
+306aa1da49  Howard H. Aiken: Don't worry about people stealing an idea. If it's original, you will 
+c11b8a96ef  Philip K. Dick: It seems to me that in many ways, ideas have a life of their own. They
+d63da89e4f  Shigeru Miyamoto: A good idea is something that does not solve just one single problem, 
+61b8a0371c  Linus Pauling: If you want to have good ideas you must have many ideas. Most of them 
+3c4b3ebcc1  John Steinbeck: Ideas are like rabbits. You get a couple and learn how to handle them,
+9fc622ef96  Alan Moore: There is an inverse relationship between imagination and money.
+f69222cf5a  Richard Rorty: Philosophy makes progress not by becoming more rigorous but by becomin
+95b6ab1d13  Naomi Shihab Nye: When people tilt their heads just slightly to imagine another person's
+71e7a4c784  Thomas Watson: I build nought els but castles in the ayre.
+7798c2d048  Lois McMaster Bujold: I've described my usual writing process as scrambling from peak to pea
+2eb0e4c6be  Jack London: Don't loaf and invite inspiration; light out after it with a club, and
+056dcae89c  Joe Satriani: My inspirations don't come from outer space, they just come to me. I h
+454fd9dff5  Giordano Bruno: It is not true, it is a happy invention.
+69aac54bb8  J. Bradford DeLong: The invention of inventing, it turns out, produces yet more inventions
+d72b493c96  Fyodor Dostoevsky: Inventors and geniuses have almost always been looked on as no better 
+be90e10254  Thomas Edison: To invent, you need a good imagination and a pile of junk.
+51130c70ae  50 Cent: Sunny days wouldn't be special, if it wasn't for rain. Joy wouldn't fe
+b3c08d3f32  William Blake: He who binds to himself a joy / Does the wingèd life destroy; / But he who
+0e39fe00bf  John Buchan: There may be Peace without Joy, and Joy without Peace, but the two com
+354ba39804  John Calvin: There is not one little blade of grass, there is no color in this worl
+19c17a5d3f  Spider Robinson: Shared pain is lessened; shared joy, increased — thus do we refute ent
+582bb4d42a  George William Russell: It matters not the name, the land; my joy in all the gods abides: / Even
+8da226d513  Lewis Carroll: Oh, frabjous day! Callooh. Callay! / He chortled in his joy.
+7efd2daceb  W. H. Davies: Sing out my soul, thy songs of joy; / Such as a happy bird will sing, / Be
+d0efe2953a  Eugene Field: All human joys are swift of wing, / For heaven doth so allot it; / That wh
+9f4cb95eab  Ibn Battuta: Traveling - it leaves you speechless, then turns you into a storytelle
+f0708a3a3a  Richard Francis Burton: Travellers like poets are mostly an angry race.
+fbce1abe13  Jhumpa Lahiri: That's the thing about books. They let you travel without moving your 
+8aef6af905  Anna Quindlen: Books are the plane, and the train, and the road. They are the destina
+31c6f71b7e  Lucius Shepard: All journeys end in disappointment if for no other reason than that th
+645e5d8b98  J. R. R. Tolkien: Not all those who wander are lost.
+fae2050e1d  Izaak Walton: Good company in a journey makes the way to seem the shorter.
+e87e2d4358  Xun Zi: The person attempting to travel two roads at once will get nowhere.
+2f21da51cd  Richard Hovey: I am fevered with the sunset, / I am fretful with the bay, / For the wande
+3cf0de6862  Jean Racine: He who will travel far spares his steed.
+f249ee0189  Christina G. Rossetti: Does the road wind up-hill all the way? / Yes, to the very end. / Will the
+f917d01c1d  Richard Steele: 'Tis nothing when a fancied scene's in view / To skip from Covent Garden
+d89dd045cb  Julia A. Carney: Little deeds of kindness, / Little words of love, / Make our pleasant eart
+8488014dc6  Adam Lindsay Gordon: Life is mostly froth and bubble, / Two things stand like stone, / Kindness
+0cb2c9f786  Dalai Lama: My true religion is Kindness.
+f1e0c6b92c  Aldous Huxley: It is a little embarrassing that after forty-five years of research an
+eab06bf98e  A. A. Milne: Just because an animal is large, it doesn't mean he doesn't want kindn
+b6c75e4eae  Gerald Massey: There's no dearth of kindness / In this world of ours; / Only in our blind
+928a802a7b  Socrates: As for me, all I know is that I know nothing.
+4e3ea41da8  Roger Bacon: To ask the proper question is half of knowing
+7d6f57f3d4  François Rabelais: What harm in learning and getting knowledge even from a sot, a pot, a 
+20085bb00e  Robert Owen: All things I thought I knew; but now confess / The more I know I know, I
+3f26d22eaf  Gotthold Ephraim Lessing: He who knows much has many cares.
+9730ddd81e  John Locke: Reading furnishes the mind only with materials of knowledge; it is thi
+4abf674de6  Will Carleton: There's lots of people—this town wouldn't hold them; / Who don't know mu
+b6d0c9d633  Thomas Babington Macaulay: A kind of semi-Solomon, half-knowing everything, from the cedar to the
+6bc42fb32d  Witter Bynner: A man who knows how little he knows is well, a man who knows how much 
+bd54e52062  Benjamin Franklin: If a man empties his purse into his head no man can take it from him. 
+ee0c791f97  H. L. Mencken: Penetrating so many secrets, we cease to believe in the unknowable. Bu
+5de6d68e62  William Shatner: The acquisition of knowledge is the voyage of humanity, isn't it?
+c055d7827c  Kahlil Gibran: Perplexity is the beginning of knowledge.
+7f1074f04d  Pierre de Beaumarchais: I hasten to laugh at everything, for fear of being obliged to weep.
+20dac6089f  Nicolas Chamfort: The most completely wasted of all days is that in which we have not la
+734044f8aa  Lord Chesterfield: The vulgar only laugh, but never smile; whereas well-bred people often
+28242e66f8  Lord Chesterfield: A gentleman is often seen, but very seldom heard to laugh.
+31c8cee8e4  Eleanor Farjeon: It’s no use crying over spilt evils. It’s better to mop them up laughi
+963a0b5b84  Václav Havel: Anyone who takes himself too seriously always runs the risk of looking
+b632052ad6  Aubrey Menen: There are three things which are real: God, human folly, and laughter.
+d76dcadd98  Pliny the Elder: To laugh, if but for an instant only, has never been granted to man be
+4452c8aeb8  J. R. R. Tolkien: Never laugh at live dragons.
+1e064060b4  Ella Wheeler Wilcox: Laugh, and the world laughs with you; / Weep, and you weep alone; / For th
+0da2ef3f0a  John Wolcot: Care to our coffin adds a nail, no doubt; / And every Grin, so merry, dr
+55d66cb0fa  Andrew Carnegie: No man will make a great leader who wants to do it all himself, or to 
+353b6ebe40  Peter Drucker: Management is doing things right; leadership is doing the right things
+e0af33ae4a  Dwight D. Eisenhower: Now I think, speaking roughly, by leadership we mean the art of gettin
+bcdf1cbc31  Henry Miller: The real leader has no need to lead — he is content to point the way.
+d3f8fa9012  Sam Rayburn: You cannot be a leader, and ask other people to follow you, unless you
+cb5536eb29  Desmond Tutu: I am a leader by default, only because nature does not allow a vacuum.
+9fc07adce7  G. K. Chesterton: Without education, we are in a horrible and deadly danger of taking ed
+aba57d2616  John Lubbock: Earth and Sky, Woods and Fields, Lakes and Rivers, the Mountain and th
+c7f741e3bf  Erasmus: It is the worst of madness to learn what has to be unlearnt.
+8bdcd771ef  William Shenstone: I trimmed my lamp, consumed the midnight oil.
+5785b63b02  Hillel the Younger: Do not say, "when I have leisure I will study," for you may never have
+ddd8014539  Saul Bellow: Human beings can lose their lives in libraries. They ought to be warne
+54053a9b0d  James Blish: I suppose you burned the library—barbarians always do.
+cc0e3855dc  Jorge Luis Borges: The universe (which others call the Library) is composed of an indefin
+093b1c2e69  Barry Cornwall: All round the room my silent servants wait, / My friends in every season
+c7a814ea01  Shelby Foote: A university is just a group of buildings gathered around a library. T
+f9af6a9de3  Jim C. Hines: “Are you a doctor?” / “Better. I’m a librarian.”
+ca8f525958  Archibald MacLeish: What is more important in a library than anything else – than everythi
+5aff364f88  John Godfrey Saxe: I love vast libraries; yet there is a doubt, / If one be better with the
+422620b3f5  Harry Turtledove: You can have as much fun in a library as you can at the cinema, and it
+ce9886a7f1  James Branch Cabell: Life is very marvelous … and to the wonders of the earth there is no e
+714e31eaec  George Carlin: People who see life as anything more than pure entertainment are missi
+bdef209160  Marc Chagall: In our lives there is a simple colour, as on an artist's palette, whic
+4d739fd1c3  Richard Curtis: One is born, one runs up bills, one dies.
+26a08b052c  Avram Davidson: In life, if not in literature, there is always anticlimax.
+13b7f36175  Neil Gaiman: Life is life, and it is infinitely better than the alternative, or so 
+ccbc29bb11  Kahlil Gibran: The timeless in you is aware of life's timelessness, And knows that ye
+aead26773e  Hippocrates: The life so short, the craft so long to learn.
+974cf57ac6  Jack London: Life achieves its summit when it does to the uttermost that which it w
+c8b5ac0336  Jack London: Life is not always a matter of holding good cards, but sometimes, play
+f7f57be499  George Moore: The difficulty in life is the choice.
+2ce0560be0  Bill Moyers: "You're talking about a search for the meaning of life?" I asked. "No,
+2b1679a802  Anaïs Nin: Life shrinks or expands according to one's courage.
+439a2d5452  Randy Pausch: Do not tell people how to live their lives. Just tell them stories. An
+51559fffb6  Theodore Roosevelt: In short, in life, as in a football game, the principle to follow is: 
+0235a576fc  Harry Turtledove: Well, what was life but the difference between what you planned and wh
+25b8ee7a90  John Tyndall: Life is a wave, which in no two consecutive moments of its existence i
+24ccd9cd4b  Robert Charles Wilson: The essence of life is change, he said, and the essence of eternal lif
+09ce59c83e  Anonymous: Row, row, row your boat, / Gently down the stream. / Merrily, merrily, mer
+a224fdc932  Hans Christian Andersen: Every man's life is a fairy-tale written by God's fingers.
+3d1827f3aa  John Bennett: We are all but Fellow-Travelers, / Along Life's weary way; / If any man ca
+87527ce941  Madeleine Bridges: There are loyal hearts, there are spirits brave, / There are souls that 
+46f55885ef  Charlotte Brontë: Life, believe, is not a dream, / So dark as sages say; / Oft a little morn
+00e296dffa  Charles Stuart Calverley: Life is with such all beer and skittles. / They are not difficult to ple
+d8fa06625f  Ebenezer Elliot: Life is short, and time is swift; / Roses fade, and shadows shift.
+a85c78e4da  William Ernest Henley: Who but knows / How it goes! / Life's a last year's Nightingale, / Love's a 
+1d33d6150c  Thomas Hughes: Life isn't all beer and skittles; but beer and skittles or something b
+641781caaf  Thomas Henry Huxley: The chess-board is the world, the pieces are the phenomena of the univ
+ccda7634f9  Soame Jenkyns: A fair, where thousands meet, but none can stay; / An inn, where travell
+f3a8c86a89  Pierre-Antoine-Augustin de Piis: One awakens, one rises, one dresses, and one goes forth; / One returns, 
+3af7d39db1  William Makepeace Thackeray: No particular motive for living, except the custom and habit of it.
+36a5d545e4  Alfred de Vigny: What is a great life? It is the dreams of youth realised in old age.
+10525748b5  Walter Watson: Since the bounty of Providence is new every day, / As we journey through
+cd641dce1d  Carl Sandburg: A baby is God's opinion that life should go on.
+eb48d374a5  Christian Nestell Bovee: The light in the world comes principally from two sources,—the sun, an
+9ceb717f0b  James A. Garfield: Light itself is a great corrective. A thousand wrongs and abuses that 
+0bccaf05cb  Martin Luther King Jr.: Darkness cannot drive out darkness: only light can do that. Hate canno
+99f2bde00d  James Thurber: There are two kinds of light — the glow that illumines, and the glare 
+f86f1ac410  Chinese proverb: Listen to all, 'plucking a feather from every passing goose,' but foll
+04242fafcc  Ernest Hemingway: When people talk, listen completely. Most people never listen.
+179069522d  Dr. Seuss: You know you're in love when you can't fall asleep because reality is 
+254b782845  Louisa May Alcott: Love is a great beautifier.
+206e0ada61  Lloyd Alexander: The more we find to love, the more we add to the measure of our hearts
+5ee4a717e4  Isabel Allende: How accommodating love is; it forgives everything.
+0508308144  Margaret Atwood: The Eskimo has fifty-two names for snow because it is important to the
+6b32f508a1  W. H. Auden: Among those whom I like or admire, I can find no common denominator, b
+f63dbb8183  Aphra Behn: One hour of right-down love is worth an age of dully living on.
+37f575b02a  Jorge Luis Borges: Being with you and not being with you is the only way I have to measur
+9ca7827712  Phillips Brooks: Duty makes us do things well, but love makes us do them beautifully.
+02dfba21a1  Albert Camus: We always deceive ourselves twice about the people we love — first to 
+c198395d5b  Amy Carmichael: One can give without loving, but one cannot love without giving
+bc2f27158a  Willa Cather: Where there is the greatest love, there are always miracles.
+b48110aa4a  Richard Cecil: I have often had occasion to observe, that a warm blundering man does 
+ac9d7403f1  Robertson Davies: If we seek the pleasures of love, passion should be occasional, and co
+e926556149  Denis Diderot: It has been said that love robs those who have it of their wit, and gi
+165270d0c5  Austin Dobson: Love comes unseen,—we only see it go.
+2ae0d8f60b  Antoine de Saint-Exupéry: Life has taught us that love does not consist in gazing at each other 
+4008dfa0b8  F. Scott Fitzgerald: All life is just a progression toward, and then a recession from, one 
+2934db4420  Jamie Foxx: I wish I could take what I'm feeling right now and put it in the water
+8ca9e4edab  Anatole France: In art as in love, instinct is enough.
+1cbd33f106  Anatole France: A tale without love is like beef without mustard: insipid.
+c1e368aa3c  Sigmund Freud: How bold one gets when one is sure of being loved.
+cbb63d611b  Robert Graves: Love is a universal migraine. / A bright stain on the vision / Blotting ou
+5c9ea5969e  Matt Groening: Love is like a snowmobile racing across the tundra and then suddenly i
+60cffcacdc  Ursula K. Le Guin: Love doesn't just sit there, like a stone, it has to be made, like bre
+e77bb11645  Gottfried Wilhelm Leibniz: TO LOVE is to find pleasure in the happiness of others.
+4f7fb79c2f  Jacques Maritain: Contrary to Pascal's saying, we don't love qualities, we love persons;
+d08b3e78e6  Mother Teresa: Don't look for big things, just do small things with great love....The
+4775532233  Pablo Neruda: Love is so short and forgetting is so long.
+be390b5867  Alfred Nobel: A heart can no more be forced to love than a stomach can be forced to 
+f63cf122af  Novalis: Every beloved object is the center point of a paradise.
+53653fd673  Arthur Rimbaud: Love must be reinvented, that much is clear.
+db5256edb2  Romain Rolland: One makes mistakes; that is life. But it is never a mistake to have lo
+eb8ebe0f9c  Rumi: Let the lover be disgraceful, crazy, absent-minded. / Someone sober will
+547667101c  Carl Sandburg: Love your neighbor as yourself but don't take down your fence.
+26d9b65f19  Seneca the Elder: If you want to be loved, love.
+83818670c8  William Shakespeare: My bounty is as boundless as the sea, / My love as deep; the more I give
+78c8910063  Stendhal: Any man who talks about his love affairs thereby proves he is ignorant
+6c0ac94c76  Lytton Strachey: There are a great deal of a great many kinds of love.
+9221a784f8  Vincent van Gogh: Love always brings difficulties, that is true, but the good side of it
+3f11d223e9  Kurt Vonnegut: A purpose of human life, no matter who is controlling it, is to love w
+336b25ba0f  Kurt Vonnegut: I wish that people who are conventionally supposed to love each other 
+942a787aaf  Ella Wheeler Wilcox: There is no language that love does not speak.
+37b25a5d6f  Thornton Wilder: Even in the most perfect love one person loves less profoundly than th
+dae8fa5423  John Byrom: When things were as fine as could possibly be / I thought 'twas the spri
+ea0675c64e  Henry Carey: Of all the girls that are so smart / There's none like pretty Sally; / She
+ffad3f63e7  Catullus: My Lesbia, let us live and love.
+19f26bde40  Catullus: What woman says to fond lover should be written on air or the swift wa
+126e77f112  Claudianus: The leaves live but to love, and in all the lofty grove the happy tree
+6032cb614b  Francis Ridley Havergal: Love understands love; it needs no talk.
+044b4ad820  James Hogg: O, love, love, love! / Love is like a dizziness; / It winna let a poor bod
+f3ac5ef905  Douglas Jerrold: Love's like the flies, and, drawing-room or garret, goes all over a ho
+b738c00ec8  Christopher Marlowe: Who ever lov'd, that lov'd not at first sight?
+623c76807d  Christopher Marlowe: Love me little, love me long.
+ec39bfece6  Jean-François Marmontel: If one does not possess what one loves, one should love what one has.
+3a69f59112  Sextus Propertius: Everybody in love is blind.
+04f915647a  George Bernard Shaw: The fickleness of the woman I love is only equalled by the infernal co
+62ff33a049  Richard Steele: To love her was a liberal education.
+076f094e20  William Makepeace Thackeray: It is best to love wisely, no doubt; but to love foolishly is better t
+ab44d16923  Ludwig Tieck: Love knows no winter; no, no! It is, and remains the sign of spring.
+c4a12f0240  Ridgely Torrence: At first, she loved nought else but flowers, / And then—she only loved t
+73b26d888c  Anonymous: No amount of careful planning can beat pure luck.
+a95468721a  Gregory Benford: “It was just good luck, last minute luck.” / “Your ‘luck’ was mostly swe
+5f66d55bb8  Gary Player: The harder I practice, the luckier I get.
+9df78c51f4  Spider Robinson: As Bob Dylan forgot to say, "To live outside the law, you must be luck
+366c5f27b7  Charles Sheffield: Luck is infatuated with the efficient.
+bfecf679de  Kurt Vonnegut: The only thing I ever learned was that some people are lucky and other
+a5964926a2  Nero Wolfe: We are all vainer of our luck than of our merits.
+98822f897f  John Heywood: Now for good lucke, cast an old shooe after mee.
+5c6296fe88  Douglas Jerrold: Some people are so fond of ill-luck that they run half-way to meet it.
+912ebdb438  Eric Temple Bell: Nearly always it is the recondite and complicated which is elaborated 
+8af87c3eb1  David Brin: “It’s magic,” the chief cook concluded, in awe. / “No, not magic,” the s
+7cddc041ad  Greg Egan: “There’s more to life than mathematics,” Joan said. “But not much more
+e04740451e  Martin Gardner: Mathematical magic combines the beauty of mathematical structure with 
+5aa6b114d4  Martin Gardner: A surprising proportion of mathematicians are accomplished musicians. 
+908bac8f21  G. H. Hardy: A mathematician, like a painter or poet, is a maker of patterns. If hi
+34724723e0  Pythagoras: There is geometry in the humming of the strings, there is music in the
+ec2cd4ebb6  Stanislaw Ulam: The mathematicians know a great deal about very little and the physici
+3bd64002f9  Witter Bynner: I am a miser of my memories of you / And will not spend them.
+acbe277c6e  Alexander Chase: Memory is the thing you forget with.
+c8a803f085  Edgar Allan Poe: If you wish to forget anything on the spot, make a note that this thin
+6569144df8  Thomas De Quincey: It is notorious that the memory strengthens as you lay burdens upon it
+ab9a372490  Saki: Women and elephants never forget an injury.
+b4809d31c3  Dorothy L. Sayers: I have the most ill-regulated memory. It does those things which it ou
+8ea499b100  Alexander Smith: A man's real possession is his memory. In nothing else is he rich, in 
+2882d8a54e  Tennessee Williams: In memory everything seems to happen to music.
+89a5c5bc3d  Eliza Cook: Oh, how cruelly sweet are the echoes that start / When Memory plays an o
+1a0cbbfc69  Winthrop Mackworth Praed: I remember, I remember / How my childhood fleeted by,— / The mirth of its 
+dcb65214bf  Tom Clancy: There's nothing that's ever happened in the world that didn't start in
+0260e77b20  Maxine Hong Kingston: I learned to make my mind large, as the universe is large, so that the
+22a3de0008  Marvin Minsky: The mind holds tightly to its secrets not from stinginess or shame, bu
+c2a0dbd357  Theodore Sturgeon: The more complex the mind, the greater the need for the simplicity of 
+8e52efcc9d  Shunryu Suzuki: If the mind is empty, it is always ready for anything; it is open to e
+2d357c20fd  T. H. Key: What is mind? No matter. What is matter? Never mind.
+474922a726  Edmund Waller: The soul's dark cottage, batter'd and decay'd, / Lets in new light throu
+eb04ab12cf  Lord Westbury: You will turn it over once more in what you are pleased to call your m
+c5d883ba6e  Niels Bohr: An expert is a person who has found out by his own painful experience 
+3fbc81311a  Will Cuppy: Other kings let their ministers make their mistakes for them, but Loui
+f96a452d7d  Piet Hein: The road to wisdom? Well, it's plain and simple to express: Err, and e
+e63ba65639  Ingvar Kamprad: Only while sleeping one makes no mistakes. Making mistakes is the priv
+e7d4c5eb4e  Herbert V. Prochnow: The fellow who never makes a mistake takes his orders from one who doe
+779b978c64  William R. Alger: The moon is a silver pin-head vast, / That holds the heaven's tent-hangi
+f8afbf567a  Nathaniel Hawthorne: Moonlight is sculpture; sunlight is painting.
+7fec615756  Richard Parks: A man who did not pause to view a full moon at opportunity had no soul
+091600e913  Thomas Percy: Late, late yestreen I saw the new moone, / Wi' the auld moon in hir arme
+e99d05ba5c  D. G. Rossetti: The sun was gone now; the curled moon was like a little feather / Flutte
+70dc3caaa9  Albert F. Mummery: It has frequently been noticed that all mountains appear doomed to pas
+519311c180  Gregory Benford: Today’s music has all the variety of a jackhammer.
+d6ed42e2cb  Gottfried Wilhelm Leibniz: Music is a hidden arithmetic exercise of the soul, which does not know
+7a9eb3b3ce  Randall Munroe: All music is just performances of 4'33" in studios where another band 
+f23dcb9929  Edgar Pangborn: You never meet anything mean or cruel in music.
+a053502e30  J. K. Rowling: Ah, music. A magic far beyond all we do here!
+31a44dd99f  Pete Townshend: The day you open your mind to music, you're halfway to opening your mi
+dcbf72d418  Frank Zappa: A composer's job involves the decoration of fragments of time. Without
+136cbf51b3  James Bramston: "Music hath charms to soothe the savage beast," / And therefore proper a
+28c82a1dd0  Alfred Noyes: There's a barrel-organ carolling across a golden street / In the city as
+5e460ac0a3  Edgar Wilson Nye: Wagner's music is better than it sounds.
+bc3344cb50  Artemus Ward: I can't sing. As a singist I am not a success. I am saddest when I sin
+ee450ff062  Ravi Shankar: Thank you. If you appreciate the tuning so much, I hope you'll enjoy t
+b253498be6  Jane Austen: There is nothing I would not do for those who are really my friends. I
+e0c54d52b9  Henry Fielding: All nature wears one universal grin.
+664b2fca03  Margaret Fuller: Nature provides exceptions to every rule.
+86ec166b74  Bill Watterson: Calvin: That's the problem with nature. Something's always stinging yo
+62ea408081  Philippe Néricault Destouches: Drive the natural away, it returns at a gallop.
+1ce72ca916  John Dyer: Ever charming, ever new, / When will the landscape tire the view?
+d733c5422a  William Shenstone: My banks they are furnish'd with bees, / Whose murmur invites one to sle
+46645e4799  F. W. Bourdillon: The Night has a thousand eyes, / The Day but one; / Yet the light of the b
+ddc7bdb31b  Charles Cotton: The Shadows now so long do grow, / That Brambles like tall Cedars show, / 
+8251a4fc61  Edward Robert Harrison: Why are the heavens not filled with light? Why is the universe plunged
+fb83a5c55e  Stephenie Meyer: I like the night. Without the dark, we'd never see the stars.
+049f73334d  Haruki Murakami: The sky grew darker, painted blue on blue, one stroke at a time, into 
+1ffe38617b  Sarah Williams: Though my soul may set in darkness, it will rise in perfect light, / I h
+ee4e1f4936  Zhuangzi: A frog in a well cannot conceive of the ocean.
+c2667fa570  George Carlin: One great thing about getting old is that you can get out of all sorts
+4bdb22b3b6  J. P. Donleavy: On Being Old. It's not nice but take comfort that you won't stay that 
+764aa31ab8  Doris Lessing: The great secret that all old people share is that you really haven't 
+ef1100fc83  Leon Trotsky: Old age is the most unexpected of all the things that can happen to a 
+091ce577ba  William R. Alger: A thousand years a poor man watched / Before the gate of Paradise: / But w
+4beeccea17  Thomas Edison: Opportunity is missed by most people because it is dressed in overalls
+ffc72a2765  Booker T. Washington: Opportunity is like a bald-headed man with only a patch of hair right 
+99d9119fc6  Gerald Massey: Not by appointment do we meet delight / Or joy; they heed not our expect
+e5feb5cec9  Kent Beck: Optimism is an occupational hazard of programming: feedback is the tre
+51f1f71f9a  G. K. Chesterton: Optimism is morbid. It is if possible even more morbid than pessimism.
+bc3327e39e  Edward Everett Hale: Look up and not down; / Look forward and not back; / Look out and not in; / 
+25db96db2c  Eric Idle: Always look on the bright side of life.
+773c49ef63  Ouida: Men are always optimists when they look inwards, and pessimists when t
+c9a8d4d50f  Herman Melville: It is better to fail in originality, than to succeed in imitation.
+69b779d263  James Fitzjames Stephen: Originality consists in thinking for yourself, not in thinking differe
+d25253edc2  Oliver Cromwell: Paint me as I am. If you leave out the scars and wrinkles, I will not 
+4b48da63ce  Frida Kahlo: I am not sick. I am broken. But I am happy to be alive as long as I ca
+cfefc6b633  Simonides of Ceos: Painting is silent poetry, and poetry painting that speaks.
+9458356900  Yves Saint Laurent: The most beautiful makeup of a woman is passion. But cosmetics are eas
+7a3e2fd00e  Richard Steele: We should employ our passions in the service of life, not spend life i
+6f3ac737c6  Helen Hunt Jackson: Bee to the blossom, moth to the flame; / Each to his passion; what's in 
+9d7fdcdbcd  Douglas Adams: How can I tell that the past isn't a fiction designed to account for t
+06cdc45c99  Joseph J. Ellis: Historians are really great at predicting the past. But the future is 
+9cc9de75cf  H. G. Wells: The past is but the beginning of a beginning, and all that is or has b
+12ffb0182e  Alexandre Dumas: Oh! the good times when we were so unhappy.
+6263693664  Ken Kesey: We are always acting on what has just finished happening. It happened 
+4a8d470773  Richard Chenevix Trench: Oh seize the instant time; you never will / With waters once passed by i
+af7366ba0d  Fred Brooks: The bearing of a child takes nine months, no matter how many women are
+57daf26eb0  Baltasar Gracián: Let him that hath no power of patience retire within himself, though e
+9e78b46d5d  Thomas Hardy: Patience, that blending of moral courage with physical timidity.
+a3ed7cb9b2  William Penn: Patience and diligence, like faith, remove mountains.
+d27e8cfefe  Vauvenargues: Patience is the art of hoping.
+8631d23b3f  James S. A. Corey: That’s what peace is, right? Postponing the conflict until the thing y
+6d8d62848c  Thich Nhat Hanh: If in our daily life we can smile, if we can be peaceful and happy, no
+41d2badaf7  A. J. Muste: There is no way to peace; peace is the way.
+033cf8b509  Silius Italicus: Peace is the best thing that man may know; peace alone is better than 
+63e49fab93  Jan Smuts: History writes the word 'Reconciliation' over all her quarrels.
+086c6bba88  Alice Walker: Peace will come wherever it is sincerely invited.
+d2cb2c3976  Minnie Richard Smith: Diamonds are only chunks of coal, / That stuck to their jobs, you see.
+46d79a49dd  Joxe Azurmendi: The philosopher is not someone who has thought instead of us but rathe
+5e6e312bdb  Denis Diderot: The first step towards philosophy is incredulity.
+9c7788ace6  Étienne Gilson: Philosophy always buries its undertakers.
+a4935e066c  Harold Lewis: Philosophy is the misuse of a terminology which was invented for just 
+fe92993813  Petrarch: Philosophy offers not wisdom but the love of wisdom.
+6bd9c27a0d  Friedrich Schlegel: About no subject is there less philosophizing than about philosophy.
+c6572b5829  Friedrich Schlegel: Philosophy always begins in the middle, like an epic poem.
+2c84029ce3  Leo Strauss: It is as absurd to expect members of philosophy departments to be phil
+39a1f25970  Kevin Warwick: I feel that we are all philosophers, and that those who describe thems
+32e116db2e  Ansel Adams: There are no rules for good photographs, there are only good photograp
+5a4efba11d  Alfred Stieglitz: Photography as a fad is well-nigh on its last legs, thanks principally
+93fb9e3006  Garry Kasparov: It is better to have a bad plan than no plan.
+e8a2e81bdf  Publilius Syrus: It is a bad plan that can not be changed.
+ab03130523  Mike Tyson: Everybody has plans until they get hit.
+657218ad4c  Anonymous: When the cat's away, the mice will play.
+b2c297598e  Anton Chekhov: If you have a rifle, hanging on the wall in the first act, it should f
+c47aaf116f  Judith Martin: Machines do not have feelings... This is not to say that no inanimate 
+c7302d30f3  Arthur Miller: The structure of a play is always the story of how the birds came home
+39a013039b  Vladimir Nabokov: Play! Invent the world! Invent reality!
+81bbf042da  Peter Sellers: If you ask me to play myself, I will not know what to do. I do not kno
+02711239f6  John Adams: You will never be alone with a poet in your pocket.
+43177e2de3  W. H. Auden: Of the many definitions of poetry, the simplest is still the best: 'me
+2b7b6923b8  Denis Diderot: Poetry must have something in it that is barbaric, vast and wild.
+67e9cef21c  James Fenton: The writing of a poem is like a child throwing stones into a mineshaft
+51dcfd051c  Gustave Flaubert: Everything one invents is true, you may be perfectly sure of that. Poe
+d867e34270  Christopher Fry: Poetry is the language in which man explores his own amazement.
+b239d12884  Kahlil Gibran: Poetry is a deal of joy and pain and wonder, with a dash of the dictio
+ed1a300047  Jean-Luc Godard: Poetry is a game of loser-take-all.
+be37e51b20  Robert Graves: If there's no money in poetry, neither is there poetry in money.
+1763183ed0  Thomas Hardy: If Galileo had said in verse that the world moved, the Inquisition mig
+9d6d66b574  A. E. Housman: Even when poetry has a meaning, as it usually has, it may be inadvisab
+99f039381d  Philip Larkin: Novels are about other people and poems are about yourself
+4fa2d63634  Archibald MacLeish: A poem should not mean / But be.
+8df0dead59  Adrian Mitchell: Most people ignore most poetry because most poetry ignore most people.
+ee3be901c9  Nicanor Parra: I do physics in order to earn my living, and I do poetry in order to k
+7e4c5608d8  Joseph Roux: Science is for those who learn; poetry, for those who know.
+e10ba01950  Muriel Rukeyser: Breathe-in experience, breathe-out poetry
+d9d04ff012  George Sand: He who draws noble delights from sentiments of poetry is a true poet, 
+0950241a9d  William Butler Yeats: We make out of the quarrel with others, rhetoric, but of the quarrel w
+69607ea9d2  John Fletcher: Oh love will make a dog howl in rhyme.
+9373bd9ab1  Alexander Smith: A poem round and perfect as a star.
+8a13bce2bf  Judith Butler: Possibility is not a luxury; it is as crucial as bread.
+4924f7dc62  Sun Ra: The impossible attracts me because everything possible has been done a
+639132cc54  Pythagoras: Choose always the way that seems the best, however rough it may be. Cu
+3324cb01b7  Kurt Vonnegut: I asked myself about the present: how wide it was, how deep it was, ho
+ffea281d24  Len Deighton: Progress is man's indifference to the lessons of history.
+e20492a0fc  James A. Garfield: I must do something to keep my thoughts fresh and growing. I dread not
+325244685c  Laura Archera Huxley: Scientific research is the art of asking the right question in the rig
+83e9ddcdae  Roland Barthes: Literature is the question minus the answer.
+c988ecee28  Eugène Ionesco: It is not the answer that enlightens, but the question.
+347cedc39d  C. S. Lewis: Can a mortal ask questions which God finds unanswerable? Quite easily,
+f485e01827  P. J. O'Rourke: A fundamental American question is, 'What's the big idea?'
+0378775d7f  Thomas Pynchon: If they can get you asking the wrong questions, they don't have to wor
+751e10c7c7  Vera Rubin: What questions will astronomers be asking of the universe 100 years fr
+5efa253f1b  Rita Rudner: Marriages don't last. When I meet a guy, the first question I ask myse
+567e2af865  Donald Schön: Old questions are not answered—they only go out of fashion.
+fbb7d22761  Robert Loveman: It is not raining rain to me, / It's raining daffodils; / In every dimpled
+f1db5989a8  John Adams: I read my eyes out and can't read half enough…. The more one reads the
+65470566a2  Charles Darwin: To my mind there are no advantages and many disadvantages in lectures 
+f3ec627100  Erica Jong: Get the reader to turn the page. Why? Because if the reader doesn't tu
+a8a1cf8b7d  Jean Kerr: I will read anything rather than work.
+ad1d78e5b3  George R. R. Martin: A reader lives a thousand lives before he dies... The man who never re
+3519d88d57  William Nicholson: We read to know that we are not alone.
+a142d204c9  Ezra Pound: Properly, we should read for power. Man reading should be man intensel
+8deee9a238  Katherine Rundell: Reading is almost exactly the same as cartwheeling: it turns the world
+c0019c2c31  Edward Gibbon: My early and invincible love of reading, * * * I would not exchange fo
+620594e14d  William Walker: Learn to read slow; all other graces / Will follow in their proper place
+63c6d778ba  Jane Austen: I think I am justified — though where so many hours have been spent in
+83710fde58  Francisco Goya: The sleep of reason produces monsters.
+f0014cd172  Paul Valéry: Reason, sometimes, seems to me to be the faculty our soul possesses of
+e420b2d53a  Thomas Middleton: Anything for a quiet life.
+90789445fe  Linda Hogan: Let's lie down on the bank of the river / and listen to water's pulse.
+c9ebcd58c7  George E. P. Box: All models are wrong; some models are useful.
+256a6b877f  Peg Bracken: If the author is so interested in Science, why doesn't she take a cour
+660110e97a  Georges Braque: Art is meant to disturb, science reassures.
+a21d66e9f4  Dara Ó Briain: People keep saying "science doesn't know everything!" Well, science "k
+2bd0cce259  David Brin: Magic may be more romantic than science. But science is honest…and it 
+afb143b6e9  Jacob Bronowski: Science, like art, is not a copy of nature but a re-creation of her.
+ab9f1489c8  Bill Bryson: There are three stages in scientific discovery. First, people deny tha
+7808a777db  Charles Darwin: Alas! A scientific man ought to have no wishes, no affections — a mere
+b970675d6e  Richard Dawkins: There's real poetry in the real world. Science is the poetry of realit
+1b3df4e752  Neil Gaiman: Science is a way of talking about the universe in words that bind it t
+b0f20575af  Oliver Wendell Holmes Sr.: Science is the topography of ignorance.
+44aa4c73f2  Horace Freeland Judson: Science is our century’s art.
+7788a1bd90  Ian R. MacLeod: Science is about wonder, Jalila. I was a poor teacher if I never told 
+82549b44a2  Chad Oliver: One thing about a science: it works. / If an engineer knows his business
+ccf545dc98  Patton Oswalt: We're science: we're all about coulda, not shoulda!
+25f78fbade  Robert Platt: The unprecedented development of science and technology... so rapid th
+7bf81fc4fc  George Porter: Science is, on the whole, an informal activity, a life of shirt sleeve
+25ee853219  Karl Popper: No matter how many instances of white swans we may have observed, this
+2f025b9851  Brandon Sanderson: That’s the trouble with science. It’s never done. Always upending itse
+2ca8d5391b  Jon Scieszka: Science is about asking questions, not memorizing answers.
+1e9a666c1b  Tobias Smollett: A mere index hunter, who held the eel of science by the tail.
+9be6dcef5b  Stephen Stigler: No scientific discovery is named after its original inventor.
+f3b00c70f8  Matthew Strassler: All the great revolutions in science start with an unexpected discrepa
+bacf522907  Carol Tavris: At its core, ... science is a form of arrogance control.
+de49812ea1  Neil deGrasse Tyson: The Good thing about science is that it's true whether or not you beli
+d75ca49380  Paul Valéry: Science means simply the aggregate of all the recipes that are always 
+300f183250  Kurt Vonnegut: Science is magic that works.
+e77a56bce8  Empedocles: The Sea is the Sweat of the Earth, burnt by the Sun, which squeezeth t
+b3d875a5e9  Ian Fleming: The sea, that great library of books one cannot read.
+11cc9c8a29  Barry Cornwall: I never was on the dull, tame shore, / But I loved the great sea more an
+67c16b45d4  Douglas Jerrold: Tut! the best thing I know between France and England is the sea.
+44a3684b60  John Barnes: Silence, like all good things, was at its best and costliest when abso
+b2d2ed970f  Lois McMaster Bujold: The shocked silence that followed was decidedly baffled. And even, pos
+4d00d58295  Fyodor Dostoevsky: Silence is always beautiful, and a silent person is always more beauti
+e0b89c2dad  Stanisław Jerzy Lec: There are grammatical errors even in his silence.
+4b465c13ef  Gene Wolfe: The best way to describe silence is to say nothing—but what grace!
+193bec6b23  Bernard de Bonnard: Silence is the genius of fools and one of the virtues of the wise.
+e134616a84  Henry James, Jr.: Not much talk—a great, sweet silence.
+b91197195d  Menander: Nothing is more useful than silence.
+a47f751969  Schleiermacher: Bekker is silent in seven languages.
+b5c0385730  Armen Agop: Simplicity is very complicated.
+3c766c6f4f  Joseph Brackett: 'Tis the gift to be simple, 'tis the gift to be free.
+a5cf2558c7  Frédéric Chopin: Simplicity is the final achievement. After one has played a vast quant
+cf3c810492  Coco Chanel: Simplicity is the keynote of all true elegance.
+08282581ad  Ward Cunningham: Simplicity is the shortest path to a solution.
+48fb01ed91  Edsger W. Dijkstra: Simplicity is prerequisite for reliability.
+d4789cb337  Antoine de Saint-Exupéry: It seems that perfection is attained not when there is nothing more to
+4873ed291f  Richard Feynman: Nature has a great simplicity and, therefore, a great beauty.
+d1d1ba943f  Ralph Brazelton Peck: If you can't reduce a difficult engineering problem to just one 8-1/2 
+d8c143f4a8  Alan Perlis: Fools ignore complexity. Pragmatists suffer it. Some can avoid it. Gen
+5129ffd7ca  Charlie Chaplin: Look up to the sky / You'll never find rainbows / If you're looking down.
+b2647095fb  Jean Paul: A sky full of silent suns.
+82997c5309  Thomas Edison: I owe my success to the fact that I never had a clock in my workroom. 
+c492da20c9  Jonathan Safran Foer: It's always possible to wake someone from sleep, but no amount of nois
+6fd735288a  Thomas Dekker: Golden slumbers kiss your eyes, / Smiles awake you when you rise.
+66ba1bea6c  Eugene Field: If thou wilt close thy drowsy eyes, / My mulberry one, my golden son, / Th
+7ae4377109  Charles G. D. Roberts: When the Sleepy Man comes with the dust on his eyes / (Oh, weary, my Dea
+3672f88ef2  Martin Farquhar Tupper: Who can wrestle against Sleep?—Yet is that giant very gentleness.
+45615fa2e9  George Asaf: What's the use of worrying? / It never was worth while, so / Pack up your 
+83c9967842  Edgar Rice Burroughs: Smiles are the foundation of beauty.
+b322572c48  Owen Wister: When you call me that, smile!
+81e0b944ac  Bret Harte: With the smile that was childlike and bland.
+2396520f0a  Samuel Lover: Reproof on her lip, but a smile in her eye.
+68525f4be6  Yasunari Kawabata: The train came out of the long border tunnel — and there was the snow 
+32397c9625  George W. Bungay: Lo, sifted through the winds that blow, / Down comes the soft and silent
+cd5664e1da  Kahlil Gibran: If you sing of beauty though alone in the heart of the desert you will
+3b6643b53c  Edward Gibbon: I was never less alone than when by myself.
+e5df09da6d  Tibullus: I could live in the woods with thee in sight, / Where never should human
+94f739cbe8  Thomas Mann: Space, like time, engenders forgetfulness; but it does so by setting u
+c8750940a5  Thomas Nashe: Spring, the sweet Spring, is the year's pleasant king
+345f0b83eb  Reginald Heber: When Spring unlocks the flowers to paint the laughing soil.
+609b896f52  Lucy Larcom: All flowers of Spring are not May's own; / The crocus cannot often kiss 
+64f7f333b8  Clinton Scollard: I sing the first green leaf upon the bough, / The tiny kindling flame of
+b040efba18  Ian Fleming: The stars winked down their cryptic morse, and he had no key to their 
+c05f842760  Jane Taylor: Twinkle, twinkle, little star, / How I wonder what you are, / Up above the
+d8d18d3597  John Webster: We are merely the stars' tennis balls, struck and bandied / Which way pl
+ee9e58ad53  Lydia Maria Child: Now twilight lets her curtain down / And pins it with a star.
+b01c6fd081  Amy Lowell: A wise man, / Watching the stars pass across the sky, / Remarked: / In the u
+69e3c5b6fe  David Macbeth Moir: Stars are the Daisies that begem / The blue fields of the sky, / Beheld by
+151bff8202  James Whitcomb Riley: One naked star has waded through / The purple shallows of the night, / And
+16dbb9b52a  Joan Didion: We tell ourselves stories in order to live.
+86ff0283f0  Washington Irving: I am always at a loss to know how much to believe of my own stories.
+a623a5ddbc  Patrick Rothfuss: That’s why stories appeal to us. They give us the clarity and simplici
+cfc782beb7  Muriel Rukeyser: The Universe is made of stories, not of atoms.
+f94f10fc3a  Salman Rushdie: No story comes from nowhere; new stories are born from old — it is the
+4a1a177b18  Theodore Roosevelt: I feel like a Bull Moose.
+9dfdc91db3  Henry Ford: To do for the world more than the world does for you, that is Success.
+48d5fcbf79  Anthony Trollope: Success is the necessary misfortune of life, but it is only to the ver
+5828694936  Pierre de Beaumarchais: Be commonplace and creeping, and you attain all things.
+6bf3808470  Pisistratus Caxton: Be it jewel or toy, / Not the prize gives the joy, / But the striving to w
+5b714dcfca  Oliver Cromwell: One never rises so high as when one does not know where one is going.
+66c7d425a3  Alexandre Dumas: Nothing succeeds like success.
+cadd5a49f7  Thomas Hardy: Like the British Constitution, she owes her success in practice to her
+0ab7816c16  Richard Monckton Milnes: The virtue lies / In the struggle, not the prize.
+d2704d7bb6  Charles de Montesquieu: I have always observed that to succeed in the world one should appear 
+f841058db4  Charles de Montesquieu: The success of most things depends upon knowing how long it will take 
+5334c3e655  Pepys: He that will not stoop for a pin will never be worth a pound.
+a74fe5e296  Edgar Allan Poe: It may well be doubted whether human ingenuity can construct an enigma
+b4183bd66b  Christopher Morley: There is only one success … to be able to spend your life in your own 
+89007a4c52  Rossiter Johnson: O for a lodge in a garden of cucumbers! / O for an iceberg or two at con
+a41af849af  Diogenes Laertius: The sun, too, shines into cess-pools, and is not polluted.
+9b47ff5493  Rosemary Edghill: The noon sunlight poured down out of a cloudless sky, so intense you a
+4b924eed34  Jonas Salk: There is no patent. Could you patent the sun?
+6ca07a977b  Joseph Roux: It is a very rare thing for a man of talent to succeed by his talent.
+8c70d6e7c8  Lewis Carroll: Twinkle, twinkle, little bat! / How I wonder what you're at! / Up above th
+26fe140d4d  Henry Fielding: Love and scandal are the best sweeteners of tea.
+cf258058a8  C. S. Lewis: You can never get a cup of tea large enough or a book long enough to s
+b104c3b434  Morrissey: One day I decided to try to have a complete day without tea. I was qui
+2cdb21f574  Kakuzō Okakura: Tea is a work of art and needs a master hand to bring out its noblest 
+acec14189f  George Orwell: Tea is one of the main stays of civilization in this country.
+adb2b719a9  Arthur Wing Pinero: In English society while there is tea there is hope.
+5b050f56d4  Chaim Potok: Come, let us have some tea and continue to talk about happy things.
+0af2c0c47d  John Cotton Dana: Who dares to teach must never cease to learn.
+b027c2a2cf  Cory Doctorow: It turns out that teaching is one of those things like raising a kid o
+509b81499f  Fran Lebowitz: If you are truly serious about preparing your child for the future, do
+950728eb44  Kim Stanley Robinson: It is always the teacher who must learn the most … or else nothing rea
+d771d36275  Louis Sullivan: To teach is to touch the heart and impel it to action.
+c4f567fb10  Antisthenes: We must not contradict, but instruct him that contradicts us; for a ma
+6034992a80  Vittorio Alfieri: First thoughts are not always the best.
+ae5d286da9  Hannah Arendt: There are no dangerous thoughts, thinking itself is dangerous.
+37ef2d07ef  Arthur Hugh Clough: Old things need not be therefore true, / O brother men, nor yet the new;
+4370e34643  Buckminster Fuller: Thinking is a momentary dismissal of irrelevancies.
+df6f44d28f  Frank Herbert: What do such machines really do? They increase the number of things we
+56d1bc6c3d  Thomas L. Masson: No brain is stronger than its weakest think.
+82d8df1301  Jane Taylor: Though man a thinking being is defined, / Few use the grand prerogative 
+05c989cb66  Alfred North Whitehead: We think in generalities, but we live in detail.
+9c08479c13  Anthony G. Oettinger: Time flies like an arrow; fruit flies like a banana.
+0d5fbf8cb1  Poul Anderson: Time is the bridge that always burns behind us.
+b3d0708ceb  Jacob Bronowski: Time is not bought ready-made at the watchmaker's.
+a3e1ed3242  Michael Ende: Lots of things take time, and time was Momo's only form of wealth.
+3da34c42d8  William Faulkner: Clocks slay time. Time is dead as long as it is being clicked off by l
+ffa012029c  Esther Friesner: Time had passed. It will, given half the chance.
+ad05417112  Michael Scott Gallegos: Monday could not have arrived on a worse day. It could have been polit
+3b6a7b562a  Gargoyles: Goliath: If I didn't fear the damage you would do to the time stream, 
+f10af85b04  Johann Wolfgang von Goethe: One always has time enough, if one will apply it well.
+228b58d732  Richard Grafton: Thirty days hath November, / April, June, and September, / February hath x
+1a407ce55c  Horace Greeley: The illusion that times that were are better than those that are, has 
+1dfb81f774  Heraclitus: Time is a game played beautifully by children.
+e30b4f1471  Yahia Lababidi: Time: a great engraver, or eraser.
+710a825b15  John Leonard: Isn't it amazing the way the future succeeds in creating an appropriat
+5d9b065e8f  Michael Moorcock: “I am already late, I fear. What time is it?” / “Time? Why the present, 
+ade068e68c  Andre Norton: A foot of jade is of no value, an inch of time is to be prized.
+9fa8f82f68  Randy Pausch: You don’t find time for important things, you make it.
+ce261c8637  Delmore Schwartz: Time is the school in which we learn, Time is the fire in which we bur
+0aedc6ee97  The Twilight Zone: Seconds, minutes, hours, they crawl by on hands and knees.
+3d9b8a01b6  Rex Stout: Come, sir, is time really so precious? Mine isn't. If yours is, all th
+8c2355e2e2  H. G. Wells: There is no difference between Time and any of the three dimensions of
+4370ef1708  Barry Cornwall: Touch us gently, Time! / Let us glide adown thy stream / Gently,—as we som
+5b0898983d  Thomas Parnell: Let time that makes you homely, make you sage.
+0b9ee401ea  Pittacus of Mitylene: Seize time by the forelock.
+0870ed637b  Clinton Scollard: Upon my lips the breath of song, / Within my heart a rhyme, / Howe'er time
+26449e87b0  Paula Gunn Allen: It’s hard to see the forest when you’re a tree.
+e9dde4f056  Willa Cather: I like trees because they seem more resigned to the way they have to l
+fc524df836  Henry van Dyke: He that planteth a tree is the servant of God, / He provideth a kindness
+46bf96bb64  Ogden Nash: I think that I shall never see / A billboard lovely as a tree. / Perhaps, 
+bb2f87f9cf  Dr. Seuss: "Mister!" he said with a sawdusty sneeze. / "I am the Lorax. I speak for
+903c6a7c0c  Niels Bohr: Two sorts of truth: profound truths recognized by the fact that the op
+f7a146a50d  Nathalia Crane: Every gaudy color / Is a bit of truth.
+b8ac5d35a1  Richard Feynman: A very great deal more truth can become known than can be proven.
+a2a7220bb9  Neil Gaiman: It is a fool's prerogative to utter truths that no one else will speak
+93588a2078  Aulus Gellius: Another ancient poet, whose name I have forgotten, said that Truth is 
+5a242966f8  Baltasar Gracián: Truth is always late, last to arrive, limping along with time.
+e00b795d70  Maimonides: Accept the truth from whatever source it comes.
+e1c751f29b  Isaac Newton: Plato is my friend — Aristotle is my friend — but my greatest friend i
+dfd9c4e750  Lewis Padgett: Truth will triumph. It always does. However, I figure truth is a varia
+5fab30713b  Benjamin Peirce: Gentlemen, that is surely true, it is absolutely paradoxical; we canno
+85f9e5800b  Alastair Reynolds: Truth is truth, no matter who else believes it.
+aab0cc6b6a  J. K. Rowling: The truth. It is a beautiful and terrible thing, and should therefore 
+b690f0faa1  Roger Scruton: A writer who says that there are no truths, or that all truth is 'mere
+5621fa3b8a  Frank Zappa: Information is not knowledge. Knowledge is not wisdom. Wisdom is not t
+82b4d21f62  Sam Rayburn: You'll never get mixed up if you simply tell the truth. Then you don't
+f10872c281  Democritus: Nature * * * has buried truth deep in the bottom of the sea.
+0b66fd2a0f  Friedrich von Logau: When by night the frogs are croaking, kindle but a torch's fire; / Ha! h
+69a044a733  John Wolcot: The sages say, Dame Truth delights to dwell / (Strange Mansion!) in the 
+3b5f6cfe00  Arthur Penrhyn Stanley: We must never throw away a bushel of truth because it happens to conta
+f99f4c6965  Eleanor Roosevelt: Understanding is a two-way street.
+7da8ccd1c4  Arthur Conan Doyle: From a drop of water, a logician could infer the possibility of an Atl
+e08d526e55  Lao Tzu: There is nothing softer and weaker than water, / And yet there is nothin
+2f2592e994  Thales: Water is the first principle of everything.
+81d6582b28  Tom Brown: A cup of cold Adam from the next purling stream.
+b288427070  Charles Neaves: I'm very fond of water: / It ever must delight / Each mother's son and dau
+258003e419  John Lubbock: We often hear of bad weather, but in reality no weather is bad. It is 
+cd5e14f988  Brendan Behan: The sun was in mind to come out but having a look at the weather it wa
+c4bf6bc46d  Willa Cather: There are some things you learn best in calm, and some in storm.
+eae625c29d  Daniel Kahneman: The storm starts, when the drops start dropping. When the drops stop d
+8241fc94a0  Winthrop Mackworth Praed: Sometimes for years and years together, / She ’ll bless you with the sun
+bc51590c7d  Marcel Proust: A change in the weather is sufficient to recreate the world and oursel
+167cb18cba  English proverb: If the first of July be rainy weather, It will rain, more of less, for
+917e12b4d5  E. B. White: Sailors have an expression about the weather: they say the weather is 
+aeddcc85e2  George Borrow: There's the wind on the heath, brother; if I could only feel that, I w
+3103cbefd0  Bertolt Brecht: Come in, dear wind, and be our guest. / You too have neither home nor re
+6ca0fac6bd  Ingram Crockett: The way of the Wind is a strange, wild way.
+14e45a342d  Frank Herbert: The willow submits to the wind and prospers until one day it is many w
+4e4b467a36  Ogden Nash: We love the kindly wind and hail, / The jolly thunderbolt, / We watch in g
+44baef2f06  Kim Stanley Robinson: A sudden gust: How big the world seems in a wind.
+e0c0725edd  E. F. Schumacher: Perhaps we cannot raise the winds. But each of us can put up the sail,
+66f883fd15  John Bancks: Blow, Boreas, foe to human kind! / Blow, blustering, freezing, piercing 
+0b614533f4  Susan Coolidge: Every Fern is tucked and set, / 'Neath coverlet, / Downy and soft and warm
+c484087b67  Helen Fielding: Do not want to go out in fridge-crossed-with-swimming-pool-like world.
+0af0656d9b  Harriet Prescott Spofford: Under the snow-drifts the blossoms are sleeping, / Dreaming their dreams
+b228be1c85  Jack Campbell: Perhaps that is the only wisdom there really is, young Mage: that our 
+342c516464  Stephen R. Donaldson: Verily, wisdom is like hunger. Perhaps it is a very fine thing—but who
+415f3bc0dd  Juana Inés de la Cruz: The sages were not ashamed / to find themselves convinced; / for they knew
+7b5c90fcf7  Lin Yutang: Putting human affairs in exact formulas shows in itself a lack of the 
+089b3c1bac  Cato: Wise men learn more from fools than fools from the wise.
+71d57625e4  John Donne: Who are a little wise the best fools be.
+244fa982d2  Charles James Fox: No one could be so wise as Thurlow looked.
+e0c09c9775  Quinault: It is not wise to be wiser than is necessary.
+e5d7d610ba  Lord Dunsany: A man is a small thing and the night is very large and full of wonders
+ce8f098ae5  Thomas Browne: When we desire to confine our words, we commonly say they are spoken u
+97ee4933d1  Anthony Burgess: If Shakespeare required a word and had not met it in civilised discour
+28d2d051d8  Cato the Elder: Grasp the subject, the words will follow.
+76769f4818  Bidpai: 'Twas he that ranged the words at random flung, / Pierced the fair pearl
+d618cf9d73  J. Howell: Words are the soul's ambassadors, who go / Abroad upon her errands to an
+a1b7848f29  Menander: It is as easy to draw back a stone thrown with force from the hand, as
+c558ded68b  John Ray: He that useth many words for the explaining any subject, doth, like th
+501792d80a  John Wilson: Would you repeat that again, sir, for it soun's sae sonorous that the 
+bfe6a073fa  Woody Allen: I don't want to achieve immortality through my work... I want to achie
+b03764a819  Max Barry: Ninety-five percent of all jobs suck, Jones. That’s why people get pai
+9046b45e4a  Max Barry: There’s no requirement that jobs be meaningful, Jones. If there was, h
+f99a4e00ba  Bette Davis: To fulfill a dream, to be allowed to sweat over lonely labor, to be gi
+f9dceda371  Patrick Dixon: The phrase "work-life balance" tells us that people think that work is
+0be11b5137  Barbara Ehrenreich: Personally, I have nothing against work, particularly when performed, 
+30d9457082  Indira Gandhi: My grandfather once told me that there were two kinds of people: those
+febbab0a92  Nicolas Boileau-Despréaux: Hasten slowly, and without losing heart, put your work twenty times up
+9e1215c23b  George Borrow: The dog that trots about finds a bone.
+1809592b14  Will Carleton: Not all the labor of the earth / Is done by hardened hands.
+a44aeff08a  Bishop Cumberland: Better to wear out than to rust out.
+eb51867e35  Florian: Each one to his own trade; then would the cows be well cared for.
+a90836affb  Jerome K. Jerome: I like work; it fascinates me. I can sit and look at it for hours. I l
+036d86dc42  D. Lloyd George: The finest eloquence is that which gets things done; the worst is that
+cdd9f243c3  Periander of Corinth: Nothing is impossible to industry.
+60f23e7650  Josiah Woodward: Ah, my life is lost in laboriously doing nothing.
+608685e06f  Robert Benchley: The free-lance writer is a man who is paid per piece or per word or pe
+b2c68dbc59  Robert Benchley: It took me fifteen years to discover that I had no talent for writing,
+484d543ee9  Rudolf Besier: When that passage was written only God and Robert Browning understood 
+1a241a4408  François-René de Chateaubriand: The original writer is not one who imitates nobody, but one whom nobod
+17532e5d0f  Cyril Connolly: Better to write for yourself and have no public, than to write for the
+2be9d8ac7d  Neil Gaiman: You get ideas from daydreaming. You get ideas from being bored. You ge
+af50314b84  Tom Heehler: Good writers indulge their audience; great writers know better.
+5d625c8136  Alice Hoffman: I always feel you're writing the book you couldn't find, so you have t
+4f725dc253  Stephen King: Did you know that you could sit in front of a screen or a pad of paper
+0a8c7789c6  Stanisław Jerzy Lec: Advice to writers: Sometimes you just have to stop writing. Even befor
+89732838f8  Thomas Mann: A writer is someone for whom writing is more difficult than it is for 
+1fe08e258e  Wilson Mizner: If you steal from one author, it's plagiarism. If you steal from two, 
+e71745a7f3  J. B. Priestley: Most writers enjoy two periods of happiness – when a glorious idea com
+75a7b61c69  Rod Serling: Every writer is a frustrated actor who recites his lines in the hidden
+f58efb0f91  Bill Watterson: I realized that the purpose of writing is to inflate weak ideas, obscu
+6050e7141e  R. H. Barham: I was between / A man and a boy, A hobble-de-hoy, / A fat, little, punchy 
+632c53082f  George Berkeley: Our youth we can have but to-day; / We may always find time to grow old.
+72b6f3843e  Isaac Bickerstaf: Young fellows will be young fellows.
+ae6b2599d4  Sophie Swetchine: Youth should be a savings-bank.

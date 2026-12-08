@@ -1,14 +1,17 @@
-import csv
+import json
 import random
-import os
 import logging
 import string
+from pathlib import Path
 from typing import List, Dict, Tuple, Optional, Any
 from PIL import Image, ImageDraw, ImageFont
 from app.module_registry import register_module
 from app.config import format_print_datetime
 
 logger = logging.getLogger(__name__)
+
+THEMES_PATH = Path(__file__).resolve().parent.parent / "data" / "wordsearch_themes.json"
+RANDOM_THEME = "random"
 
 DEFAULT_NUM_WORDS = 15
 MIN_NUM_WORDS = 5
@@ -21,6 +24,36 @@ def _clamp_num_words(value: Any) -> int:
     except (TypeError, ValueError):
         parsed = DEFAULT_NUM_WORDS
     return max(MIN_NUM_WORDS, min(MAX_NUM_WORDS, parsed))
+
+
+def load_themes() -> Dict[str, List[str]]:
+    """Theme name -> words (upper case, letters only)."""
+    try:
+        data = json.loads(THEMES_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        logger.exception("Word search: could not load %s", THEMES_PATH)
+        return {}
+    themes = {}
+    for name, words in data.items():
+        clean = [w.strip().upper() for w in words if w.strip().isalpha()]
+        if clean:
+            themes[name] = clean
+    return themes
+
+
+def _theme_options() -> Dict[str, Any]:
+    names = sorted(load_themes())
+    return {"enum": [RANDOM_THEME] + names, "enumNames": ["Surprise me"] + names}
+
+
+def pick_theme(config: Dict[str, Any]) -> Tuple[Optional[str], List[str]]:
+    themes = load_themes()
+    if not themes:
+        return None, []
+    name = config.get("theme") or RANDOM_THEME
+    if name not in themes:
+        name = random.choice(sorted(themes))
+    return name, themes[name]
 
 
 # Direction Constants (dx, dy)
@@ -45,6 +78,7 @@ class WordSearchGenerator:
         self.height = height
         self.grid = [['' for _ in range(width)] for _ in range(height)]
         self.words_placed = []
+        self.bonus_words = []  # unlisted words also hidden in the grid
 
     def can_place(self, word: str, x: int, y: int, dx: int, dy: int) -> bool:
         """Check if a word can be placed at (x, y) in direction (dx, dy)."""
@@ -216,6 +250,7 @@ class WordSearchGenerator:
                         # Manual placement (bypassing self.place so they aren't added to target list)
                         for i, char in enumerate(distractor):
                             self.grid[y + dy * i][x + dx * i] = char
+                        self.bonus_words.append(distractor)
                         distractors_added += 1
                         break
 
@@ -279,6 +314,13 @@ def render_wordsearch_grid(grid: List[List[str]], cell_size: int, font_path: str
     config_schema={
         "type": "object",
         "properties": {
+            "theme": {
+                "type": "string",
+                "title": "Theme",
+                "description": "Every puzzle's words share a theme, printed as its title.",
+                "default": RANDOM_THEME,
+                **_theme_options(),
+            },
             "num_words": {
                 "type": "integer",
                 "title": "Number of Words",
@@ -300,30 +342,11 @@ def execute_wordsearch(printer, config: Dict[str, Any], module_name: str = None)
     num_words = _clamp_num_words(config.get("num_words", DEFAULT_NUM_WORDS))
     difficulty = config.get("difficulty", "Easy")
     
-    # 1. Load word list from the shared crossword source
-    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    csv_path = os.path.join(app_dir, "data", "crossword_words.csv")
-    
-    word_pool = []
-    try:
-        if os.path.exists(csv_path):
-            with open(csv_path, 'r', encoding='utf-8') as f:
-                reader = csv.DictReader(f)
-                for row in reader:
-                    w = row['word'].strip().upper()
-                    # Include words that fit within the maximum possible grid dimension (20)
-                    if w and 3 <= len(w) <= 20 and w.isalpha():
-                        word_pool.append(w)
-
-    except Exception as e:
-        logger.error(f"Failed to load word search words: {e}")
-        printer.print_header(module_name or "WORD SEARCH", icon="magnifying-glass")
-        printer.print_body("Error: Could not load word list.")
-        return
-
+    # 1. Pick a theme and its words
+    theme, word_pool = pick_theme(config)
     if not word_pool:
         printer.print_header(module_name or "WORD SEARCH", icon="magnifying-glass")
-        printer.print_body("Error: Word list is empty.")
+        printer.print_body("Error: Could not load word list.")
         return
 
     # 2. Determine settings based on difficulty (constant width 12, varying height)
@@ -344,7 +367,8 @@ def execute_wordsearch(printer, config: Dict[str, Any], module_name: str = None)
     # 4. Print Layout
     printer.print_header(module_name or "WORD SEARCH", icon="magnifying-glass")
     printer.print_caption(format_print_datetime())
-    printer.print_subheader(f"Level: {difficulty}")
+    printer.print_subheader(theme.upper())
+    printer.print_caption(f"Level: {difficulty}")
     printer.feed(1)
 
     # Calculate cell size to fill width (384 dots)
@@ -366,5 +390,10 @@ def execute_wordsearch(printer, config: Dict[str, Any], module_name: str = None)
     # Sort for easier reading
     placed_words = sorted([p['word'] for p in gen.words_placed])
     printer.print_body(", ".join(placed_words))
-    
+    bonus = len(gen.bonus_words)
+    if bonus:
+        printer.feed(1)
+        hidden = "1 more theme word is" if bonus == 1 else f"{bonus} more theme words are"
+        printer.print_caption(f"Bonus: {hidden} hidden in the grid, not on the list.")
+
     printer.feed(1)

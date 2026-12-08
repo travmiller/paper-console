@@ -1,0 +1,31 @@
+# Hand fixes for quotes: typos, stripped apostrophes and attributions.
+# fingerprint<TAB>new text<TAB>new author (optional). " / " is a line break.
+# The fingerprint is of the original quote after tidy(); see build_quotes.py.
+6f80e7627d	A stumble may prevent a fall.	Proverb
+b61f7d36f3	Worry gives a small thing a big shadow.	Swedish proverb
+aee8f47675	Yesterday's home runs don't win today's games.
+98dd884f8c	I'm not afraid of storms, for I'm learning how to sail my ship.
+e532acac86	I'd rather regret the things I have done than the things I have not done.
+25a23f8c2d	My advice to you is not to inquire why or whither, but just enjoy your ice cream while it's on your plate. That's my philosophy.
+3d4168b666	In three words I can sum up everything I've learned about life: it goes on.
+abf82e18f5	If you come to a fork in the road, take it.	Yogi Berra
+4628c9a52e	The best place to find a helping hand is at the end of your own arm.	Proverb
+1af08e0d2f	If only we'd stop trying to be happy we'd have a pretty good time.
+5dc8261ad6	I honestly beleave it iz better tew know nothing than two know what ain't so.	Josh Billings
+e20cca81f0	Welcome, newcomers. The tradition of Festivus begins with the airing of grievances. I got a lot of problems with you people! And now you're gonna hear about it!	Frank Costanza, Seinfeld
+a2f8b22319	The cynic says "blessed is he who expecteth nothing, for he shall not be disappointed." I say "blessed is he who expecteth everything, for he can't always be disappointed."
+9d51310f42	What is this life if, full of care, / We have no time to stand and stare.
+47d88cac5c	Why is it when we talk to God we're said to be praying, but when God talks to us, we're said to be schizophrenic?	Lily Tomlin
+f18c0b0114	Sometimes I feel like a figment of my own imagination.	Lily Tomlin
+9a6473f7c4	Remember we're all in this alone.	Lily Tomlin
+e8272ec8c1	Reality is nothing but a collective hunch.	Lily Tomlin
+31c196d95d	Life's barely long enough to get good at one thing. So be careful what you get good at.	Rust Cohle, True Detective
+f33acee4ae	Old wood to burn! Old wine to drink! Old friends to trust! Old authors to read!	Alonso of Aragon
+fdf22458a9	The most manifest sign of wisdom is continued cheerfulness.	Michel de Montaigne
+21166728d9	I have measured out my life with coffee spoons.	T. S. Eliot
+87d2eb8c7d	Life has taught us that love does not consist in gazing at each other but in looking outward together in the same direction.	Antoine de Saint-Exupéry
+d6ed42e2cb	Music is a hidden arithmetic exercise of the soul, which does not know that it is counting.	Gottfried Wilhelm Leibniz
+ac04320d9b	Ah, music. A magic far beyond all we do here!	J. K. Rowling
+84080065f5	"Mister!" he said with a sawdusty sneeze. / "I am the Lorax. I speak for the trees. / I speak for the trees, for the trees have no tongues."	Dr. Seuss
+3103cbefd0	Come in, dear wind, and be our guest. / You too have neither home nor rest.	Bertolt Brecht
+4e4b467a36	We love the kindly wind and hail, / The jolly thunderbolt, / We watch in glee the fairy trail / Of ampere, watt, and volt.	Ogden Nash
