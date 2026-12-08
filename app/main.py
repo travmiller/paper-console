@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from contextlib import asynccontextmanager
 import asyncio
 import uuid
@@ -5112,8 +5112,8 @@ async def print_module_direct(module_id: str, *, scheduled: bool = False):
         # Always mark print as complete (thread-safe)
         clear_print_reservation(clear_hold=False)
 
-def _print_print_webhook_job_sync(module_id: str, job: dict) -> None:
-    print_webhook_service.print_job(
+def _print_print_webhook_job_sync(module_id: str, job: dict) -> dict:
+    return print_webhook_service.print_job(
         modules=settings.modules,
         printer=printer,
         max_print_lines=getattr(settings, "max_print_lines", 200),
@@ -5122,17 +5122,49 @@ def _print_print_webhook_job_sync(module_id: str, job: dict) -> None:
     )
 
 
-async def _run_print_webhook_print_job(module_id: str, job: dict) -> None:
-    # This runs after the 202 reply, so nothing can report a failure to the
-    # client; log it here instead of letting it escape to the ASGI server.
+# ?wait=true holds the request at most this long, under nginx's 60 s
+# proxy timeout. A receipt still printing then gets 202 and finishes alone.
+PRINT_WEBHOOK_WAIT_SECONDS = 50.0
+
+# Strong references to waited jobs, so a 202-after-timeout job is not
+# garbage-collected while it is still printing.
+_print_webhook_wait_tasks: set = set()
+
+
+async def _run_print_webhook_print_job(module_id: str, job: dict) -> dict:
+    """Print a reserved Print Endpoint job, then release the reservation.
+
+    Never raises: failures are logged here and returned as a status, because
+    a background job has no client to report them to.
+    """
+    started = time.monotonic()
     try:
-        await asyncio.to_thread(_print_print_webhook_job_sync, module_id, job)
-    except PrinterPaperOutError:
+        result = await asyncio.to_thread(_print_print_webhook_job_sync, module_id, job)
+    except PrinterPaperOutError as exc:
         logger.warning("Print Endpoint job for module_id=%s not printed: out of paper", module_id)
-    except Exception:
+        result = {"status": "paper_out", "partial": exc.bytes_written > 0}
+    except Exception as exc:  # noqa: BLE001
         logger.exception("Print Endpoint job failed for module_id=%s", module_id)
+        result = {"status": "error", "detail": str(exc) or type(exc).__name__}
     finally:
         clear_print_reservation(clear_hold=False)
+    if not isinstance(result, dict):
+        result = {"status": "printed"}
+    result["seconds"] = round(time.monotonic() - started, 1)
+    return result
+
+
+_PRINT_WEBHOOK_RESULT_STATUS_CODES = {
+    "printed": 200,
+    "cancelled": 409,
+    "paper_out": 503,
+    "error": 500,
+}
+
+
+def _wants_print_webhook_wait(request: Request) -> bool:
+    value = (request.query_params.get("wait") or "").strip().lower()
+    return value in ("1", "true", "yes")
 
 
 @app.post("/hook/{endpoint_path:path}")
@@ -5169,15 +5201,35 @@ async def receive_print_webhook(
     if not try_begin_print_job(debounce=False):
         raise HTTPException(status_code=423, detail="Printer is already busy")
 
-    background_tasks.add_task(
-        _run_print_webhook_print_job,
-        prepared_job.module_id,
-        prepared_job.job,
+    if not _wants_print_webhook_wait(request):
+        background_tasks.add_task(
+            _run_print_webhook_print_job,
+            prepared_job.module_id,
+            prepared_job.job,
+        )
+        return Response(
+            content='{"message":"Print request accepted"}',
+            status_code=202,
+            media_type="application/json",
+        )
+
+    # ?wait=true: report how the receipt actually ended. The job is shielded
+    # so a slow print or a dropped client never cancels it mid-receipt.
+    task = asyncio.create_task(
+        _run_print_webhook_print_job(prepared_job.module_id, prepared_job.job)
     )
-    return Response(
-        content='{"message":"Print request accepted"}',
-        status_code=202,
-        media_type="application/json",
+    _print_webhook_wait_tasks.add(task)
+    task.add_done_callback(_print_webhook_wait_tasks.discard)
+    try:
+        result = await asyncio.wait_for(asyncio.shield(task), PRINT_WEBHOOK_WAIT_SECONDS)
+    except asyncio.TimeoutError:
+        return JSONResponse(
+            {"status": "printing", "detail": "Still printing; check /api/printer/status"},
+            status_code=202,
+        )
+    return JSONResponse(
+        result,
+        status_code=_PRINT_WEBHOOK_RESULT_STATUS_CODES.get(result.get("status"), 500),
     )
 
 

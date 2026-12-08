@@ -97,9 +97,10 @@ def test_flush_refuses_receipt_when_paper_is_out(monkeypatch, tmp_path):
 
     # Callers (webhook, email, Slack, first boot) only see failure through an
     # exception; returning normally would make them drop the content.
-    with pytest.raises(PrinterPaperOutError):
+    with pytest.raises(PrinterPaperOutError) as excinfo:
         driver.flush_buffer()
 
+    assert excinfo.value.bytes_written == 0  # nothing reached the paper
     assert b"\x1d\x76\x30\x00" not in bytes(port.written)  # no raster sent
     assert driver.last_transport_stats["paper_out"] is True
     assert driver.print_buffer == []
@@ -127,8 +128,10 @@ def test_paper_running_out_during_receipt_is_an_incident_and_an_error(
     driver = _make_driver(port)
     _prepare_flush(driver, monkeypatch)
 
-    with pytest.raises(PrinterPaperOutError, match="during the receipt"):
+    with pytest.raises(PrinterPaperOutError, match="during the receipt") as excinfo:
         driver.flush_buffer()
+
+    assert excinfo.value.bytes_written > 0  # partly printed
 
     assert b"\x1d\x76\x30\x00" in bytes(port.written)  # the receipt was sent
     assert driver.paper_out is True

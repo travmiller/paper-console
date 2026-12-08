@@ -9,6 +9,9 @@ from fastapi import HTTPException, Request
 from app.config import ChannelConfig, ModuleInstance, PrintWebhookConfig
 from app.modules import print_webhook
 
+# The QR204 prints at 203 dpi: 8 dot rows per millimetre of paper.
+DOTS_PER_MM = 8
+
 
 @dataclass
 class PreparedPrintWebhookJob:
@@ -271,13 +274,22 @@ def print_job(
     max_print_lines: int,
     module_id: str,
     job: Dict[str, Any],
-) -> None:
+) -> Dict[str, Any]:
+    """Print one job and report what happened.
+
+    Returns ``{"status": "printed" | "cancelled"}`` plus, when the driver
+    reports them, ``rows`` (printer dot rows) and ``length_mm``. Printer
+    errors such as ``PrinterPaperOutError`` propagate to the caller.
+    """
     module = modules.get(module_id)
     if not module or module.type != "print_webhook":
-        return
+        return {"status": "error", "detail": "Print Endpoint module no longer exists"}
 
     config = PrintWebhookConfig(**(module.config or {}))
     module_name = module.name or "PRINT WEBHOOK"
+
+    if hasattr(printer, "last_transport_stats"):
+        printer.last_transport_stats = {}
 
     if hasattr(printer, "blip"):
         printer.blip()
@@ -289,6 +301,17 @@ def print_job(
 
     if hasattr(printer, "flush_buffer"):
         printer.flush_buffer()
+
+    stats = getattr(printer, "last_transport_stats", None) or {}
+    cancelled = bool(stats.get("cancelled")) or bool(
+        getattr(printer, "is_cancel_requested", lambda: False)()
+    )
+    result: Dict[str, Any] = {"status": "cancelled" if cancelled else "printed"}
+    rows = stats.get("height")
+    if isinstance(rows, int) and rows > 0:
+        result["rows"] = rows
+        result["length_mm"] = round(rows / DOTS_PER_MM)
+    return result
 
 
 def _find_module_by_path(

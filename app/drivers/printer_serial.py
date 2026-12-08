@@ -2324,7 +2324,11 @@ class PrinterDriver:
                         "paper_out_during_print", height=img.size[1]
                     )
                     logger.warning("Printer ran out of paper during the receipt")
-                    raise PrinterPaperOutError("Printer ran out of paper during the receipt")
+                    # bytes_written > 0 marks the receipt as partly printed.
+                    raise PrinterPaperOutError(
+                        "Printer ran out of paper during the receipt",
+                        bytes_written=max(1, int(self.last_transport_stats.get("bytes_sent") or 0)),
+                    )
             else:
                 logger.debug("No bitmap rendered from ops.")
 
