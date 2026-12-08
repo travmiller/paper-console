@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 from PIL import Image
 
+from app import receipt_markdown
 from app.config import PrintWebhookConfig, format_print_datetime
 from app.drivers.printer_mock import PrinterDriver
 from app.module_registry import register_module
@@ -22,6 +23,7 @@ INCOMING_WEBHOOK_JSON_MEDIA_TYPE = "application/vnd.pc1.print+json"
 INCOMING_WEBHOOK_MAX_REQUEST_BYTES = 5 * 1024 * 1024
 INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_REDIRECTS = 3
+MARKDOWN_MEDIA_TYPES = ("text/markdown", "text/x-markdown")
 
 
 def normalize_content_type(content_type: str) -> str:
@@ -213,6 +215,18 @@ def parse_request_payload(
             "text": body.decode("utf-8", errors="replace"),
         }
 
+    if normalized_type in MARKDOWN_MEDIA_TYPES:
+        if not config.accept_text:
+            raise ValueError("text is disabled for this module")
+        text = body.decode("utf-8", errors="replace")
+        # A leading "# Heading" becomes the receipt's title box.
+        title, text = receipt_markdown.split_title(text)
+        return {
+            "job_type": "markdown",
+            "title": title or module_name or "WEBHOOK",
+            "text": text,
+        }
+
     if normalized_type.startswith("image/"):
         if not config.accept_images:
             raise ValueError("image uploads are disabled for this module")
@@ -251,6 +265,13 @@ def parse_request_payload(
                 if not isinstance(text, str) or not text:
                     raise ValueError("text item requires non-empty 'text'")
                 normalized_items.append({"type": "text", "text": text})
+                continue
+
+            if item_type == "markdown":
+                text = raw_item.get("text")
+                if not isinstance(text, str) or not text:
+                    raise ValueError("markdown item requires non-empty 'text'")
+                normalized_items.append({"type": "markdown", "text": text})
                 continue
 
             if item_type == "image_url":
@@ -301,6 +322,19 @@ def _print_image_bytes(
         printer.print_body("Error: Could not load image.")
 
 
+def _print_markdown(printer: PrinterDriver, text: str, config: PrintWebhookConfig) -> None:
+    def load_image(url: str):
+        image_bytes = fetch_remote_image_bytes(validate_remote_image_url(url))
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            return prepare_image_for_print(image, max_height=config.max_image_height_dots)
+
+    receipt_markdown.print_markdown(
+        printer,
+        text,
+        load_image=load_image if config.accept_images else None,
+    )
+
+
 def print_parsed_job(
     printer: PrinterDriver,
     job: Dict[str, Any],
@@ -326,6 +360,10 @@ def print_parsed_job(
         printer.print_body(job.get("text") or "")
         return
 
+    if job["job_type"] == "markdown":
+        _print_markdown(printer, job.get("text") or "", config)
+        return
+
     if job["job_type"] == "image":
         _print_image_bytes(
             printer,
@@ -342,6 +380,8 @@ def print_parsed_job(
         item_type = item.get("type")
         if item_type == "text":
             printer.print_body(item.get("text") or "")
+        elif item_type == "markdown":
+            _print_markdown(printer, item.get("text") or "", config)
         elif item_type == "image_url":
             try:
                 _print_image_bytes(

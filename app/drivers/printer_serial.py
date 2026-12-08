@@ -812,6 +812,12 @@ class PrinterDriver:
             return self._render_op_qr(img, y, op_data, dry_run)
         elif op_type == "feed":
             return (op_data * self.SPACING_LARGE, 0)
+        elif op_type == "space":
+            return (max(0, int(op_data)), 0)
+        elif op_type == "list_item":
+            return self._render_op_list_item(draw, y, op_data, dry_run)
+        elif op_type == "quote":
+            return self._render_op_quote(draw, y, op_data, dry_run)
         
         return (0, 0)
 
@@ -841,6 +847,78 @@ class PrinterDriver:
                     current_height += line_height
         
         return (current_height, 0)
+
+    # List items: each nesting level indents by this much, and the marker
+    # column (bullet, checkbox or number) is at least this wide.
+    LIST_INDENT_DOTS = 18
+    LIST_MARKER_DOTS = 24
+    CHECKBOX_DOTS = 14
+
+    def _render_op_list_item(self, draw: ImageDraw.Draw, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
+        """A list item with a hanging indent: the marker sits left of the
+        first line and wrapped lines line up under the text, not the marker."""
+        text = self._sanitize_text(op_data.get("text", ""))
+        marker = op_data.get("marker", "bullet")
+        style = op_data.get("style", "regular")
+        font = self._get_font(style)
+        line_height = self._get_line_height_for_style(style)
+        left = self._get_left_margin() + self.LIST_INDENT_DOTS * max(0, int(op_data.get("level", 0)))
+
+        label = ""
+        marker_width = self.LIST_MARKER_DOTS
+        if marker == "number":
+            label = self._sanitize_text(str(op_data.get("label", "")))
+            if font and label:
+                marker_width = max(marker_width, int(font.getlength(label + " ")))
+        text_x = left + marker_width
+        # _wrap_text_by_width keeps 4 dots for margins; give the text the rest.
+        wrap_width = self.PRINTER_WIDTH_DOTS - text_x + 2
+        lines = self._wrap_text_by_width(text, font, wrap_width) or [""]
+
+        if not dry_run and draw:
+            size = getattr(font, "size", self.font_size)
+            # Centre markers on the lowercase x-height of the first line.
+            mid_y = y + int(size * 0.62)
+            if marker == "checkbox":
+                box = self.CHECKBOX_DOTS
+                top = mid_y - box // 2
+                draw.rectangle([left + 1, top, left + box, top + box], fill=0)
+                draw.rectangle([left + 3, top + 2, left + box - 2, top + box - 2], fill=1)
+                if op_data.get("checked"):
+                    draw.line(
+                        [(left + 4, top + box // 2), (left + box // 2, top + box - 4), (left + box - 2, top + 2)],
+                        fill=0,
+                        width=3,
+                    )
+            elif marker == "number":
+                draw.text((left, y), label, font=font, fill=0)
+            else:
+                r = 3
+                cx = left + 5
+                draw.ellipse([cx - r, mid_y - r, cx + r, mid_y + r], fill=0)
+
+            for index, line in enumerate(lines):
+                draw.text((text_x, y + index * line_height), line, font=font, fill=0)
+
+        spacing = self.SPACING_SMALL if marker == "checkbox" else 0
+        return (len(lines) * line_height, spacing)
+
+    def _render_op_quote(self, draw: ImageDraw.Draw, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
+        """Quoted text, indented beside a solid bar."""
+        text = self._sanitize_text(op_data.get("text", ""))
+        font = self._get_font("italic")
+        line_height = self._get_line_height_for_style("italic")
+        left = self._get_left_margin()
+        text_x = left + 12
+        lines = []
+        for paragraph in text.split("\n"):
+            lines.extend(self._wrap_text_by_width(paragraph, font, self.PRINTER_WIDTH_DOTS - text_x + 2) or [""])
+        height = len(lines) * line_height
+        if not dry_run and draw:
+            draw.rectangle([left, y + 2, left + 3, y + height - 2], fill=0)
+            for index, line in enumerate(lines):
+                draw.text((text_x, y + index * line_height), line, font=font, fill=0)
+        return (height, self.SPACING_SMALL)
 
     def _render_op_text_legacy(self, draw: ImageDraw.Draw, y: int, op_data: str, dry_run: bool) -> tuple[int, int]:
         clean_text = self._sanitize_text(op_data)
@@ -2218,6 +2296,47 @@ class PrinterDriver:
     def feed(self, lines: int = 3):
         """Feed paper (advance lines). Buffers for reverse-order printing."""
         self.print_buffer.append(("feed", lines))
+
+    def print_space(self, dots: int):
+        """Leave a blank gap of ``dots`` rows (8 rows = 1 mm)."""
+        self.print_buffer.append(("space", int(dots)))
+
+    def print_list_item(
+        self,
+        text: str,
+        *,
+        marker: str = "bullet",
+        label: str = "",
+        checked: bool = False,
+        level: int = 0,
+        style: str = "regular",
+    ):
+        """Print one list item with a hanging indent.
+
+        marker: "bullet", "number" (shows ``label``, e.g. "1.") or
+        "checkbox" (a drawn box, ticked when ``checked``).
+        """
+        if len(self.print_buffer) >= self.MAX_BUFFER_SIZE:
+            self.flush_buffer()
+        self.print_buffer.append(
+            (
+                "list_item",
+                {
+                    "text": text,
+                    "marker": marker,
+                    "label": label,
+                    "checked": bool(checked),
+                    "level": int(level),
+                    "style": style,
+                },
+            )
+        )
+
+    def print_quote(self, text: str):
+        """Print quoted text in italics beside a vertical bar."""
+        if len(self.print_buffer) >= self.MAX_BUFFER_SIZE:
+            self.flush_buffer()
+        self.print_buffer.append(("quote", {"text": text}))
 
     def flush_buffer(self):
         """Flush the print buffer as ONE unified bitmap for speed.

@@ -110,6 +110,36 @@ class PrinterDriver:
         print(f"[PRINT] ▪ {text}")
         self.lines_printed += 1
 
+    def print_space(self, dots: int):
+        """Simulates a blank gap."""
+        print("[PRINT]")
+
+    def print_list_item(
+        self,
+        text: str,
+        *,
+        marker: str = "bullet",
+        label: str = "",
+        checked: bool = False,
+        level: int = 0,
+        style: str = "regular",
+    ):
+        """Simulates a list item with a hanging indent."""
+        if marker == "checkbox":
+            prefix = "[x]" if checked else "[ ]"
+        elif marker == "number":
+            prefix = label
+        else:
+            prefix = "•"
+        print(f"[PRINT] {'  ' * level}{prefix} {text}")
+        self.lines_printed += 1
+
+    def print_quote(self, text: str):
+        """Simulates quoted text."""
+        for line in text.split("\n"):
+            print(f"[PRINT] | {line}")
+            self.lines_printed += 1
+
     def print_line(self):
         """Prints a decorative separator line."""
         print(f"[PRINT] {'-' * self.width}")

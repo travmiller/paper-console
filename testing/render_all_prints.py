@@ -612,6 +612,25 @@ def _render_system_ready(out_dir: Path, out_path: Optional[Path] = None) -> Path
     return _save_single_bitmap(printer, final_out)
 
 
+def _render_markdown(markdown_path: Path, out_path: Path, max_lines: int) -> Path:
+    """Render a markdown file the way the Print Endpoint prints text/markdown."""
+    from app.config import PrintWebhookConfig
+    from app.modules import print_webhook
+
+    selection_mode.exit_selection_mode()
+    printer = CapturePrinter(width=PRINTER_WIDTH)
+    printer.reset_buffer(max_lines)
+    job = print_webhook.parse_request_payload(
+        content_type="text/markdown",
+        body=markdown_path.read_bytes(),
+        config=PrintWebhookConfig(),
+        module_name="Print Endpoint",
+    )
+    print_webhook.print_parsed_job(printer, job, PrintWebhookConfig(), "Print Endpoint")
+    printer.flush_buffer()
+    return _save_single_bitmap(printer, out_path)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Unified debug renderer for full or targeted print snapshots."
@@ -629,6 +648,11 @@ def parse_args() -> argparse.Namespace:
         "--system",
         choices=["setup", "first_boot", "ready"],
         help="Render one system receipt variant.",
+    )
+    target.add_argument(
+        "--markdown",
+        type=Path,
+        help="Render a markdown file as the Print Endpoint prints text/markdown.",
     )
     parser.add_argument(
         "--output-dir",
@@ -674,6 +698,8 @@ def _default_target_output(args: argparse.Namespace) -> Path:
             "ready": "system_ready.png",
         }
         return debug_dir / mapping[args.system]
+    if args.markdown:
+        return debug_dir / f"markdown_{args.markdown.stem}.png"
     return debug_dir / "single_render.png"
 
 
@@ -732,6 +758,11 @@ def _run_targeted_render(args: argparse.Namespace, include_interactive: bool) ->
         print(f"[render-one] target=system:{args.system} saved={saved}")
         return 0
 
+    if args.markdown:
+        saved = _render_markdown(args.markdown, out_path, args.max_lines)
+        print(f"[render-one] target=markdown:{args.markdown} saved={saved}")
+        return 0
+
     return 1
 
 
@@ -746,6 +777,7 @@ def main() -> int:
             bool(args.module_id),
             bool(args.module_type),
             bool(args.system),
+            bool(args.markdown),
         ]
     )
 
