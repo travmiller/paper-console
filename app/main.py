@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from contextlib import asynccontextmanager
 import asyncio
 import uuid
@@ -119,6 +119,7 @@ from app.module_registry import (
 
 # Legacy imports for modules with special handling (can be removed after full migration)
 from app.modules import email_client, webhook, text, calendar, weather
+import app.agent_guide as agent_guide_module
 import app.print_webhook_service as print_webhook_service
 
 from app.routers import wifi
@@ -5165,6 +5166,22 @@ _PRINT_WEBHOOK_RESULT_STATUS_CODES = {
 def _wants_print_webhook_wait(request: Request) -> bool:
     value = (request.query_params.get("wait") or "").strip().lower()
     return value in ("1", "true", "yes")
+
+
+@app.get("/agents.txt", response_class=PlainTextResponse)
+async def agent_guide(request: Request):
+    """Plain-text guide for AI agents: where to print and how to write for paper."""
+    try:
+        dial_position = dial.read_position()
+    except Exception:
+        dial_position = None
+    return agent_guide_module.build_agent_guide(
+        base_url=str(request.base_url),
+        modules=settings.modules,
+        channels=settings.channels,
+        dial_position=dial_position,
+        printer=printer,
+    )
 
 
 @app.post("/hook/{endpoint_path:path}")

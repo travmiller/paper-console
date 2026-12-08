@@ -75,6 +75,11 @@ ${authHeader}-H 'Content-Type: application/json' \\
     { "type": "image_url", "url": "https://example.com/snapshot.jpg" }
   ]
 }'`;
+  const markdownExample = `curl -X POST '${endpointUrl}?wait=true' \\
+${authHeader}-H 'Content-Type: text/markdown' \\
+--data-binary '# Shop day
+- [ ] Glue up the case sides
+- [ ] Order more paper'`;
   const textExample = `curl -X POST '${endpointUrl}' \\
 ${authHeader}-H 'Content-Type: text/plain' \\
 --data 'Package delivered at the front door.'`;
@@ -102,6 +107,14 @@ ${authHeader}-H 'Content-Type: image/png' \\
           POST to <code className="bg-white px-1 py-0.5 rounded">{endpointUrl}</code>
         </p>
         <p className="text-xs text-gray-600 mt-1">{authNote}</p>
+        <p className="text-xs text-gray-600 mt-1">
+          Add <code className="bg-white px-1 py-0.5 rounded">?wait=true</code> to get the result after the receipt prints.
+          AI agents can read the{' '}
+          <a href={`${origin}/agents.txt`} target="_blank" rel="noreferrer" className="underline">
+            agent guide
+          </a>{' '}
+          to print here on their own.
+        </p>
         {token ? (
           <p className="text-xs text-gray-600 mt-1">
             Header format: <code className="bg-white px-1 py-0.5 rounded">Authorization: Bearer YOUR_TOKEN_HERE</code>
@@ -111,6 +124,7 @@ ${authHeader}-H 'Content-Type: image/png' \\
 
       <div className="space-y-3">
         {[
+          { label: 'Markdown', value: markdownExample },
           { label: 'JSON Print Job', value: jsonExample },
           { label: 'Plain Text', value: textExample },
           { label: 'Raw Image', value: imageExample },

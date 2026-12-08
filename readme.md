@@ -230,10 +230,38 @@ physical printer or reserve the next job. `paper_out` is the result of the last
 paper check, made before and after each receipt and every few seconds while the
 roll is out; it clears shortly after paper is reloaded. While it is set, the print
 webhook answers HTTP `503`. Webhook jobs are accepted (`202`) before they print, so
-a roll that runs out after acceptance loses that job: poll this endpoint to find out. A print stays
+a roll that runs out after acceptance loses that job: poll this endpoint, or send
+the job with `?wait=true` (below), to find out. A print stays
 busy until completion or cancellation cleanup. Clients must still handle HTTP
 `423` from the print webhook if another job starts before their request arrives,
 as well as the endpoint's authentication and content validation errors.
+
+### Print Endpoint: Markdown, Waiting, and the Agent Guide
+
+A Print Endpoint module accepts `POST /hook/<endpoint_path>` with these bodies:
+
+| Content-Type | Prints |
+|---|---|
+| `text/markdown` | Markdown in receipt styles: headings, lists, `- [ ]` checkboxes, quotes, rules, code, images; tables as one line per row; links as QR codes. A leading `# Heading` becomes the title box. |
+| `text/plain` | The text as-is. |
+| `image/png`, `image/jpeg` | The image, dithered, 384 dots wide. |
+| `application/json` | `{"title", "subtitle", "items": [...]}` with `markdown`, `text`, `image_url` and `image_data` items. |
+
+Add `?wait=true` to get the outcome instead of an immediate `202`: `200`
+`{"status": "printed", "rows": ..., "length_mm": ...}`, `409` cancelled from the button,
+`503` out of paper (`"partial": true` when the roll ran out mid-receipt) or `500`. A
+receipt still printing after 50 seconds answers `202` and finishes on its own.
+
+`GET /agents.txt` serves a plain-text guide for AI agents, generated from the current
+settings: the device's Print Endpoints (which need a token, never the token itself),
+the request formats above, and how to write for 58 mm paper. Point an agent at
+`http://pc-1.local/agents.txt` and it can print on its own.
+
+Preview a markdown receipt without a printer:
+
+```bash
+./.venv/bin/python testing/render_all_prints.py --markdown testing/fixtures/markdown_receipt.md
+```
 
 ### Local Validation Workflows
 For non-Pi development, use the local test and snapshot workflows:
