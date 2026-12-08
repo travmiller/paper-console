@@ -859,3 +859,18 @@ def test_background_webhook_job_failure_is_logged_not_raised(
     record = next(r for r in caplog.records if message in r.getMessage())
     assert record.levelname == level
     assert (record.exc_info is not None) is (error == "other")
+
+
+@pytest.mark.parametrize("mode", ["RGBA", "LA", "P"])
+def test_prepare_image_for_print_puts_transparency_on_white(mode):
+    # A transparent pixel that stores black must print as white paper.
+    if mode == "P":
+        image = Image.new("P", (4, 4), 0)
+        image.putpalette([0, 0, 0] * 256)
+        image.info["transparency"] = 0
+    else:
+        image = Image.new(mode, (4, 4), (0, 0) if mode == "LA" else (0, 0, 0, 0))
+
+    prepared = print_webhook.prepare_image_for_print(image)
+
+    assert prepared.convert("L").getpixel((0, 0)) == 255

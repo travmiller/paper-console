@@ -101,6 +101,14 @@ def prepare_image_for_print(
     max_height: int = INCOMING_WEBHOOK_DEFAULT_MAX_HEIGHT_DOTS,
 ) -> Image.Image:
     prepared = image.copy()
+    if prepared.mode == "P" and "transparency" in prepared.info:
+        prepared = prepared.convert("RGBA")
+    if prepared.mode in ("RGBA", "LA", "PA"):
+        # Transparent pixels usually store black; lay the image on white
+        # paper so a transparent background doesn't print as a black block.
+        background = Image.new("RGBA", prepared.size, (255, 255, 255, 255))
+        background.alpha_composite(prepared.convert("RGBA"))
+        prepared = background.convert("RGB")
     prepared.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
     return prepared
 
