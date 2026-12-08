@@ -72,10 +72,9 @@ def format_quotes_receipt(
     printer.print_line()
 
     # Quote body in italics-style (using medium weight for emphasis)
-    # Clean text: remove any embedded newlines and normalize whitespace
-    import re
-    text = re.sub(r'[\n\r\t]+', ' ', text)  # Replace all whitespace chars with single space
-    text = " ".join(text.split())  # Normalize multiple spaces to single space
+    # Keep line breaks (verse is stored one line per row); tidy spaces within lines.
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    text = "\n".join(line for line in lines if line)
     
     # Don't pre-wrap! Let the printer's font-metric-based wrapping handle it.
     # The printer driver uses _wrap_text_by_width which uses actual font pixel metrics,

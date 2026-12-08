@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import MagicMock
 from app.modules.wordsearch import (
-    WordSearchGenerator, execute_wordsearch,
+    WordSearchGenerator, execute_wordsearch, load_themes, pick_theme,
     MAX_NUM_WORDS, MIN_NUM_WORDS, _clamp_num_words,
     DIR_RIGHT, DIR_DOWN, DIR_DOWN_RIGHT, DIR_UP_RIGHT,
     DIR_LEFT, DIR_UP, DIR_UP_LEFT, DIR_DOWN_LEFT
@@ -217,7 +217,32 @@ def test_wordsearch_empty_config_uses_easy_default():
 
     execute_wordsearch(printer, {})
 
-    printer.print_subheader.assert_any_call("Level: Easy")
+    printer.print_caption.assert_any_call("Level: Easy")
+
+
+def test_every_theme_has_enough_words_that_fit_the_grid():
+    themes = load_themes()
+    assert len(themes) >= 50
+    for name, words in themes.items():
+        assert len(set(words)) >= 30, name  # more than the 24-word maximum, so puzzles vary
+        assert all(w.isalpha() and 3 <= len(w) <= 12 for w in words), name
+
+
+def test_chosen_theme_titles_the_puzzle_and_supplies_the_words():
+    printer = MagicMock()
+    printer.PRINTER_WIDTH_DOTS = 384
+
+    execute_wordsearch(printer, {"theme": "Ocean", "num_words": 10})
+
+    printer.print_subheader.assert_any_call("OCEAN")
+    listed = printer.print_body.call_args_list[-1].args[0].split(", ")
+    assert listed and set(listed) <= set(load_themes()["Ocean"])
+
+
+def test_unknown_theme_falls_back_to_a_random_one():
+    name, words = pick_theme({"theme": "No Such Theme"})
+    assert name in load_themes()
+    assert words
 
 def test_wordsearch_num_words_is_clamped_to_supported_range():
     assert _clamp_num_words(999) == MAX_NUM_WORDS

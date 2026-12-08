@@ -49,10 +49,13 @@ EXCLUDED_DIRS = {".git", ".github", "__pycache__", ".pytest_cache", ".mypy_cache
 EXCLUDED_SUFFIXES = {".pyc", ".pyo"}
 REQUIRED_RUNTIME_PATHS = [
     "app/data/quotes.json",
-    "app/data/history.json",
+    *[f"app/data/history/{month:02d}.json" for month in range(1, 13)],
     "app/data/geonames_cities.csv",
     "app/data/journal_prompts.json",
-    "app/data/adventure_story.json",
+    "app/data/words_of_the_day.json",
+    "app/data/wordsearch_themes.json",
+    "app/data/adventures/lantern.story",
+    "app/data/adventures/dark_cave.story",
     "web/dist/index.html",
 ]
 
