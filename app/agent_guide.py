@@ -17,9 +17,7 @@ from app.modules import print_webhook
 DEFAULT_BODY_COLUMNS = 35
 # Ask before printing more than this much paper in one receipt.
 LONG_RECEIPT_CM = 30
-# nginx on the device (scripts/setup_pi.sh, client_max_body_size) refuses
-# larger requests before the app's own 5 MB limit applies.
-MAX_REQUEST_MB = 3
+MAX_REQUEST_MB = print_webhook.INCOMING_WEBHOOK_MAX_REQUEST_BYTES // (1024 * 1024)
 
 
 def body_columns(printer) -> int:

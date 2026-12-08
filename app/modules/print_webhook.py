@@ -20,7 +20,9 @@ logger = logging.getLogger(__name__)
 INCOMING_WEBHOOK_MAX_WIDTH_DOTS = 384
 INCOMING_WEBHOOK_DEFAULT_MAX_HEIGHT_DOTS = 4096
 INCOMING_WEBHOOK_JSON_MEDIA_TYPE = "application/vnd.pc1.print+json"
-INCOMING_WEBHOOK_MAX_REQUEST_BYTES = 5 * 1024 * 1024
+# Matches nginx's client_max_body_size 3M on devices (scripts/setup_pi.sh),
+# which rejects larger requests before they reach the app.
+INCOMING_WEBHOOK_MAX_REQUEST_BYTES = 3 * 1024 * 1024
 INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_REDIRECTS = 3
 MARKDOWN_MEDIA_TYPES = ("text/markdown", "text/x-markdown")
