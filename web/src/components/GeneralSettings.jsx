@@ -1148,6 +1148,34 @@ const GeneralSettings = ({
       <div className='rounded-xl p-[4px] shadow-lg' style={{ background: inkGradients[3] }}>
         <div className='bg-bg-card rounded-lg p-4 flex flex-col'>
           <h3 className='font-bold text-black  text-lg tracking-tight mb-3'>Printer Settings</h3>
+          <div className='mb-4'>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <span className='text-sm text-black font-bold'>Print Darkness</span>
+              <div className='inline-flex rounded-full border-2 border-black bg-white p-1 shadow-sm'>
+                {['normal', 'dark', 'darker'].map((value) => {
+                  const selected = (settings?.print_darkness || 'normal') === value;
+                  return (
+                    <button
+                      key={value}
+                      type='button'
+                      className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide transition ${
+                        selected ? 'active-inverted' : 'bg-transparent text-black hover:bg-gray-100'
+                      }`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        if (selected) return;
+                        saveGlobalSettings({ print_darkness: value });
+                      }}>
+                      {value}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <p className='text-xs text-gray-600 mt-1 '>
+              Heats the print head longer for darker text and blacks. Takes effect on the next print.
+            </p>
+          </div>
           <div>
             <label className={labelClass}>Maximum Print Lines</label>
             <input

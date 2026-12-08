@@ -16,7 +16,7 @@ def test_handle_release_triggers_long_press_callback():
     driver.long_press_callback = lambda: events.append("long")
     driver.long_press_ready_callback = None
     driver.factory_reset_callback = None
-    driver.long_press_duration = 5.0
+    driver.long_press_duration = 3.0
     driver.factory_reset_duration = 15.0
     driver.release_debounce_seconds = 0.12
     driver.is_pressed = True
@@ -42,7 +42,7 @@ def test_handle_release_suppresses_long_press_after_hold_was_consumed():
     driver.long_press_callback = lambda: events.append("long")
     driver.long_press_ready_callback = None
     driver.factory_reset_callback = None
-    driver.long_press_duration = 5.0
+    driver.long_press_duration = 3.0
     driver.factory_reset_duration = 15.0
     driver.release_debounce_seconds = 0.12
     driver.is_pressed = True
@@ -65,7 +65,7 @@ def test_consumed_cancel_hold_cannot_escalate_to_factory_reset(monkeypatch):
     driver.monitoring = True
     driver.is_pressed = True
     driver.press_start_time = 10.0
-    driver.long_press_duration = 5.0
+    driver.long_press_duration = 3.0
     driver.factory_reset_duration = 15.0
     driver.triggered_actions = {"long_press_threshold", "long_press_consumed"}
     driver.long_press_ready_callback = None
@@ -136,3 +136,32 @@ def test_duplicate_falling_edge_does_not_reset_active_hold():
 
     assert driver.press_start_time == 10.0
     assert driver.triggered_actions == {"long_press_threshold"}
+
+
+def _run_hold_check_once(monkeypatch, driver, now):
+    monkeypatch.setattr(
+        button_gpio_module.time,
+        "sleep",
+        lambda _seconds: setattr(driver, "monitoring", False),
+    )
+    monkeypatch.setattr(button_gpio_module.time, "time", lambda: now)
+    driver.monitoring = True
+    driver._hold_check_loop()
+
+
+def test_long_press_threshold_is_three_seconds(monkeypatch):
+    monkeypatch.setattr(button_gpio_module, "GPIO_AVAILABLE", False)
+    driver = ButtonDriver(pin=25)
+    events = []
+    driver.long_press_ready_callback = lambda: events.append("ready")
+    driver.is_pressed = True
+    driver.press_start_time = 10.0
+    driver.event_handle = _FakeEventHandle(0)
+
+    assert driver.long_press_duration == 3.0
+
+    _run_hold_check_once(monkeypatch, driver, 12.9)
+    assert events == []
+
+    _run_hold_check_once(monkeypatch, driver, 13.0)
+    assert events == ["ready"]

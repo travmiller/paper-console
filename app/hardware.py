@@ -21,13 +21,30 @@ if _is_raspberry_pi:
     printer_uart_preparation = prepare_printer_uart()
     printer_uart_reboot_pending = printer_uart_preparation.suppress_printer_output
 
-if _is_raspberry_pi and not printer_uart_reboot_pending:
+def select_printer_driver(is_raspberry_pi: bool, uart_reboot_pending: bool):
+    """Return (driver class, constructor kwargs) for this device.
+
+    A pending UART migration only affects the TX/RX line. A printer on its USB
+    data port can still print, as long as the driver never falls back to
+    serial. The real driver stays installed even when USB is absent at boot,
+    so a printer plugged in later is picked up by the background worker.
+    """
+    if not is_raspberry_pi:
+        from app.drivers.printer_mock import PrinterDriver as MockPrinterDriver
+
+        return MockPrinterDriver, {}
     try:
-        from app.drivers.printer_serial import PrinterDriver
+        from app.drivers.printer_serial import PrinterDriver as HardwarePrinterDriver
     except ImportError:
-        from app.drivers.printer_mock import PrinterDriver
-else:
-    from app.drivers.printer_mock import PrinterDriver
+        from app.drivers.printer_mock import PrinterDriver as MockPrinterDriver
+
+        return MockPrinterDriver, {}
+    return HardwarePrinterDriver, ({"allow_serial": False} if uart_reboot_pending else {})
+
+
+PrinterDriver, _printer_kwargs = select_printer_driver(
+    _is_raspberry_pi, printer_uart_reboot_pending
+)
 
 if _is_raspberry_pi:
     try:
@@ -41,17 +58,25 @@ else:
     from app.drivers.button_mock import ButtonDriver
 
 # Global Hardware Instances
-printer = PrinterDriver(width=PRINTER_WIDTH)
+printer = PrinterDriver(width=PRINTER_WIDTH, **_printer_kwargs)
 dial = DialDriver()
 
 # Main Interface Button (Print / WiFi Setup / Reset) - GPIO 25 (Pin 22)
 button = ButtonDriver(pin=25)
+
+def printer_output_suppressed() -> bool:
+    """True while a UART migration reboot blocks printing over TX/RX."""
+    if not printer_uart_reboot_pending:
+        return False
+    return getattr(printer, "transport", None) != "usb"
+
 
 # --- PRINT ORCHESTRATION ---
 # Shared reservation state so any producer (button, scheduler, email poll,
 # webhooks, Slack, etc.) can claim the printer without racing the others.
 print_lock = threading.Lock()
 print_in_progress = False
+shutting_down = False
 hold_action_in_progress = False
 hold_action_started_at = 0.0
 last_print_time = 0.0
@@ -89,7 +114,7 @@ def try_begin_print_job(*, debounce: bool = False) -> bool:
         current_time = time.time()
         expire_stale_hold_action_locked(current_time)
 
-        if printer_reserved_locked():
+        if shutting_down or printer_reserved_locked():
             return False
 
         if debounce and (current_time - last_print_time) < PRINT_DEBOUNCE_SECONDS:
@@ -100,6 +125,26 @@ def try_begin_print_job(*, debounce: bool = False) -> bool:
         if hasattr(printer, "clear_cancel_request"):
             printer.clear_cancel_request()
         return True
+
+
+def begin_shutdown(timeout: float = 3.0) -> bool:
+    """Refuse new print jobs, then wait for the active one to finish.
+
+    Returns True once no job holds the printer, False if ``timeout`` passed.
+    """
+    global shutting_down
+
+    with print_lock:
+        shutting_down = True
+    deadline = time.monotonic() + timeout
+    while True:
+        with print_lock:
+            if not print_in_progress:
+                return True
+        if time.monotonic() >= deadline:
+            logger.warning("A print job was still active after %.0fs of shutdown", timeout)
+            return False
+        time.sleep(0.05)
 
 
 def request_print_cancel() -> bool:
@@ -122,7 +167,7 @@ def reserve_hold_action() -> bool:
         current_time = time.time()
         expire_stale_hold_action_locked(current_time)
 
-        if print_in_progress:
+        if shutting_down or print_in_progress:
             return False
 
         hold_action_in_progress = True
@@ -139,7 +184,7 @@ def promote_hold_to_print_job() -> bool:
         current_time = time.time()
         expire_stale_hold_action_locked(current_time)
 
-        if print_in_progress:
+        if shutting_down or print_in_progress:
             return False
 
         hold_action_in_progress = False

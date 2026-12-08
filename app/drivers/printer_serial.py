@@ -1,4 +1,5 @@
 import math
+import errno
 import json
 import os
 import platform
@@ -15,6 +16,7 @@ import serial
 from PIL import Image, ImageDraw, ImageFont
 import app.config
 import app.selection_mode
+from app.drivers.printer_usb import USB_PRINTER_DEVICE, UsbPrinterPort, UsbPrinterTimeout
 
 try:
     from app.drivers.gpio_ioctl import GpioChip, GPIOHANDLE_REQUEST_INPUT
@@ -31,6 +33,10 @@ class PrinterTransportError(RuntimeError):
     def __init__(self, message: str, *, bytes_written: int = 0):
         super().__init__(message)
         self.bytes_written = max(0, int(bytes_written))
+
+
+class PrinterPaperOutError(PrinterTransportError):
+    """Raised when a receipt was not printed (or not finished) for lack of paper."""
 
 
 class PrinterDriver:
@@ -98,6 +104,27 @@ class PrinterDriver:
     BUSY_PIN_POLL_SECONDS = 0.005
     BUSY_PIN_WAIT_TIMEOUT = 15.0
 
+    # Print darkness presets: ESC 7 (max heating dots, heat time in 10 us,
+    # heat interval in 10 us) plus DC2 # (density, break time). "normal" is
+    # the printer's factory setting, restored with ESC @. Longer heat time
+    # gives darker dots; hardware tests showed no change in print speed.
+    PRINT_DARKNESS_PRESETS = {
+        "normal": None,
+        "dark": (11, 120, 40, (2 << 5) | 10),
+        "darker": (11, 180, 40, (2 << 5) | 31),
+    }
+
+    # Over USB the printer blocks writes while its buffer is full. A write that
+    # makes no progress for this long means it has stopped (paper out, jam).
+    USB_WRITE_TIMEOUT = 10.0
+    # While a USB write is known to be stuck, later writes first check for
+    # room this long instead of each waiting the full write timeout.
+    USB_STALL_PROBE_SECONDS = 0.5
+    # After USB fails to open or initialise, wait this long before retrying.
+    USB_RETRY_BACKOFF_SECONDS = 30.0
+    # Drain a freshly opened USB printer for at most this long before use.
+    USB_INIT_DRAIN_SECONDS = 2.0
+
     INCIDENT_LOG_MAX_BYTES = 256 * 1024
 
     def __init__(
@@ -106,6 +133,8 @@ class PrinterDriver:
         port: Optional[str] = None,
         baudrate: int = 9600,  # QR204 only supports 9600
         init_serial: bool = True,
+        use_usb: Optional[bool] = None,
+        allow_serial: bool = True,
     ):
         self.width = width
         self.ser = None
@@ -138,6 +167,10 @@ class PrinterDriver:
         # Load font family for styled text
         self._fonts = self._load_font_family()
 
+        # An explicit serial port means the caller wants that port.
+        if use_usb is None:
+            use_usb = port is None and platform.system() == "Linux"
+
         # Auto-detect serial port if not specified
         if port is None:
             if platform.system() == "Linux":
@@ -165,15 +198,53 @@ class PrinterDriver:
                 port = possible_ports[0]
 
         self.port = port
+        self.serial_port = port
+        self.transport = "serial"
+        self._use_usb = bool(use_usb)
+        self._allow_serial = allow_serial
+        self._transport_failed = False
+        self._auto_reconnect = init_serial
+        self._closing = False
+        # Cached result of the last paper query. The status endpoint reports it
+        # without talking to the printer.
+        self.paper_out = False
+        # A serial line with RX not wired never answers; stop asking after that.
+        self._paper_query_disabled = False
+        # Bytes still owed to a raster command that was cut off mid-write.
+        self._resync_bytes = 0
+        self._applied_darkness = "normal"
+        self._paper_answered = False
+        self._paper_skips = 0
+        self._usb_stalled = False
+        self._usb_retry_after = 0.0
+        self._last_usb_error = None
 
         if not init_serial:
             return
 
-        # Initialize serial connection
+        self._connect()
+
+    def _connect(self) -> bool:
+        """Open the best available transport: USB first, then serial.
+
+        USB has real flow control and is far faster than the 9600 baud TX
+        line, which stays the fallback for units wired only through GPIO.
+        """
+        self._transport_failed = False
+        if self._use_usb and self._open_usb_port():
+            return True
+        if not self._allow_serial:
+            return False
+        return self._open_serial_port()
+
+    def _open_serial_port(self) -> bool:
+        port = self.serial_port
+        self.port = port
+        self.transport = "serial"
         try:
             self.ser = serial.Serial(
                 port=port,
-                baudrate=baudrate,
+                baudrate=self.baudrate,
                 bytesize=serial.EIGHTBITS,
                 parity=serial.PARITY_NONE,
                 stopbits=serial.STOPBITS_ONE,
@@ -186,21 +257,197 @@ class PrinterDriver:
             self.ser.reset_output_buffer()
 
             time.sleep(0.5)
-            self._initialize_busy_pin()
+            if not self._busy_handle:
+                self._initialize_busy_pin()
             self._initialize_printer()
+            self._reset_paper_query_state()
+            return True
 
         except serial.SerialException as e:
             self.ser = None
+            # The background worker retries a missing port; warn once per error.
+            log = logger.debug if self.last_init_error == str(e) else logger.warning
             self.last_init_error = str(e)
-            logger.warning(
+            log(
                 "Printer serial initialization failed on port %s: %s",
                 self.port,
                 e,
             )
+            return False
+
+    def _open_usb_port(self) -> bool:
+        """Switch to the USB printer device if present. Returns True on success.
+
+        The current transport stays in place until the USB printer has been
+        initialised and drained, so a device that cannot be opened, or that
+        disappears while it is set up, never replaces a working connection.
+        After a failure, USB is not retried for USB_RETRY_BACKOFF_SECONDS.
+        """
+        if not os.path.exists(USB_PRINTER_DEVICE):
+            return False
+        if time.monotonic() < getattr(self, "_usb_retry_after", 0.0):
+            return False
+        try:
+            usb_port = UsbPrinterPort(
+                USB_PRINTER_DEVICE, timeout=1.0, write_timeout=self.USB_WRITE_TIMEOUT
+            )
+        except OSError as e:
+            self._usb_failed(f"could not be opened ({e})")
+            return False
+        with self._io_lock:
+            if self._closing:
+                usb_port.close()
+                return False
+            previous = (self.ser, self.port, self.transport, self._transport_failed)
+            previous_state = (self._applied_darkness, self._usb_stalled, self._resync_bytes)
+            self.ser = usb_port
+            self.port = USB_PRINTER_DEVICE
+            self.transport = "usb"
+            self._transport_failed = False
+            self._usb_stalled = False
+            try:
+                self._initialize_printer(strict=True)
+                self._drain(timeout=self.USB_INIT_DRAIN_SECONDS)
+            except Exception as exc:
+                self.ser, self.port, self.transport, self._transport_failed = previous
+                self._applied_darkness, self._usb_stalled, self._resync_bytes = previous_state
+                try:
+                    usb_port.close()
+                except Exception:
+                    pass
+                self._usb_failed(
+                    f"could not be initialised ({exc}); keeping "
+                    f"{self.transport if self.ser is not None else 'no transport'}"
+                )
+                return False
+            self._reset_paper_query_state()
+        self._last_usb_error = None
+        self._usb_retry_after = 0.0
+        logger.info("Printer connected over USB at %s", USB_PRINTER_DEVICE)
+        return True
+
+    def _usb_failed(self, reason: str) -> None:
+        """Back off USB retries; warn once per distinct failure."""
+        self._usb_retry_after = time.monotonic() + self.USB_RETRY_BACKOFF_SECONDS
+        log = logger.debug if getattr(self, "_last_usb_error", None) == reason else logger.warning
+        self._last_usb_error = reason
+        log("USB printer %s %s", USB_PRINTER_DEVICE, reason)
+
+    def _reset_paper_query_state(self) -> None:
+        """A new connection may answer paper queries even if the last did not."""
+        self._paper_query_disabled = False
+        self._paper_answered = False
+        self._paper_skips = 0
+
+    def _close_transport(self):
+        ser, self.ser = self.ser, None
+        if ser is not None:
+            try:
+                ser.close()
+            except Exception:
+                pass
+
+    # Errors that mean the USB printer device has gone away (unplugged or
+    # power-cycled). A write timeout is not one of them: that is a printer
+    # that stopped accepting data, such as when it runs out of paper.
+    _USB_GONE_ERRNOS = {
+        errno.ENODEV, errno.EIO, errno.ENXIO, errno.EBADF, errno.EPIPE, errno.ESHUTDOWN,
+    }
+
+    def _refresh_transport(self):
+        """Reconnect at the start of a print job if the transport has changed.
+
+        Covers a printer that was power-cycled or unplugged (its USB handle is
+        dead), one that was switched on after the Pi (still on serial although
+        USB is now available), and a serial port that failed to open.
+        Receipts are never retried: a partly sent receipt is not resent.
+        """
+        if not getattr(self, "_auto_reconnect", False):
+            return
+        with self._io_lock:
+            # Re-check under the lock: close() may have run while we waited.
+            if self._closing or not self._auto_reconnect:
+                return
+            usb_present = self._use_usb and os.path.exists(USB_PRINTER_DEVICE)
+            if self._is_usb:
+                if self._usb_handle_current():
+                    return
+                # The background worker lands here every few seconds while the
+                # printer stays unplugged; only log the transition.
+                lost = self.ser is not None
+                if lost:
+                    logger.warning("USB printer connection lost; reconnecting")
+                    self._close_transport()
+                if self._connect():
+                    logger.warning("Printer reconnected over %s", self.transport)
+                elif lost:
+                    logger.warning("Printer could not be reconnected")
+                return
+
+            if usb_present:
+                serial_port = self.ser
+                if self._open_usb_port():
+                    if serial_port is not None:
+                        try:
+                            serial_port.close()
+                        except Exception:
+                            pass
+                    logger.warning("USB printer appeared; switched from serial to USB")
+                    return
+
+            if self._allow_serial and not (self.ser and self.ser.is_open):
+                self._open_serial_port()
+
+    def maintain_transport(self) -> None:
+        """Background upkeep between jobs: notice hot-plug and paper reloads.
+
+        Never waits behind a receipt: if a job holds the I/O lock, this returns
+        at once and the job refreshes the transport itself. Called from a
+        worker thread, never from the event loop or the status endpoint.
+        """
+        if self._closing or not getattr(self, "_auto_reconnect", False):
+            return
+        if not self._io_lock.acquire(blocking=False):
+            return
+        try:
+            self._refresh_transport()
+            # Clear a cached paper-out once the roll has been reloaded, so the
+            # status endpoint stops reporting it without a print attempt.
+            if self.paper_out and self.is_available():
+                self.check_paper()
+        finally:
+            self._io_lock.release()
+
+    @property
+    def _is_usb(self) -> bool:
+        return getattr(self, "transport", "serial") == "usb"
+
+    @property
+    def transport_name(self) -> str:
+        return getattr(self, "transport", "serial")
 
     def is_available(self) -> bool:
-        """Return True if the serial printer is initialized and open."""
-        return bool(self.ser and self.ser.is_open)
+        """Return True if the printer transport is initialized and open.
+
+        Only looks at local state and, for USB, whether the device node still
+        exists. It never sends anything to the printer.
+        """
+        if not (self.ser and self.ser.is_open):
+            return False
+        if self._is_usb:
+            return self._usb_handle_current()
+        return True
+
+    def _usb_handle_current(self) -> bool:
+        """Local checks only: the handle is open, not failed, and still refers
+        to the device node at USB_PRINTER_DEVICE (not a replugged one)."""
+        ser = self.ser
+        if ser is None or not ser.is_open or self._transport_failed:
+            return False
+        if not os.path.exists(USB_PRINTER_DEVICE):
+            return False
+        same_device = getattr(ser, "same_device", None)
+        return same_device(USB_PRINTER_DEVICE) if callable(same_device) else True
 
     def _initialize_busy_pin(self):
         """Open the printer DTR/busy GPIO line if it is available on this device."""
@@ -1109,8 +1356,9 @@ class PrinterDriver:
         payload = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "event": event,
+            "transport": self.transport_name,
             "port": self.port,
-            "baudrate": self.baudrate,
+            **({} if self._is_usb else {"baudrate": self.baudrate}),
             **details,
         }
         logger.error("Printer transport incident %s: %s", event, details)
@@ -1153,6 +1401,21 @@ class PrinterDriver:
         guards = b"\x00" * self.RASTER_GUARD_BYTES
         return header + payload + guards
 
+    def _encode_blank_rows(self, rows: int) -> bytes:
+        """Encode ``rows`` of blank paper as 1-byte-wide GS v 0 rasters.
+
+        Feed commands are dropped if they arrive while the printer is still
+        printing, but blank raster rows always advance the paper in order.
+        """
+        out = bytearray()
+        remaining = max(0, int(rows))
+        while remaining > 0:
+            height = min(remaining, 255)
+            out += b"\x1d\x76\x30\x00\x01\x00" + bytes([height, 0])
+            out += b"\x00" * height + b"\x00" * self.RASTER_GUARD_BYTES
+            remaining -= height
+        return bytes(out)
+
     def _wait_for_busy_clear(self) -> tuple[float, bool, bool]:
         """Advisory DTR wait returning (seconds, asserted, timed_out)."""
         if self._read_busy_pin() != 1:
@@ -1173,7 +1436,7 @@ class PrinterDriver:
 
     def _flush_serial(self):
         if not self.ser or not self.ser.is_open:
-            raise PrinterTransportError("Printer serial interface is unavailable")
+            raise PrinterTransportError("Printer interface is unavailable")
         try:
             self.ser.flush()
         except Exception as exc:
@@ -1219,9 +1482,15 @@ class PrinterDriver:
             "busy_wait_seconds": 0.0,
             "busy_pin_timed_out": False,
             "cancelled": False,
+            "transport": "usb" if self._is_usb else "serial",
         }
-        consult_busy_pin = True
+        # USB has its own flow control: writes block while the printer's
+        # buffer is full. The DTR pin and small chunks only matter on serial.
+        consult_busy_pin = not self._is_usb
+        chunk_bytes = None if self._is_usb else self.SERIAL_WRITE_CHUNK_BYTES
         active_strip = 0
+        command = b""
+        command_sent = 0
 
         try:
             for active_strip, top in enumerate(
@@ -1237,8 +1506,10 @@ class PrinterDriver:
 
                 bottom = min(top + self.RASTER_STRIP_ROWS, height)
                 command = self._encode_raster_strip(img.crop((0, top, width, bottom)))
+                command_sent = 0
 
-                for offset in range(0, len(command), self.SERIAL_WRITE_CHUNK_BYTES):
+                step = chunk_bytes or len(command)
+                for offset in range(0, len(command), step):
                     if consult_busy_pin:
                         waited, asserted, timed_out = self._wait_for_busy_clear()
                         stats["busy_wait_seconds"] += waited
@@ -1253,11 +1524,17 @@ class PrinterDriver:
                                 waited_seconds=round(waited, 3),
                             )
 
-                    chunk = command[offset : offset + self.SERIAL_WRITE_CHUNK_BYTES]
-                    stats["bytes_sent"] += self._write(chunk)
+                    chunk = command[offset : offset + step]
+                    written = self._write(chunk)
+                    command_sent += written
+                    stats["bytes_sent"] += written
 
-                # This waits for the host UART only, not printer mechanical idle.
-                self._flush_serial()
+                command = b""
+                if not self._is_usb:
+                    # This waits for the host UART only, not printer
+                    # mechanical idle. Over USB the next write already waits
+                    # for the previous transfer, so no per-strip drain.
+                    self._flush_serial()
                 stats["strips"] = active_strip
 
             if self.is_cancel_requested():
@@ -1276,8 +1553,9 @@ class PrinterDriver:
                 return stats
 
             logger.info(
-                "Bitmap transport complete: %dx%d strips=%d bytes=%d elapsed=%.3fs "
+                "Bitmap transport complete (%s): %dx%d strips=%d bytes=%d elapsed=%.3fs "
                 "busy_waits=%d busy_seconds=%.3f",
+                stats["transport"],
                 width,
                 height,
                 stats["strips"],
@@ -1290,6 +1568,9 @@ class PrinterDriver:
         except Exception as exc:
             if isinstance(exc, PrinterTransportError):
                 stats["bytes_sent"] += exc.bytes_written
+                partial = command_sent + exc.bytes_written
+                if command and partial > 0:
+                    self._owe_raster_bytes(len(command) - partial)
             stats["elapsed_seconds"] = time.monotonic() - started
             stats["failed_strip"] = active_strip
             stats["error"] = str(exc)
@@ -1307,31 +1588,126 @@ class PrinterDriver:
                 raise
             raise PrinterTransportError("Bitmap transport failed") from exc
 
+    def _owe_raster_bytes(self, count: int) -> None:
+        """Remember that a raster command was cut off ``count`` bytes short."""
+        if count > 0:
+            # The printer can only be inside one command, so this is a maximum.
+            self._resync_bytes = max(getattr(self, "_resync_bytes", 0), int(count))
+            logger.warning(
+                "Raster command cut off %d bytes short; padding before next write",
+                count,
+            )
+
+    def _pay_raster_debt(self) -> None:
+        """Finish a cut-off raster command with NUL bytes (blank dots).
+
+        The printer is still waiting for the rest of that GS v 0 payload. NULs
+        complete it as blank rows; if the printer was reset meanwhile, NUL is
+        ignored in command mode. Either way the next command is read as one.
+        """
+        owed = getattr(self, "_resync_bytes", 0)
+        if owed <= 0:
+            return
+        self._resync_bytes = 0
+        try:
+            self._write_all(b"\x00" * owed)
+        except PrinterTransportError as exc:
+            self._resync_bytes = owed - exc.bytes_written
+            # None of the caller's own bytes went out.
+            raise PrinterTransportError(
+                f"Printer write failed while finishing a cut-off raster ({self.transport_name})",
+                bytes_written=0,
+            ) from exc
+
     def _write(self, data: bytes) -> int:
         """Write every byte or raise instead of silently accepting truncation."""
         if not data:
             return 0
-        if not self.ser or not self.ser.is_open:
-            raise PrinterTransportError("Printer serial interface is unavailable")
-
         with self._io_lock:
+            self._pay_raster_debt()
+            return self._write_all(data)
+
+    def _write_all(self, data: bytes) -> int:
+        with self._io_lock:
+            if not self.ser or not self.ser.is_open:
+                raise PrinterTransportError("Printer interface is unavailable")
+            if self._is_usb and getattr(self, "_usb_stalled", False):
+                # Don't spend the full write timeout on every command of a job
+                # while the printer is known to be stuck.
+                try:
+                    self.ser.flush(timeout=self.USB_STALL_PROBE_SECONDS)
+                except Exception as exc:
+                    self._note_transport_error(exc)
+                    raise PrinterTransportError(
+                        f"USB printer is still not accepting data ({exc})"
+                    ) from exc
+                self._usb_stalled = False
             total_written = 0
             view = memoryview(data)
             while total_written < len(data):
                 try:
                     written = self.ser.write(view[total_written:])
                 except Exception as exc:
+                    # A USB write that timed out may still have sent a prefix.
+                    total_written += max(0, int(getattr(exc, "bytes_written", 0) or 0))
+                    self._note_transport_error(exc)
+                    if isinstance(exc, UsbPrinterTimeout):
+                        self._usb_stalled = True
+                        # usblp counts a queued transfer as written, so the
+                        # true cut-off point is unknown: owe a whole strip.
+                        self._owe_full_strip()
                     raise PrinterTransportError(
-                        f"Serial write failed after {total_written}/{len(data)} bytes",
+                        f"Printer write failed after {total_written}/{len(data)} bytes "
+                        f"({self.transport_name})",
                         bytes_written=total_written,
                     ) from exc
                 if not written or written < 0:
                     raise PrinterTransportError(
-                        f"Serial write made no progress at {total_written}/{len(data)} bytes",
+                        f"Printer write made no progress at {total_written}/{len(data)} bytes",
                         bytes_written=total_written,
                     )
                 total_written += int(written)
             return total_written
+
+    @property
+    def RASTER_RESYNC_BYTES(self) -> int:
+        """Largest raster command the driver sends: one full-width strip."""
+        return 8 + (self.PRINTER_WIDTH_DOTS // 8) * self.RASTER_STRIP_ROWS + self.RASTER_GUARD_BYTES
+
+    def _owe_full_strip(self) -> None:
+        """Pad a whole strip of NULs next time: completes any cut-off raster
+        command, and NUL is ignored in command mode if none was cut off."""
+        self._resync_bytes = max(getattr(self, "_resync_bytes", 0), self.RASTER_RESYNC_BYTES)
+
+    def _note_transport_error(self, exc: BaseException) -> None:
+        """Mark the USB handle dead when the error means the device is gone."""
+        if (
+            self._is_usb
+            and isinstance(exc, OSError)
+            and exc.errno in self._USB_GONE_ERRNOS
+        ):
+            self._transport_failed = True
+
+    def _drain(self, timeout: Optional[float] = None) -> None:
+        """Wait until the transport has handed everything to the printer."""
+        with self._io_lock:
+            if not self.ser or not self.ser.is_open:
+                raise PrinterTransportError("Printer interface is unavailable")
+            try:
+                if self._is_usb and timeout is not None:
+                    self.ser.flush(timeout=timeout)
+                else:
+                    self.ser.flush()
+            except Exception as exc:
+                self._note_transport_error(exc)
+                if self._is_usb:
+                    # A transfer may be pending or lost mid-command.
+                    self._owe_full_strip()
+                    if isinstance(exc, UsbPrinterTimeout):
+                        self._usb_stalled = True
+                raise PrinterTransportError(
+                    f"Printer drain failed ({self.transport_name})"
+                ) from exc
 
     def _read(self, size: int = 1, timeout: float = 1.0) -> bytes:
         """Read bytes from serial interface. Returns empty bytes on error."""
@@ -1345,6 +1721,61 @@ class PrinterDriver:
         except Exception:
             pass
         return b""
+
+    # DLE EOT 4 (paper roll sensor): bits 5-6 set means paper end. Measured on
+    # the QR204: 0x12 with paper loaded, 0x72 with the roll removed. Roughly
+    # one query in 30 gets no reply, so retry before giving up.
+    PAPER_STATUS_ATTEMPTS = 3
+    # With paper queries off on serial, try again once every this many checks.
+    PAPER_QUERY_RETRY_EVERY = 20
+    PAPER_END_BITS = 0x60
+
+    def check_paper(self) -> str:
+        """Return "ok", "out" or "unknown" from the printer's paper sensor.
+
+        "unknown" (no reply, e.g. serial without RX wired) never blocks a print.
+        """
+        if not self.ser or not self.ser.is_open:
+            return "unknown"
+        if getattr(self, "_paper_query_disabled", False) and not self._is_usb:
+            # Retry now and then: the printer may have been booting the first
+            # time, rather than RX not being wired.
+            self._paper_skips = getattr(self, "_paper_skips", 0) + 1
+            if self._paper_skips < self.PAPER_QUERY_RETRY_EVERY:
+                return "unknown"
+            self._paper_skips = 0
+        status = "unknown"
+        answered = False
+        with self._io_lock:
+            for _ in range(self.PAPER_STATUS_ATTEMPTS):
+                try:
+                    self.ser.reset_input_buffer()
+                except Exception:
+                    pass
+                try:
+                    self._write(b"\x10\x04\x04")  # DLE EOT 4
+                except Exception:
+                    break
+                reply = self._read(1, timeout=0.3)
+                if reply:
+                    answered = True
+                    byte = reply[-1]
+                    status = "out" if (byte & self.PAPER_END_BITS) == self.PAPER_END_BITS else "ok"
+                    break
+            else:
+                if not self._is_usb and not getattr(self, "_paper_answered", False):
+                    # Serial units often have no RX wire: every query would
+                    # cost ~0.9 s per receipt for nothing. Mostly stop asking.
+                    if not getattr(self, "_paper_query_disabled", False):
+                        logger.info("Printer never answered paper queries on serial; skipping them")
+                    self._paper_query_disabled = True
+        if answered:
+            # Only a real reply changes the cached state: a missed reply must
+            # not clear a confirmed paper-out.
+            self._paper_answered = True
+            self._paper_query_disabled = False
+            self.paper_out = status == "out"
+        return status
 
     def is_printer_busy(self) -> bool:
         """Check if printer is currently busy/printing using DLE EOT 1.
@@ -1421,7 +1852,35 @@ class PrinterDriver:
                     time.sleep(min(quiet_period, remaining))
             return
 
+    # Bound on how long shutdown waits for a receipt or the last USB transfer.
+    # Shutdown must fit inside the service's TimeoutStopSec (10 s).
+    CLOSE_LOCK_TIMEOUT = 3.0
+    CLOSE_DRAIN_TIMEOUT = 1.0
+
     def close(self):
+        """Shut the transport down for good: no reconnects after this.
+
+        Takes the I/O lock so it cannot close a handle a worker is still
+        initialising, and drains the last USB transfer before closing it.
+        """
+        self._closing = True
+        self._auto_reconnect = False
+        locked = self._io_lock.acquire(timeout=self.CLOSE_LOCK_TIMEOUT)
+        if not locked:
+            logger.warning("Printer still busy after %.0fs; closing anyway", self.CLOSE_LOCK_TIMEOUT)
+        try:
+            self._close_handles(drain=locked)
+        finally:
+            if locked:
+                self._io_lock.release()
+
+    def _close_handles(self, drain: bool = True):
+        # Without the lock, draining would block on it again; just close.
+        if drain and self.ser is not None and self._is_usb and self.ser.is_open:
+            try:
+                self._drain(timeout=self.CLOSE_DRAIN_TIMEOUT)
+            except Exception:
+                logger.warning("USB printer did not drain before close", exc_info=True)
         if self._busy_handle:
             try:
                 self._busy_handle.close()
@@ -1452,12 +1911,18 @@ class PrinterDriver:
                 self.lines_printed = 0
                 self.max_lines = 0
 
+                if self._is_usb:
+                    # Finish any raster command left open by an earlier run.
+                    self._write(b"\x00" * self.RASTER_RESYNC_BYTES)
+                    self._resync_bytes = 0
+
                 # Cancel any in-progress print job
                 self._write(b"\x18")  # CAN - Cancel print data in page mode
                 time.sleep(0.05)
 
                 # ESC @ - Hardware reset (clears all settings and buffer)
                 self._write(b"\x1b\x40")
+                self._applied_darkness = "normal"
                 time.sleep(0.3)
 
                 # Re-apply ASCII mode settings after reset
@@ -1465,7 +1930,7 @@ class PrinterDriver:
         except Exception:
             pass
 
-    def _apply_ascii_settings(self):
+    def _apply_ascii_settings(self, strict: bool = False):
         """Apply ASCII-only mode settings for bitmap rendering."""
         try:
             # Cancel Chinese character mode (confirmed in QR204 manual)
@@ -1479,25 +1944,38 @@ class PrinterDriver:
 
             # Note: No ESC { rotation needed - we rotate bitmaps in software
         except Exception:
-            pass
+            if strict:
+                raise
 
-    def _initialize_printer(self):
-        """Send initialization commands to ensure ASCII-only mode."""
+    def _initialize_printer(self, strict: bool = False) -> bool:
+        """Send initialization commands to ensure ASCII-only mode.
+
+        Returns False if the printer could not be written to, or raises when
+        ``strict``.
+        """
         import time
 
         try:
-            # Clear any garbage in the printer buffer
-            self._write(b"\x00\x00\x00\x00\x00")
+            # Clear any garbage in the printer buffer. Over USB a transfer
+            # discarded on close can leave the printer inside a raster
+            # command, so send a whole strip of NULs to finish it.
+            self._write(b"\x00" * (self.RASTER_RESYNC_BYTES if self._is_usb else 5))
+            self._resync_bytes = 0
             time.sleep(0.1)
 
             # ESC @ - Hardware reset (clears all settings)
             self._write(b"\x1b\x40")
+            self._applied_darkness = "normal"
             time.sleep(0.3)
 
             # Apply ASCII settings
-            self._apply_ascii_settings()
+            self._apply_ascii_settings(strict=strict)
+            return True
         except Exception:
-            pass
+            if strict:
+                raise
+            logger.debug("Printer initialization failed", exc_info=True)
+            return False
 
     def _ensure_ascii_mode(self):
         """Re-send commands to ensure printer stays in ASCII mode."""
@@ -1790,12 +2268,28 @@ class PrinterDriver:
             img = self._render_unified_bitmap(ops)
             if img:
                 logger.debug("Rendered unified bitmap: %s", img.size)
+                # Last transport refresh of the job: a reconnect here resets
+                # the printer, so darkness is applied after it, under this lock.
+                self._refresh_transport()
+                paper = self.check_paper()
+                # A missed reply keeps the last confirmed state: if the roll
+                # was out and nobody answered, it is still out.
+                if paper == "out" or (paper == "unknown" and self.paper_out):
+                    # Sending now would lose the receipt: the printer drops
+                    # data while out of paper. Refuse it so the caller keeps it.
+                    self.last_transport_stats = {"paper_out": True, "height": img.size[1]}
+                    self._record_transport_incident("paper_out", height=img.size[1])
+                    logger.warning("Printer is out of paper; receipt not printed")
+                    raise PrinterPaperOutError("Printer is out of paper")
+                self._apply_configured_darkness()
                 transport_stats = self._send_bitmap(img)
                 if transport_stats.get("cancelled") or self.is_cancel_requested():
                     logger.info("Skipping post-print feed after receipt cancellation")
+                    if self._is_usb:
+                        self._drain()
                     return
                 # Ensure all data is transmitted before returning
-                if self.ser and self.ser.is_open:
+                if not self._is_usb and self.ser and self.ser.is_open:
                     try:
                         self.ser.flush()
                     except Exception:
@@ -1804,12 +2298,33 @@ class PrinterDriver:
                 # Use feed_direct() because it sends both ESC d and ESC J variants
                 # for better compatibility across printer firmwares.
                 feed_lines = max(0, int(self.cutter_feed_dots / 24))
-                if feed_lines > 0:
+                if self._is_usb:
+                    # Over USB the printer is still working through buffered
+                    # rows here, and it ignores ESC d / ESC J while printing.
+                    # Blank raster rows queue behind the receipt like any data.
+                    feed = self._encode_blank_rows(self.cutter_feed_dots)
+                    try:
+                        self._write(feed)
+                    except PrinterTransportError as exc:
+                        if exc.bytes_written > 0:
+                            self._owe_raster_bytes(len(feed) - exc.bytes_written)
+                        # The receipt may not have reached the paper either.
+                        raise
+                    self._drain()
+                elif feed_lines > 0:
                     try:
                         self.feed_direct(feed_lines)
                     except Exception:
                         logger.exception("Post-print feed failed")
                 self.wait_for_idle()
+                # Paper that runs out partway through is only visible now.
+                if self.check_paper() == "out":
+                    self.last_transport_stats = {**self.last_transport_stats, "paper_out": True}
+                    self._record_transport_incident(
+                        "paper_out_during_print", height=img.size[1]
+                    )
+                    logger.warning("Printer ran out of paper during the receipt")
+                    raise PrinterPaperOutError("Printer ran out of paper during the receipt")
             else:
                 logger.debug("No bitmap rendered from ops.")
 
@@ -1825,8 +2340,44 @@ class PrinterDriver:
         self.lines_printed = 0
         self.max_lines = max_lines
         self._max_lines_hit = False
+        self._refresh_transport()
+        # Darkness is applied in flush_buffer(), after the job's last
+        # transport refresh and right before the bitmap.
         # Re-assert ASCII mode and rotation at start of each print job
         self._ensure_ascii_mode()
+
+    def _apply_configured_darkness(self):
+        """Send the configured darkness preset before a receipt.
+
+        A non-normal preset (8 bytes) is re-sent on every job: the driver
+        cannot see every printer reset (a serial power-cycle, a brown-out that
+        does not re-enumerate USB). "normal" is an ESC @ reset, sent only when
+        the printer is known to be at another level.
+        """
+        level = getattr(getattr(app.config, "settings", None), "print_darkness", "normal")
+        self.apply_print_darkness(level, force=True)
+
+    def apply_print_darkness(self, level: str, *, force: bool = False):
+        if level not in self.PRINT_DARKNESS_PRESETS:
+            level = "normal"
+        already = getattr(self, "_applied_darkness", "normal") == level
+        # "normal" means ESC @ (a full reset); never repeat that needlessly.
+        if already and (level == "normal" or not force):
+            return
+        preset = self.PRINT_DARKNESS_PRESETS[level]
+        try:
+            if preset is None:
+                # ESC @ restores the factory heat settings (and everything
+                # else), so re-apply ASCII mode afterwards.
+                self._write(b"\x1b\x40")
+                time.sleep(0.3)
+                self._apply_ascii_settings()
+            else:
+                n1, n2, n3, density = preset
+                self._write(bytes([0x1B, 0x37, n1, n2, n3, 0x12, 0x23, density]))
+            self._applied_darkness = level
+        except Exception:
+            logger.debug("Could not apply print darkness %s", level, exc_info=True)
 
     def set_cutter_feed(self, lines: int):
         """Set the cutter feed space (lines of white space at end of print).
@@ -1842,6 +2393,9 @@ class PrinterDriver:
         Uses ESC d (Print and feed n lines) which should work after any print command.
         """
         if lines <= 0:
+            return
+        if self._is_usb:
+            self._usb_feed(lines * 24)
             return
 
         try:
@@ -1871,6 +2425,9 @@ class PrinterDriver:
         """Feed paper by raw dot count (12 dots ~= half line)."""
         if dots <= 0:
             return
+        if self._is_usb:
+            self._usb_feed(dots)
+            return
         remaining = int(dots)
         try:
             while remaining > 0:
@@ -1884,11 +2441,31 @@ class PrinterDriver:
 
     def blip(self):
         """Short paper feed for tactile feedback."""
+        if self._is_usb:
+            self._usb_feed(2)
+            return
         try:
             # ESC J n - Feed paper n dots (n/203 inches, ~24 dots = 1 line)
             self._write(b"\x1b\x4a\x02")
         except Exception:
             pass
+
+    def _usb_feed(self, dots: int) -> None:
+        """Feed over USB as blank raster rows.
+
+        The printer may still be working through raster rows it has already
+        buffered (e.g. right after a cancelled receipt), and it drops ESC J /
+        ESC d while it prints them. Blank rows queue behind them instead.
+        """
+        feed = self._encode_blank_rows(dots)
+        try:
+            self._write(feed)
+        except PrinterTransportError as exc:
+            if exc.bytes_written > 0:
+                self._owe_raster_bytes(len(feed) - exc.bytes_written)
+            logger.debug("USB feed failed", exc_info=True)
+        except Exception:
+            logger.debug("USB feed failed", exc_info=True)
 
     def print_qr(
         self,
@@ -1922,8 +2499,3 @@ class PrinterDriver:
         )
 
 
-
-    def close(self):
-        """Close the serial connection."""
-        if self.ser and self.ser.is_open:
-            self.ser.close()

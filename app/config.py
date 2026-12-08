@@ -297,6 +297,8 @@ class Settings(BaseModel):
     time_sync_mode: str = "manual"  # "manual" or "automatic" for time synchronization mode
     release_channel: Literal["stable", "beta"] = "stable"
     max_print_lines: int = 200  # Maximum lines per print job (0 = no limit)
+    # Thermal head heat preset applied at the start of each print job.
+    print_darkness: Literal["normal", "dark", "darker"] = "normal"
     theme: str = "light"  # Web UI theme: "light", "dark", or "system"
 
     # Module Instances: Dictionary of module_id -> ModuleInstance
@@ -342,6 +344,15 @@ class Settings(BaseModel):
     def validate_theme(cls, v):
         if v not in ("light", "dark", "system"):
             return "light"
+        return v
+
+    @field_validator("print_darkness", mode="before")
+    @classmethod
+    def validate_print_darkness(cls, v):
+        # An unknown level (e.g. one added by a newer release) must not fail
+        # validation: that would discard the whole config file.
+        if v not in ("normal", "dark", "darker"):
+            return "normal"
         return v
 
     @field_validator("timezone")

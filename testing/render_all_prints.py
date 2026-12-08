@@ -176,6 +176,12 @@ class CapturePrinter(SerialPrinterDriver):
     def _send_bitmap(self, img):  # type: ignore[override]
         if img is not None:
             self.captured_bitmaps.append(img.copy())
+        # flush_buffer reads transport stats from the real driver's return value.
+        return {}
+
+    def wait_for_idle(self, *args, **kwargs):
+        # No hardware to wait on in offline render mode.
+        return
 
     def blip(self):
         # Skip tactile feedback in offline render mode.

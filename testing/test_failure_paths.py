@@ -129,14 +129,19 @@ def test_check_wifi_startup_skips_duplicate_setup_receipt_on_first_boot(monkeypa
     print_calls = []
     ap_calls = []
 
+    marker_written = []
+
     async def fake_sleep(seconds):
         sleep_calls.append(seconds)
+        # The first-boot welcome receipt (with the setup steps) prints and
+        # writes its marker while check_wifi_startup is waiting.
+        marker_written.append(True)
 
     async def fake_print_setup():
         print_calls.append("setup")
 
     monkeypatch.setattr(main_module.asyncio, "sleep", fake_sleep)
-    monkeypatch.setattr(main_module.os.path, "exists", lambda _path: False)
+    monkeypatch.setattr(main_module.os.path, "exists", lambda _path: bool(marker_written))
     monkeypatch.setattr(
         main_module.wifi_manager,
         "get_wifi_status",
@@ -154,6 +159,32 @@ def test_check_wifi_startup_skips_duplicate_setup_receipt_on_first_boot(monkeypa
     assert ap_calls == [3]
     assert print_calls == []
     assert sleep_calls == [10, 5]
+
+
+def test_check_wifi_startup_prints_setup_when_first_boot_welcome_failed(monkeypatch):
+    # e.g. no paper at first boot: the welcome receipt failed and left no
+    # marker, so the AP-mode setup receipt must not be skipped.
+    print_calls = []
+
+    async def fake_sleep(_seconds):
+        return None
+
+    async def fake_print_setup():
+        print_calls.append("setup")
+
+    monkeypatch.setattr(main_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(main_module.os.path, "exists", lambda _path: False)
+    monkeypatch.setattr(
+        main_module.wifi_manager,
+        "get_wifi_status",
+        lambda: {"connected": False, "mode": "client"},
+    )
+    monkeypatch.setattr(main_module.wifi_manager, "start_ap_mode", lambda retries=3: True)
+    monkeypatch.setattr(main_module, "print_setup_instructions", fake_print_setup)
+
+    asyncio.run(main_module.check_wifi_startup())
+
+    assert print_calls == ["setup"]
 
 
 def test_check_wifi_startup_prints_setup_receipt_on_regular_boot(monkeypatch):

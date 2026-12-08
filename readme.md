@@ -81,7 +81,7 @@ When a user unboxes a PC-1 and powers it on for the first time, the expected flo
 6. **Normal daily usage**
    - Turn dial to select channel (1-8)
    - Press button to print selected channel
-   - Hold button ~5 seconds (half-line paper cue appears at threshold), then release to open **Quick Actions**:
+   - Hold button ~3 seconds (half-line paper cue appears at threshold), then release to open **Quick Actions**:
      - `1` Table of Contents
      - `2` System Monitor
      - `3` Reprint Setup Instructions
@@ -90,6 +90,7 @@ When a user unboxes a PC-1 and powers it on for the first time, the expected flo
      - `8` Cancel
    - Quick Actions are single-shot: after you pick an option, the menu exits automatically.
    - If no option is selected for 2 minutes, Quick Actions auto-exits and prints a timeout note.
+   - While a receipt is printing, hold the button ~3 seconds to cancel it
    - Hold button ~15 seconds for **Factory Reset** (clears settings and reboots)
    - Use Web UI anytime for editing modules, schedules, and system settings
 
@@ -221,10 +222,15 @@ Available modules: **News API**, **RSS Feeds**, **Weather**, **Email Inbox**, **
 Webhook clients can poll `GET /api/printer/status` without authentication. It returns
 `{"ready": true, "reason": "idle"}` when the printer driver is available and no
 print or button-hold action has reserved it. Otherwise, `ready` is `false` with
-reason `printing`, `hold`, or `unavailable` (including a pending printer UART reboot).
+reason `printing`, `hold`, `paper_out`, or `unavailable` (including a pending printer
+UART reboot).
 
 This is an advisory snapshot of application readiness. It does not query the
-physical printer, detect paper/power faults, or reserve the next job. A print stays
+physical printer or reserve the next job. `paper_out` is the result of the last
+paper check, made before and after each receipt and every few seconds while the
+roll is out; it clears shortly after paper is reloaded. While it is set, the print
+webhook answers HTTP `503`. Webhook jobs are accepted (`202`) before they print, so
+a roll that runs out after acceptance loses that job: poll this endpoint to find out. A print stays
 busy until completion or cancellation cleanup. Clients must still handle HTTP
 `423` from the print webhook if another job starts before their request arrives,
 as well as the endpoint's authentication and content validation errors.
@@ -467,6 +473,13 @@ Legend: `[X]` = Used, `[ ]` = Empty. The header is 2 pins wide.
 
 ### Thermal Printer
 
+**USB Data Connection (recommended):**
+1. Connect the printer's USB port to the Pi's USB data port (the micro-USB port labelled `USB`, not `PWR`)
+2. The printer appears as `/dev/usb/lp0` and the driver uses it automatically when present
+3. USB prints bitmaps several times faster than the serial line, has real flow control, and avoids the faint white lines that slow serial data causes in solid black areas
+4. Keep the TTL wiring in place: the driver falls back to `/dev/serial0` whenever `/dev/usb/lp0` is missing
+5. The printer is still powered from the split supply below, not from USB
+
 **TTL Serial Connection:**
 1. Wire according to table above
 2. **Serial port is automatically configured** by `scripts/setup_pi.sh` (disables console, enables hardware)
@@ -491,8 +504,12 @@ Legend: `[X]` = Used, `[ ]` = Empty. The header is 2 pins wide.
   * If missing, run setup script: `sudo scripts/setup_pi.sh` (configures serial automatically)
   * Or manually: `sudo raspi-config` → Interface Options → Serial Port → Enable hardware, Disable console
 * **Permission Denied:**
-  * Ensure user is in `dialout` group: `groups`
-  * Add user: `sudo usermod -a -G dialout $USER` (then log out/in)
+  * Ensure user is in `dialout` group (serial) and `lp` group (USB): `groups`
+  * Add user: `sudo usermod -a -G dialout,lp $USER` (then log out/in)
+* **USB printer not used:**
+  * Check that `/dev/usb/lp0` exists: `ls -l /dev/usb/` and `lsusb`
+  * `GET /api/health` reports `"printer_transport": "usb"` under `components` when it is in use
+  * A printer plugged in after boot is picked up within a few seconds, without restarting the service
 * **Nothing Prints:**
   * Verify power supply is adequate (5A minimum)
   * Confirm printer is connected to correct GPIO pins using the wiring table above

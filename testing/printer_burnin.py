@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Bounded, labeled hardware burn-in for the PC-1 printer UART."""
+"""Bounded, labeled hardware burn-in for the PC-1 printer over USB or serial.
+
+Prints numbered receipts under CPU load, optionally cancelling some partway,
+and ends with a JSON summary. Exits non-zero if any receipt failed to send.
+
+On the device, stop the service first (it holds the printer open):
+    sudo systemctl stop pc-1
+    ./.venv/bin/python testing/printer_burnin.py --count 12 --cancel-every 4
+    sudo systemctl start pc-1
+"""
 
 from __future__ import annotations
 
@@ -8,7 +17,9 @@ import hashlib
 import json
 import multiprocessing
 from pathlib import Path
+import random
 import sys
+import threading
 import time
 
 from PIL import Image, ImageDraw
@@ -17,7 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.drivers.printer_serial import PrinterDriver
+from app.drivers.printer_serial import PrinterDriver, PrinterTransportError
 
 
 def _cpu_worker(stop_event: multiprocessing.synchronize.Event) -> None:
@@ -69,8 +80,9 @@ def _queue_receipt(
     cpu_workers: int,
 ) -> None:
     printer.reset_buffer()
-    printer.print_header(f"PL011 BURN {index:02d}/{total:02d}")
-    printer.print_subheader("HARDWARE UART STRESS")
+    transport = getattr(printer, "transport", "serial").upper()
+    printer.print_header(f"BURN {index:02d}/{total:02d} {transport}")
+    printer.print_subheader("PRINTER TRANSPORT STRESS")
     printer.print_body(
         "Guarded raster strips are printing while the Pi is under bounded CPU load."
     )
@@ -94,7 +106,13 @@ def _preview(path: Path, cpu_workers: int) -> int:
     return 0
 
 
-def _run(count: int, cpu_workers: int) -> int:
+def _open_printer(transport: str) -> PrinterDriver:
+    if transport == "serial":
+        return PrinterDriver(port="/dev/serial0")
+    return PrinterDriver(use_usb=True, allow_serial=transport == "auto")
+
+
+def _run(count: int, cpu_workers: int, transport: str, cancel_every: int) -> int:
     stop_event = multiprocessing.Event()
     workers = [
         multiprocessing.Process(target=_cpu_worker, args=(stop_event,), daemon=True)
@@ -103,23 +121,43 @@ def _run(count: int, cpu_workers: int) -> int:
     for worker in workers:
         worker.start()
 
-    printer = PrinterDriver()
+    printer = _open_printer(transport)
     results = []
     try:
         if not printer.is_available():
-            raise RuntimeError("Printer serial interface is unavailable")
+            raise RuntimeError(f"Printer is unavailable over {transport}")
 
         for index in range(1, count + 1):
             temperature = _wait_for_safe_temperature()
+            printer.clear_cancel_request()
             _queue_receipt(printer, index, count, cpu_workers)
-            stats = printer.flush_buffer() or printer.last_transport_stats
+            timer = None
+            if cancel_every and index % cancel_every == 0:
+                # Cancel at a random point, like a button hold mid-receipt.
+                timer = threading.Timer(random.uniform(0.2, 1.5), printer.request_cancel)
+                timer.start()
+            error = None
+            # Stats from the previous receipt must not leak into this one.
+            printer.last_transport_stats = {}
+            try:
+                printer.flush_buffer()
+            except PrinterTransportError as exc:
+                error = str(exc)
+            finally:
+                if timer:
+                    timer.cancel()
+            stats = dict(printer.last_transport_stats or {})
             result = {
                 "receipt": index,
+                "transport": printer.transport,
                 "temperature_celsius": temperature,
-                **(stats or {}),
+                **stats,
+                "error": error,
             }
             results.append(result)
             print(json.dumps(result, sort_keys=True), flush=True)
+            # Let a cancelled receipt's buffered rows finish before the next one.
+            time.sleep(1.0)
     finally:
         printer.close()
         stop_event.set()
@@ -129,15 +167,39 @@ def _run(count: int, cpu_workers: int) -> int:
                 worker.terminate()
                 worker.join(timeout=2)
 
-    print(json.dumps({"completed": len(results), "results": results}, sort_keys=True))
-    return 0
+    failed = [r["receipt"] for r in results if r.get("error")]
+    summary = {
+        "receipts": len(results),
+        "complete": sum(1 for r in results if not r.get("error") and not r.get("cancelled") and not r.get("paper_out")),
+        "cancelled": sum(1 for r in results if r.get("cancelled")),
+        "paper_out": sum(1 for r in results if r.get("paper_out")),
+        "failed": failed,
+        "transports": sorted({r["transport"] for r in results}),
+    }
+    print(json.dumps({"summary": summary}, sort_keys=True))
+    return 1 if failed else 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--count", type=int, default=12)
     parser.add_argument("--cpu-workers", type=int, default=2)
     parser.add_argument("--preview", type=Path)
+    parser.add_argument(
+        "--transport",
+        choices=["auto", "usb", "serial"],
+        default="auto",
+        help="auto = USB when connected, else serial (the app's behaviour)",
+    )
+    parser.add_argument(
+        "--cancel-every",
+        type=int,
+        default=0,
+        metavar="N",
+        help="cancel every Nth receipt at a random point (0 = never)",
+    )
     args = parser.parse_args()
 
     if args.count < 1 or args.count > 50:
@@ -146,7 +208,7 @@ def main() -> int:
         parser.error("--cpu-workers must be between 0 and 4")
     if args.preview:
         return _preview(args.preview, args.cpu_workers)
-    return _run(args.count, args.cpu_workers)
+    return _run(args.count, args.cpu_workers, args.transport, args.cancel_every)
 
 
 if __name__ == "__main__":

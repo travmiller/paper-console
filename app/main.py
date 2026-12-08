@@ -153,6 +153,10 @@ async def save_settings_background(settings_snapshot: Settings):
 email_polling_task = None
 scheduler_task = None
 task_monitor_task = None
+printer_transport_task = None
+PRINTER_TRANSPORT_CHECK_SECONDS = 5.0
+SHUTDOWN_PRINT_WAIT_SECONDS = 3.0
+SHUTDOWN_CANCEL_WAIT_SECONDS = 1.5
 WEATHER_PREFETCH_MIN_LEAD_SECONDS = 120
 WEATHER_PREFETCH_MAX_LEAD_SECONDS = 240
 WEATHER_PREFETCH_RETRY_SECONDS = 30
@@ -187,7 +191,7 @@ def _read_printer_status() -> Dict[str, object]:
         hold_action_in_progress = bool(hardware.hold_action_in_progress)
 
     available = (
-        not hardware.printer_uart_reboot_pending and _printer_is_available()
+        not hardware.printer_output_suppressed() and _printer_is_available()
     )
     if not available:
         reason = "unavailable"
@@ -195,6 +199,9 @@ def _read_printer_status() -> Dict[str, object]:
         reason = "printing"
     elif hold_action_in_progress:
         reason = "hold"
+    elif getattr(printer, "paper_out", False) is True:
+        # Cached from the last paper query; reading it sends nothing.
+        reason = "paper_out"
     else:
         reason = "idle"
 
@@ -202,6 +209,28 @@ def _read_printer_status() -> Dict[str, object]:
         "ready": reason == "idle",
         "reason": reason,
     }
+
+
+async def printer_transport_loop():
+    """Notice USB hot-plug, unplug and paper reloads between print jobs.
+
+    Without this, a printer that appears after boot is only picked up when a
+    job starts, and the status endpoint (which never talks to the printer)
+    would keep reporting it unavailable. Runs the blocking work in a thread.
+    """
+    maintain = getattr(printer, "maintain_transport", None)
+    if not callable(maintain):
+        return
+    while True:
+        await asyncio.sleep(PRINTER_TRANSPORT_CHECK_SECONDS)
+        with hardware.print_lock:
+            busy = hardware.printer_reserved_locked() or hardware.shutting_down
+        if busy:
+            continue
+        try:
+            await asyncio.to_thread(maintain)
+        except Exception:
+            logger.debug("Printer transport upkeep failed", exc_info=True)
 
 
 async def task_watchdog():
@@ -587,7 +616,7 @@ async def handle_selection_async(dial_position: int):
 
 
 def on_button_long_press_threadsafe():
-    """Callback for long press (5 seconds) - opens quick actions menu."""
+    """Callback for long press (3 seconds) - opens quick actions menu."""
     global global_loop
 
     if not promote_hold_to_print_job() and not try_begin_print_job(debounce=False):
@@ -603,9 +632,9 @@ def on_button_long_press_threadsafe():
 
 
 def on_button_long_press_ready_threadsafe():
-    """Callback fired at 5s hold threshold to signal 'you can release now'."""
+    """Callback fired at 3s hold threshold to signal 'you can release now'."""
     try:
-        # While a receipt is active, the same five-second gesture cancels it.
+        # While a receipt is active, the same three-second gesture cancels it.
         # Returning True tells the button driver not to open Quick Actions when
         # this press is released (or escalate it to factory reset at 15s).
         if request_print_cancel():
@@ -1144,7 +1173,7 @@ async def check_first_boot():
                 printer.print_line()
 
                 printer.print_subheader("QUICK HELP")
-                printer.print_body("Button 5s = Quick actions")
+                printer.print_body("Button 3s = Quick actions")
                 printer.print_body("Button 15s = Reset all")
                 printer.feed(1)
 
@@ -1188,7 +1217,9 @@ async def check_wifi_startup():
 
         if success:
             await asyncio.sleep(5)
-            if startup_was_first_boot:
+            # Skip only if the welcome receipt (which has the setup steps)
+            # actually printed; it is not marked printed when it failed.
+            if startup_was_first_boot and os.path.exists(_get_welcome_marker_path()):
                 logger.info(
                     "Skipping duplicate startup setup receipt because first-boot receipt already includes setup instructions."
                 )
@@ -1327,6 +1358,7 @@ def on_factory_reset_threadsafe():
 async def lifespan(app: FastAPI):
     """Startup and shutdown events."""
     global email_polling_task, scheduler_task, task_monitor_task, global_loop
+    global printer_transport_task
     from concurrent.futures import ThreadPoolExecutor
 
     # Capture the running loop
@@ -1370,6 +1402,7 @@ async def lifespan(app: FastAPI):
     email_polling_task = asyncio.create_task(email_polling_loop())
     scheduler_task = asyncio.create_task(scheduler_loop())
     task_monitor_task = asyncio.create_task(task_watchdog())
+    printer_transport_task = asyncio.create_task(printer_transport_loop())
 
     # Connect Slack workspaces for any configured Slack modules.
     slack_manager.init_runtime(trigger_channel)
@@ -1378,9 +1411,9 @@ async def lifespan(app: FastAPI):
     # Initialize Main Button Callbacks
     # Short press = Print
     button.set_callback(on_button_press_threadsafe)
-    # Long press (5s) = Quick actions menu
+    # Long press (3s) = Quick actions menu
     button.set_long_press_callback(on_button_long_press_threadsafe)
-    # Long-press threshold reached (5s) = tactile cue
+    # Long-press threshold reached (3s) = tactile cue
     if hasattr(button, "set_long_press_ready_callback"):
         button.set_long_press_ready_callback(on_button_long_press_ready_threadsafe)
     # Factory reset (15s) = Factory Reset
@@ -1388,8 +1421,19 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Shutdown - cancel all background tasks
-    for task in [email_polling_task, scheduler_task, task_monitor_task]:
+    # Shutdown - refuse new print jobs and let an active receipt finish before
+    # the transport is closed, so close() cannot race a reconnect.
+    # The whole stop must fit in the service's TimeoutStopSec (10 s): wait
+    # briefly, then cancel the receipt at its next strip boundary.
+    try:
+        if not await asyncio.to_thread(hardware.begin_shutdown, SHUTDOWN_PRINT_WAIT_SECONDS):
+            request_print_cancel()
+            await asyncio.to_thread(hardware.begin_shutdown, SHUTDOWN_CANCEL_WAIT_SECONDS)
+    except Exception:
+        logger.exception("Waiting for the active print job failed")
+
+    # Cancel all background tasks
+    for task in [email_polling_task, scheduler_task, task_monitor_task, printer_transport_task]:
         if task:
             task.cancel()
             try:
@@ -1404,9 +1448,13 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Slack shutdown failed")
 
-    # Cleanup hardware drivers
+    # Cleanup hardware drivers. close() takes the printer I/O lock and
+    # disables reconnects; run it off the event loop.
     if hasattr(printer, "close"):
-        printer.close()
+        try:
+            await asyncio.to_thread(printer.close)
+        except Exception:
+            logger.exception("Printer close failed")
     if hasattr(dial, "cleanup"):
         dial.cleanup()
     if hasattr(button, "cleanup"):
@@ -1545,6 +1593,11 @@ async def health_check():
     health["components"]["printer"] = (
         "available" if _printer_is_available() else "unavailable"
     )
+    printer_transport = getattr(printer, "transport_name", None)
+    if isinstance(printer_transport, str):
+        health["components"]["printer_transport"] = (
+            printer_transport if _printer_is_available() else "none"
+        )
     if hardware.printer_uart_reboot_pending:
         health["reboot_pending"] = True
         health["components"]["printer_uart"] = "migration reboot pending"
@@ -1644,6 +1697,20 @@ def _collect_settings_validation_warnings(new_settings: Settings) -> List[str]:
     return validation_warnings
 
 
+def _install_settings(new_settings: Settings) -> Settings:
+    """Make ``new_settings`` the live settings everywhere.
+
+    ``main.settings`` and ``app.config.settings`` must change together: the
+    printer driver (darkness) and modules read ``app.config.settings``.
+    """
+    global settings
+    import app.config as config_module
+
+    settings = new_settings
+    config_module.settings = new_settings
+    return new_settings
+
+
 @app.post("/api/settings", dependencies=[Depends(require_admin_access)])
 async def update_settings(new_settings: Settings, background_tasks: BackgroundTasks):
     """Updates the configuration and saves it to disk."""
@@ -1653,12 +1720,9 @@ async def update_settings(new_settings: Settings, background_tasks: BackgroundTa
     timezone_changed = new_settings.timezone != previous_timezone
 
     # Update in-memory - create new settings object
-    settings = new_settings
+    _install_settings(new_settings)
 
     validation_warnings = _collect_settings_validation_warnings(settings)
-
-    # Update module-level reference so modules that access app.config.settings will see the update
-    config_module.settings = settings
 
     # Save to disk
     background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
@@ -1728,8 +1792,7 @@ async def import_settings(
     previous_timezone = getattr(settings, "timezone", None)
     timezone_changed = imported_settings.timezone != previous_timezone
 
-    settings = imported_settings
-    config_module.settings = settings
+    _install_settings(imported_settings)
     validation_warnings = _collect_settings_validation_warnings(settings)
     background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
     background_tasks.add_task(slack_manager.reconcile)
@@ -1758,7 +1821,7 @@ async def reset_settings(background_tasks: BackgroundTasks):
     global settings
 
     # Create fresh settings instance (uses defaults from config.py)
-    settings = Settings()
+    _install_settings(Settings())
 
     # Save to disk (overwriting existing config.json)
     background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
@@ -1776,8 +1839,7 @@ async def reload_settings():
     new_settings = load_config()
 
     # Update in-memory globals
-    settings = new_settings
-    config_module.settings = settings
+    _install_settings(new_settings)
 
     asyncio.create_task(slack_manager.reconcile())
 
@@ -4858,7 +4920,7 @@ async def manual_trigger():
 
 @app.post("/debug/cancel-print", dependencies=[Depends(require_admin_access)])
 async def debug_cancel_print():
-    """Request the same safe cancellation used by the five-second button hold."""
+    """Request the same safe cancellation used by the three-second button hold."""
     if not request_print_cancel():
         raise HTTPException(status_code=409, detail="No print is currently in progress")
     return {"message": "Print cancellation requested"}
@@ -5002,6 +5064,11 @@ async def receive_print_webhook(
         content_type=request.headers.get("content-type", ""),
         body=body,
     )
+
+    # Jobs run after the 202, so refuse up front what is certain to fail.
+    # This reads the cached paper state only; it sends nothing to the printer.
+    if getattr(printer, "paper_out", False) is True:
+        raise HTTPException(status_code=503, detail="Printer is out of paper")
 
     if not try_begin_print_job(debounce=False):
         raise HTTPException(status_code=423, detail="Printer is already busy")

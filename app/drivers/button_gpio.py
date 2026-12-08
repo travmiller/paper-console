@@ -27,8 +27,8 @@ class ButtonDriver:
     Driver for a momentary push button connected to GPIO.
     Uses edge detection for press and release.
     Supports:
-      - Short press (< 5 seconds)
-      - Long press (5-15 seconds) - triggers ON RELEASE
+      - Short press (< 3 seconds)
+      - Long press (3-15 seconds) - triggers ON RELEASE
       - Factory reset (15+ seconds) - triggers WHILE HOLDING
     """
 
@@ -38,7 +38,7 @@ class ButtonDriver:
         self.long_press_callback = None
         self.long_press_ready_callback = None
         self.factory_reset_callback = None
-        self.long_press_duration = 5.0  # 5 seconds for long press (AP mode)
+        self.long_press_duration = 3.0  # 3 seconds for long press (Quick Actions / cancel print)
         self.factory_reset_duration = 15.0  # 15 seconds for factory reset
         self.release_debounce_seconds = 0.12  # Require stable release before ending a hold
         self.monitoring = False
@@ -179,7 +179,7 @@ class ButtonDriver:
 
                 duration = time.time() - self.press_start_time
 
-                # Mark that we've reached the long press threshold (5s)
+                # Mark that we have reached the long press threshold (3s)
                 # But don't trigger callback yet - wait for release
                 if (
                     duration >= self.long_press_duration
@@ -374,7 +374,7 @@ class ButtonDriver:
         self.callback = callback
 
     def set_long_press_callback(self, callback: Callable[[], None]):
-        """Register a function to be called on long press (5-15 seconds)."""
+        """Register a function to be called on long press (3-15 seconds)."""
         self.long_press_callback = callback
 
     def set_long_press_ready_callback(self, callback: Callable[[], None]):

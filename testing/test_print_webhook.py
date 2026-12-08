@@ -798,3 +798,31 @@ def test_api_printer_status_reports_idle_and_accepting_jobs(monkeypatch):
 
     assert status["ready"] is True
     assert status["reason"] == "idle"
+
+
+def test_receive_print_webhook_returns_503_when_paper_out_is_cached(monkeypatch):
+    from types import SimpleNamespace
+
+    module = _print_module()
+    monkeypatch.setattr(main_module.settings, "modules", {module.id: module})
+    monkeypatch.setattr(
+        main_module.settings,
+        "channels",
+        {1: ChannelConfig(modules=[ChannelModuleAssignment(module_id=module.id, order=0)])},
+    )
+    monkeypatch.setattr(main_module.dial, "read_position", lambda: 1)
+    monkeypatch.setattr(main_module, "printer", SimpleNamespace(paper_out=True))
+    reserved = []
+    monkeypatch.setattr(
+        main_module, "try_begin_print_job", lambda debounce=False: reserved.append(1) or True
+    )
+
+    request = _make_request(b"hello", content_type="text/plain", token=module.config["token"])
+
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(main_module.receive_print_webhook("front-door", request, BackgroundTasks()))
+
+    # A job accepted with 202 would fail later where the client can't see it.
+    assert excinfo.value.status_code == 503
+    assert "paper" in excinfo.value.detail
+    assert reserved == []

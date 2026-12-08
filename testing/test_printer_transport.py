@@ -59,6 +59,14 @@ def _make_driver(fake_serial):
     driver._busy_chip = None
     driver._busy_handle = None
     driver.last_transport_stats = {}
+    driver.transport = "serial"
+    driver._transport_failed = False
+    driver._auto_reconnect = False
+    driver._closing = False
+    driver.paper_out = False
+    driver._paper_query_disabled = False
+    driver._resync_bytes = 0
+    driver._applied_darkness = "normal"
     return driver
 
 
@@ -151,7 +159,7 @@ def test_bitmap_failure_is_raised_and_persisted(monkeypatch, tmp_path):
     monkeypatch.setenv("PC1_PRINTER_INCIDENT_LOG", str(incident_path))
     driver = _make_driver(_FakeSerial(fail_after=100))
 
-    with pytest.raises(PrinterTransportError, match="Serial write failed"):
+    with pytest.raises(PrinterTransportError, match="Printer write failed"):
         driver._send_bitmap(Image.new("1", (384, 24), 0))
 
     records = [json.loads(line) for line in incident_path.read_text().splitlines()]
