@@ -826,3 +826,36 @@ def test_receive_print_webhook_returns_503_when_paper_out_is_cached(monkeypatch)
     assert excinfo.value.status_code == 503
     assert "paper" in excinfo.value.detail
     assert reserved == []
+
+
+@pytest.mark.parametrize(
+    "error,level,message",
+    [
+        ("paper", "WARNING", "out of paper"),
+        ("other", "ERROR", "Print Endpoint job failed"),
+    ],
+)
+def test_background_webhook_job_failure_is_logged_not_raised(
+    monkeypatch, caplog, error, level, message
+):
+    from app.drivers.printer_serial import PrinterPaperOutError
+
+    def failing_print(module_id, job):
+        if error == "paper":
+            raise PrinterPaperOutError("Printer is out of paper")
+        raise RuntimeError("printer exploded")
+
+    released = []
+    monkeypatch.setattr(main_module, "_print_print_webhook_job_sync", failing_print)
+    monkeypatch.setattr(
+        main_module, "clear_print_reservation", lambda clear_hold=False: released.append(clear_hold)
+    )
+
+    with caplog.at_level("WARNING", logger="app.main"):
+        # Raising here would surface as "Exception in ASGI application".
+        asyncio.run(main_module._run_print_webhook_print_job("print-1", {}))
+
+    assert released == [False]
+    record = next(r for r in caplog.records if message in r.getMessage())
+    assert record.levelname == level
+    assert (record.exc_info is not None) is (error == "other")

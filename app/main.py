@@ -125,6 +125,7 @@ from app.routers import wifi
 import app.device_password as device_password
 import app.wifi_manager as wifi_manager
 import app.hardware as hardware
+from app.drivers.printer_serial import PrinterPaperOutError
 from app.hardware import (
     printer,
     dial,
@@ -5033,8 +5034,14 @@ def _print_print_webhook_job_sync(module_id: str, job: dict) -> None:
 
 
 async def _run_print_webhook_print_job(module_id: str, job: dict) -> None:
+    # This runs after the 202 reply, so nothing can report a failure to the
+    # client; log it here instead of letting it escape to the ASGI server.
     try:
         await asyncio.to_thread(_print_print_webhook_job_sync, module_id, job)
+    except PrinterPaperOutError:
+        logger.warning("Print Endpoint job for module_id=%s not printed: out of paper", module_id)
+    except Exception:
+        logger.exception("Print Endpoint job failed for module_id=%s", module_id)
     finally:
         clear_print_reservation(clear_hold=False)
 
