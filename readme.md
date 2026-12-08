@@ -371,7 +371,6 @@ paper-console/
 │   ├── console_raster_preview.py
 │   ├── run_tests.sh
 │   └── artifacts/
-├── development/                # BOM, internal docs, supporting scripts
 ├── icons/                      # Icon source assets
 ├── images/                     # Product photos used in the README
 ├── raspberry_pi/               # Misc device imaging/install artifacts
@@ -519,7 +518,7 @@ Legend: `[X]` = Used, `[ ]` = Empty. The header is 2 pins wide.
 
 **Recommended Setup (Split Power):**
 1.  **Source:** Use a 5V 5A power supply (Barrel Jack).
-2.  **Distribution:** Use a custom PCB HAT or a terminal splitter to feed power to two places simultaneously:
+2.  **Distribution:** Use a terminal splitter to feed power to two places simultaneously:
     *   **To Pi:** Connect to GPIO Pins 2 (5V) and 6 (GND).
     *   **To Printer:** Connect to the printer's power input cable.
 3.  **Warning:** Do **not** plug the power supply into the Pi's USB port and try to power the printer from the Pi's GPIO pins. The printer draws too much current (up to 4A) and will crash the Pi.
