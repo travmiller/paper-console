@@ -4490,11 +4490,28 @@ async def delete_module(module_id: str, background_tasks: BackgroundTasks):
     return {"message": "Module deleted"}
 
 
+@app.get(
+    "/api/modules/{module_id}/adventure-progress",
+    dependencies=[Depends(require_admin_access)],
+)
+async def get_adventure_progress(module_id: str):
+    """Where the player stands in each story of an Adventure module."""
+    module = settings.modules.get(module_id)
+    if not module or module.type != "adventure":
+        raise HTTPException(status_code=404, detail="Adventure module not found")
+
+    from app.modules.adventure import story_progress
+
+    return {"stories": story_progress(module_id)}
+
+
 @app.post(
     "/api/modules/{module_id}/actions/{action}",
     dependencies=[Depends(require_admin_access)],
 )
-async def execute_module_action(module_id: str, action: str):
+async def execute_module_action(
+    module_id: str, action: str, payload: Optional[Dict] = Body(None)
+):
     """
     Execute a module-specific action.
 
@@ -4505,7 +4522,13 @@ async def execute_module_action(module_id: str, action: str):
 
     module = settings.modules[module_id]
 
-    # Add other module actions here as needed
+    if module.type == "adventure" and action == "restart":
+        from app.modules.adventure import restart_story
+
+        story_id = (payload or {}).get("story")
+        if not story_id or not restart_story(module_id, story_id):
+            raise HTTPException(status_code=400, detail="Unknown story")
+        return {"message": "Story restarted"}
 
     raise HTTPException(
         status_code=400,

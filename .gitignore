@@ -36,6 +36,8 @@ config.json.bak
 .env.local
 .env.*.local
 .welcome_printed
+adventure_saves/
+app/data/adventure_saves/
 
 # Development (internal production tools & images)
 development/
