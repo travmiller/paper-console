@@ -50,6 +50,7 @@ function App() {
   const [showEditModuleModal, setShowEditModuleModal] = useState(null); // module ID or null
   const [editingModule, setEditingModule] = useState(null); // Local copy of module being edited
   const [showScheduleModal, setShowScheduleModal] = useState(null); // channel position or null
+  const [showModuleScheduleModal, setShowModuleScheduleModal] = useState(null); // module id or null
   const [showAPInstructions, setShowAPInstructions] = useState(false);
   const [authInfo, setAuthInfo] = useState(null);
   const [authError, setAuthError] = useState('');
@@ -234,6 +235,26 @@ function App() {
       setTimeout(() => setStatus({ type: '', message: '' }), 3000);
     } catch (err) {
       console.error('Error updating schedule:', err);
+      setStatus({ type: 'error', message: 'Failed to update schedule' });
+    }
+  };
+
+  const updateModuleSchedule = async (moduleId, schedule) => {
+    try {
+      const response = await adminAuthFetch(`/api/modules/${moduleId}/schedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(schedule),
+      });
+
+      if (!response.ok) throw new Error('Failed to update schedule');
+
+      const data = await response.json();
+      setModules((prev) => ({ ...prev, [moduleId]: data.module }));
+      setStatus({ type: 'success', message: 'Schedule updated!' });
+      setTimeout(() => setStatus({ type: '', message: '' }), 3000);
+    } catch (err) {
+      console.error('Error updating module schedule:', err);
       setStatus({ type: 'error', message: 'Failed to update schedule' });
     }
   };
@@ -888,6 +909,7 @@ function App() {
               triggerChannelPrint={triggerChannelPrint}
               triggerModulePrint={triggerModulePrint}
               setShowScheduleModal={setShowScheduleModal}
+              setShowModuleScheduleModal={setShowModuleScheduleModal}
               swapChannels={swapChannels}
               setShowEditModuleModal={setShowEditModuleModal}
               setEditingModule={setEditingModule}
@@ -952,10 +974,23 @@ function App() {
         />
 
         <ScheduleModal
-          position={showScheduleModal}
-          channel={settings.channels[showScheduleModal] || {}}
+          open={showScheduleModal !== null}
+          title={`Schedule Channel ${showScheduleModal}`}
+          noun='channel'
+          owner={settings.channels[showScheduleModal] || {}}
           onClose={() => setShowScheduleModal(null)}
           onUpdate={(newSchedule) => updateChannelSchedule(showScheduleModal, newSchedule)}
+          timeFormat={settings.time_format}
+          timezone={settings.timezone}
+        />
+
+        <ScheduleModal
+          open={showModuleScheduleModal !== null && Boolean(modules[showModuleScheduleModal])}
+          title={`Schedule ${modules[showModuleScheduleModal]?.name?.trim() || 'Module'}`}
+          noun='module'
+          owner={modules[showModuleScheduleModal] || {}}
+          onClose={() => setShowModuleScheduleModal(null)}
+          onUpdate={(newSchedule) => updateModuleSchedule(showModuleScheduleModal, newSchedule)}
           timeFormat={settings.time_format}
           timezone={settings.timezone}
         />

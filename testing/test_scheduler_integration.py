@@ -18,9 +18,11 @@ from app.config import (
 )
 
 
-def _run_one_scheduler_pass(monkeypatch, now, channels):
+def _run_one_scheduler_pass(monkeypatch, now, channels, modules=None, printed_modules=None):
     """Run scheduler_loop for exactly one evaluation pass."""
     triggered = []
+    if printed_modules is None:
+        printed_modules = []
     sleep_calls = {"count": 0}
 
     async def fake_sleep(_seconds):
@@ -34,8 +36,13 @@ def _run_one_scheduler_pass(monkeypatch, now, channels):
 
     monkeypatch.setattr(main_module, "current_datetime", lambda: now)
     monkeypatch.setattr(main_module.asyncio, "sleep", fake_sleep)
+    async def fake_print_module_direct(module_id, scheduled=False):
+        printed_modules.append((module_id, scheduled))
+
     monkeypatch.setattr(main_module, "trigger_channel", fake_trigger_channel)
+    monkeypatch.setattr(main_module, "print_module_direct", fake_print_module_direct)
     monkeypatch.setattr(main_module.settings, "channels", channels)
+    monkeypatch.setattr(main_module.settings, "modules", modules or {})
     monkeypatch.setattr(main_module, "try_begin_print_job", lambda debounce=False: True)
     # Isolate from prefetch bookkeeping left behind by other tests.
     monkeypatch.setattr(main_module, "_weather_prefetch_state", {})
@@ -291,3 +298,180 @@ class TestWeatherPrefetchWithCronRules:
         asyncio.run(main_module._run_weather_prefetch_cycle(now))
 
         assert prefetched == []
+
+
+class TestModuleSchedules:
+    def _module(self, module_id, *rules):
+        return ModuleInstance(
+            id=module_id,
+            type="text",
+            name=module_id,
+            schedule_rules=[ScheduleRule(expression=r) for r in rules],
+        )
+
+    def test_unassigned_module_prints_on_its_own_schedule(self, monkeypatch):
+        now = datetime(2026, 6, 10, 7, 45, 0)
+        printed = []
+        modules = {"m1": self._module("m1", "45 7 * * *")}
+
+        triggered = _run_one_scheduler_pass(
+            monkeypatch, now, {}, modules=modules, printed_modules=printed
+        )
+
+        assert triggered == []
+        assert printed == [("m1", True)]
+
+    def test_module_schedule_off_minute_does_not_print(self, monkeypatch):
+        now = datetime(2026, 6, 10, 7, 46, 0)
+        printed = []
+        modules = {"m1": self._module("m1", "45 7 * * *")}
+
+        _run_one_scheduler_pass(monkeypatch, now, {}, modules=modules, printed_modules=printed)
+
+        assert printed == []
+
+    def test_disabled_module_rule_is_skipped(self, monkeypatch):
+        now = datetime(2026, 6, 10, 7, 45, 0)
+        printed = []
+        module = ModuleInstance(
+            id="m1",
+            type="text",
+            schedule_rules=[ScheduleRule(expression="45 7 * * *", enabled=False)],
+        )
+
+        _run_one_scheduler_pass(
+            monkeypatch, now, {}, modules={"m1": module}, printed_modules=printed
+        )
+
+        assert printed == []
+
+    def test_module_not_reprinted_when_its_channel_printed_same_minute(self, monkeypatch):
+        now = datetime(2026, 6, 10, 9, 0, 0)
+        printed = []
+        modules = {
+            "in-channel": self._module("in-channel", "0 9 * * *"),
+            "elsewhere": self._module("elsewhere", "0 9 * * *"),
+        }
+        channels = {
+            2: ChannelConfig(
+                modules=[ChannelModuleAssignment(module_id="in-channel", order=0)],
+                schedule_rules=[ScheduleRule(expression="0 9 * * *")],
+            )
+        }
+
+        triggered = _run_one_scheduler_pass(
+            monkeypatch, now, channels, modules=modules, printed_modules=printed
+        )
+
+        assert triggered == [(2, True)]
+        assert printed == [("elsewhere", True)]
+
+    def test_assigned_module_prints_on_its_own_schedule(self, monkeypatch):
+        now = datetime(2026, 6, 10, 12, 30, 0)
+        printed = []
+        modules = {"m1": self._module("m1", "30 12 * * *")}
+        channels = {
+            2: ChannelConfig(
+                modules=[ChannelModuleAssignment(module_id="m1", order=0)],
+                schedule_rules=[ScheduleRule(expression="0 9 * * *")],
+            )
+        }
+
+        triggered = _run_one_scheduler_pass(
+            monkeypatch, now, channels, modules=modules, printed_modules=printed
+        )
+
+        assert triggered == []
+        assert printed == [("m1", True)]
+
+
+class TestUpdateModuleScheduleEndpoint:
+    def _setup(self, monkeypatch):
+        module = ModuleInstance(id="m1", type="text", name="Note")
+        monkeypatch.setattr(main_module.settings, "modules", {"m1": module})
+
+        async def fake_save(_snapshot):
+            return None
+
+        monkeypatch.setattr(main_module, "save_settings_background", fake_save)
+        return module
+
+    def test_writes_normalized_rules(self, monkeypatch):
+        self._setup(monkeypatch)
+        result = asyncio.run(
+            main_module.update_module_schedule(
+                "m1",
+                BackgroundTasks(),
+                {"rules": [{"expression": "30 8 * * 1-5", "enabled": True}]},
+            )
+        )
+
+        assert main_module.settings.modules["m1"].schedule_rules == [
+            ScheduleRule(expression="30 8 * * 1-5")
+        ]
+        assert result["module"].id == "m1"
+
+    def test_unknown_module_returns_404(self, monkeypatch):
+        self._setup(monkeypatch)
+        with pytest.raises(HTTPException) as exc_info:
+            asyncio.run(
+                main_module.update_module_schedule("nope", BackgroundTasks(), {"rules": []})
+            )
+        assert exc_info.value.status_code == 404
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"rules": [{"expression": "99 99 * * *"}]},
+            {"rules": "0 9 * * *"},
+            ["08:00"],
+        ],
+    )
+    def test_bad_payload_returns_400(self, monkeypatch, payload):
+        self._setup(monkeypatch)
+        with pytest.raises(HTTPException) as exc_info:
+            asyncio.run(main_module.update_module_schedule("m1", BackgroundTasks(), payload))
+        assert exc_info.value.status_code == 400
+
+    def test_module_edit_keeps_existing_schedule(self, monkeypatch):
+        module = self._setup(monkeypatch)
+        module.schedule_rules = [ScheduleRule(expression="0 7 * * *")]
+        monkeypatch.setattr(main_module.slack_manager, "reconcile", lambda: None)
+
+        edited = ModuleInstance(id="m1", type="text", name="Renamed", schedule_rules=[])
+        asyncio.run(main_module.update_module("m1", edited, BackgroundTasks()))
+
+        saved = main_module.settings.modules["m1"]
+        assert saved.name == "Renamed"
+        assert saved.schedule_rules == [ScheduleRule(expression="0 7 * * *")]
+
+
+class TestWeatherPrefetchForModuleSchedules:
+    def test_unassigned_weather_module_is_prefetched(self, monkeypatch):
+        weather_module = ModuleInstance(
+            id="weather-solo",
+            type="weather",
+            schedule_rules=[ScheduleRule(expression="30 8 * * *")],
+        )
+        monkeypatch.setattr(main_module.settings, "channels", {})
+        monkeypatch.setattr(main_module.settings, "modules", {"weather-solo": weather_module})
+        monkeypatch.setattr(main_module, "_weather_prefetch_state", {})
+        monkeypatch.setattr(
+            main_module,
+            "_weather_prefetch_lead_seconds",
+            lambda module_id, scheduled_for: main_module.WEATHER_PREFETCH_MAX_LEAD_SECONDS,
+        )
+        prefetched = []
+
+        async def fake_prefetch(module, scheduled_for, slot_key):
+            prefetched.append((module.id, scheduled_for))
+
+        monkeypatch.setattr(main_module, "_prefetch_weather_module_for_schedule", fake_prefetch)
+
+        async def run():
+            await main_module._run_weather_prefetch_cycle(datetime(2026, 6, 10, 8, 27, 0))
+            await asyncio.sleep(0)
+
+        asyncio.run(run())
+
+        assert prefetched == [("weather-solo", datetime(2026, 6, 10, 8, 30))]

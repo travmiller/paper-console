@@ -375,6 +375,20 @@ def _channel_enabled_expressions(channel: Optional[ChannelConfig]) -> List[str]:
     ]
 
 
+def _module_enabled_expressions(module: Optional[ModuleInstance]) -> List[str]:
+    """Cron expressions for a module's own enabled schedule rules."""
+    return [
+        rule.expression
+        for rule in (getattr(module, "schedule_rules", None) or [])
+        if rule.enabled and rule.expression.strip()
+    ]
+
+
+def _channel_module_ids(channel: Optional[ChannelConfig]) -> List[str]:
+    """IDs of the modules assigned to a channel."""
+    return [assignment.module_id for assignment in (getattr(channel, "modules", None) or [])]
+
+
 def _schedule_preview_lines(channel: Optional[ChannelConfig], limit: int = 8) -> List[str]:
     """Human-readable schedule lines for printed receipts."""
     lines: List[str] = []
@@ -452,13 +466,20 @@ async def _run_weather_prefetch_cycle(now: datetime) -> None:
     """Warm weather modules that have scheduled prints approaching soon."""
     _cleanup_weather_prefetch_state(now)
 
-    for channel in settings.channels.values():
-        weather_modules = _iter_weather_modules_for_channel(channel)
-        if not weather_modules:
-            continue
+    # (weather modules, cron expressions) for every schedule that will print
+    # weather: channel schedules, plus weather modules' own schedules.
+    scheduled_groups = [
+        (_iter_weather_modules_for_channel(channel), _channel_enabled_expressions(channel))
+        for channel in settings.channels.values()
+    ]
+    scheduled_groups.extend(
+        ([module], _module_enabled_expressions(module))
+        for module in settings.modules.values()
+        if module.type == "weather"
+    )
 
-        expressions = _channel_enabled_expressions(channel)
-        if not expressions:
+    for weather_modules, expressions in scheduled_groups:
+        if not weather_modules or not expressions:
             continue
 
         for scheduled_for in next_fire_times(
@@ -496,9 +517,22 @@ async def _run_weather_prefetch_cycle(now: datetime) -> None:
                 )
 
 
+def _cron_due(expression: str, now: datetime, label: str) -> bool:
+    """True when a cron rule matches this minute; invalid rules are logged and skipped."""
+    try:
+        return cron_matches_minute(expression, now)
+    except Exception:
+        logger.warning("Skipping invalid cron rule for %s: '%s'", label, expression)
+        return False
+
+
 async def scheduler_loop():
     """
-    Evaluate channel cron schedules once per minute.
+    Evaluate channel and module cron schedules once per minute.
+
+    Channels run first. A module whose own schedule is due in the same minute
+    is skipped if a channel containing it has just printed, so it never
+    prints twice for one minute.
 
     `current_datetime()` already returns time in the configured device
     timezone, so cron expressions are matched against local wall-clock time.
@@ -519,19 +553,11 @@ async def scheduler_loop():
 
             last_run_minute = current_time
 
+            printed_module_ids = set()
+
             for pos, channel in settings.channels.items():
                 for expression in _channel_enabled_expressions(channel):
-                    try:
-                        is_due = cron_matches_minute(expression, now)
-                    except Exception:
-                        logger.warning(
-                            "Skipping invalid cron rule for channel %s: '%s'",
-                            pos,
-                            expression,
-                        )
-                        continue
-
-                    if not is_due:
+                    if not _cron_due(expression, now, f"channel {pos}"):
                         continue
 
                     logger.info(
@@ -549,7 +575,33 @@ async def scheduler_loop():
                         continue
 
                     await trigger_channel(pos, scheduled=True)
+                    printed_module_ids.update(_channel_module_ids(channel))
                     break  # One print per channel per minute is enough.
+
+            for module_id, module in list(settings.modules.items()):
+                if module_id in printed_module_ids:
+                    continue
+
+                for expression in _module_enabled_expressions(module):
+                    if not _cron_due(expression, now, f"module {module_id}"):
+                        continue
+
+                    logger.info(
+                        "Cron due for module %s at %s: %s",
+                        module_id,
+                        current_time,
+                        expression,
+                    )
+
+                    if not try_begin_print_job(debounce=False):
+                        logger.info(
+                            "Skipping scheduled print for module %s because printer is busy or reserved.",
+                            module_id,
+                        )
+                        break
+
+                    await print_module_direct(module_id, scheduled=True)
+                    break  # One print per module per minute is enough.
 
         except Exception:
             logger.exception("Scheduler loop encountered an unexpected error")
@@ -4386,6 +4438,9 @@ async def update_module(
 
     # Ensure ID matches
     module.id = module_id
+    # Schedules are owned by POST /api/modules/{id}/schedule; a stale editor
+    # payload must not wipe or resurrect them.
+    module.schedule_rules = list(settings.modules[module_id].schedule_rules)
     _normalize_text_module_config(module)
     print_webhook_service.normalize_module_config(settings.modules, module)
     _convert_and_resize_image_module_config(module)
@@ -4604,6 +4659,40 @@ async def update_channel_schedule(
         "channel": channel,
         "schedule_preview": _schedule_preview_lines(channel, limit=8),
     }
+
+
+@app.post(
+    "/api/modules/{module_id}/schedule",
+    dependencies=[Depends(require_admin_access)],
+)
+async def update_module_schedule(
+    module_id: str,
+    background_tasks: BackgroundTasks,
+    payload: object = Body(...),
+):
+    """Update a module's own print schedule.
+
+    Payload: {"rules": [{"expression": "30 8 * * 1-5", "enabled": true}]}
+    """
+    module = settings.modules.get(module_id)
+    if not module:
+        raise HTTPException(status_code=404, detail="Module not found")
+
+    try:
+        if not isinstance(payload, dict):
+            raise ValueError("Schedule payload must be an object")
+        rules_value = payload.get("rules", [])
+        if not isinstance(rules_value, list):
+            raise ValueError("'rules' must be an array")
+        rule_payloads = normalize_schedule_rules([dict(rule) for rule in rules_value])
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    module.schedule_rules = [ScheduleRule(**rule) for rule in rule_payloads]
+
+    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
+
+    return {"message": "Schedule updated", "module": module}
 
 
 # --- EVENT ROUTER ---
@@ -4979,7 +5068,7 @@ async def print_module(module_id: str, background_tasks: BackgroundTasks):
     return {"message": f"Printing module '{module.name}'"}
 
 
-async def print_module_direct(module_id: str):
+async def print_module_direct(module_id: str, *, scheduled: bool = False):
     """Internal function to print a single module with proper buffer setup.
     Runs blocking printer operations in a thread pool to avoid blocking the event loop.
     """
@@ -5007,7 +5096,7 @@ async def print_module_direct(module_id: str):
             printer.reset_buffer(max_lines)
 
         # Execute the module
-        execute_module(module)
+        execute_module(module, scheduled=scheduled)
 
         # Flush buffer to actually print. The printer driver applies a fixed
         # post-print cutter feed after each job.

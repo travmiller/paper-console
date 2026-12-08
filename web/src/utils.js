@@ -75,5 +75,7 @@ export const cronFiresSubHourly = (expression) => {
   return minute.includes('*') || minute.includes(',') || minute.includes('-');
 };
 
-export const channelScheduleRuleCount = (channel) =>
-  (channel?.schedule_rules?.length || 0) + (channel?.schedule?.length || 0);
+// Works for channels and modules: both carry `schedule_rules`; old channel
+// configs may also carry a legacy HH:MM `schedule` list.
+export const scheduleRuleCount = (owner) =>
+  (owner?.schedule_rules?.length || 0) + (owner?.schedule?.length || 0);

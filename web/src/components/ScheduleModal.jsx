@@ -29,7 +29,10 @@ const hhmmToCronParts = (hhmm) => {
   return { minute: Number(minute), hour: Number(hour) };
 };
 
-const ScheduleModal = ({ position, channel, onClose, onUpdate, timeFormat, timezone }) => {
+// `owner` is the channel or module whose rules are edited: anything with
+// `schedule_rules` (and, for old channel configs, a legacy `schedule` list).
+// `noun` reads naturally in copy, e.g. "this channel" / "this module".
+const ScheduleModal = ({ open, title, noun = 'channel', owner, onClose, onUpdate, timeFormat, timezone }) => {
   const modalMouseDownTarget = useRef(null);
   const [frequency, setFrequency] = useState('daily');
   const [time, setTime] = useState('08:00');
@@ -40,23 +43,23 @@ const ScheduleModal = ({ position, channel, onClose, onUpdate, timeFormat, timez
 
   // Existing rules; legacy HH:MM entries are shown as their cron equivalent.
   const scheduleRules = useMemo(() => {
-    if (channel?.schedule_rules?.length) {
-      return channel.schedule_rules.map((rule) => ({
+    if (owner?.schedule_rules?.length) {
+      return owner.schedule_rules.map((rule) => ({
         expression: String(rule.expression || '').trim(),
         enabled: rule.enabled !== false,
       }));
     }
 
-    return (channel?.schedule || [])
+    return (owner?.schedule || [])
       .map((hhmm) => {
         const parts = hhmmToCronParts(hhmm);
         if (!parts || Number.isNaN(parts.minute) || Number.isNaN(parts.hour)) return null;
         return { expression: `${parts.minute} ${parts.hour} * * *`, enabled: true };
       })
       .filter(Boolean);
-  }, [channel]);
+  }, [owner]);
 
-  if (position === null) return null;
+  if (!open) return null;
 
   const buildExpression = () => {
     if (frequency === 'cron') {
@@ -123,7 +126,7 @@ const ScheduleModal = ({ position, channel, onClose, onUpdate, timeFormat, timez
     }
 
     if (scheduleRules.some((rule) => rule.expression === pendingExpression)) {
-      setError('This channel already has that exact schedule.');
+      setError(`This ${noun} already has that exact schedule.`);
       return;
     }
 
@@ -154,13 +157,13 @@ const ScheduleModal = ({ position, channel, onClose, onUpdate, timeFormat, timez
       }}>
       <div className='border-4 rounded-xl p-4 sm:p-6 max-w-lg w-full shadow-lg max-h-[90vh] overflow-y-auto' style={{ backgroundColor: 'var(--color-bg-card)', borderColor: 'var(--color-border-main)' }} onClick={(e) => e.stopPropagation()}>
         <div className='flex justify-between items-center mb-6'>
-          <h3 className='text-xl font-bold text-black'>Schedule Channel {position}</h3>
+          <h3 className='text-xl font-bold text-black'>{title}</h3>
           <CloseButton onClick={onClose} />
         </div>
 
         <div className='space-y-4'>
           <div className='text-sm text-gray-600'>
-            Print this channel automatically.
+            Print this {noun} automatically.
             {timezone ? (
               <> Times follow your device timezone (<span className='font-mono text-black'>{timezone}</span>).</>
             ) : (

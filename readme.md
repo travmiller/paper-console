@@ -205,7 +205,7 @@ Configuration is handled entirely via the **Web UI** at `http://pc-1.local` (or 
 * **Reordering:** 
   * **Channels:** Use Up/Down arrows next to Channel title to swap entire channels
   * **Modules:** Use arrow buttons within a channel card to change print order
-* **Scheduled Printing:** Click the clock icon on any channel to schedule automatic printing at specific times
+* **Scheduled Printing:** Click the clock icon on any channel to schedule automatic printing at specific times. Modules have their own clock icon too, so a single module (assigned or unassigned) can print on its own schedule. If a module's channel already printed it that minute, its own schedule is skipped.
 
 ### Module Types
 

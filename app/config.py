@@ -135,6 +135,15 @@ class EmptyConfig(BaseModel):
     pass
 
 
+class ScheduleRule(BaseModel):
+    """A cron-based schedule rule, evaluated in the device timezone."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    expression: str  # 5-field cron expression, e.g. "30 8 * * 1-5"
+    enabled: bool = True
+
+
 class ModuleInstance(BaseModel):
     """A module instance with its configuration."""
 
@@ -145,6 +154,10 @@ class ModuleInstance(BaseModel):
     name: str = ""  # User-friendly name for the module instance
     config: Dict[str, Any] = {}
 
+    # Cron rules that print this module on its own, independent of any
+    # channel it is assigned to (works for unassigned modules too).
+    schedule_rules: List[ScheduleRule] = []
+
 
 class ChannelModuleAssignment(BaseModel):
     """A module assignment within a channel with ordering."""
@@ -153,15 +166,6 @@ class ChannelModuleAssignment(BaseModel):
 
     module_id: str
     order: int = 0  # Order within the channel (0 = first)
-
-
-class ScheduleRule(BaseModel):
-    """A cron-based schedule rule, evaluated in the device timezone."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    expression: str  # 5-field cron expression, e.g. "30 8 * * 1-5"
-    enabled: bool = True
 
 
 class ChannelConfig(BaseModel):

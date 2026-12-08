@@ -9,7 +9,7 @@ import ArrowUpIcon from '../assets/ArrowUpIcon';
 import ArrowDownIcon from '../assets/ArrowDownIcon';
 import WarningIcon from '../assets/WarningIcon';
 import { getModuleValidationIssueCount } from '../lib/moduleValidation';
-import { channelScheduleRuleCount } from '../utils';
+import { scheduleRuleCount } from '../utils';
 
 const ChannelList = ({
   settings,
@@ -17,6 +17,7 @@ const ChannelList = ({
   triggerChannelPrint,
   triggerModulePrint,
   setShowScheduleModal,
+  setShowModuleScheduleModal,
   swapChannels,
   setShowEditModuleModal,
   setEditingModule,
@@ -37,6 +38,32 @@ const ChannelList = ({
   const [dropIndicator, setDropIndicator] = useState(null);
   const dropIndicatorRef = useRef(null);
   const indicatorByListRef = useRef(new Map());
+
+  // Clock button on a module row. Brass with a rule count once the module has
+  // its own schedule, matching the channel schedule button.
+  const renderModuleScheduleButton = (moduleId, module) => {
+    const count = scheduleRuleCount(module);
+    const hasSchedules = count > 0;
+    return (
+      <button
+        type='button'
+        onClick={() => setShowModuleScheduleModal(moduleId)}
+        className={`group/sched flex items-center gap-0.5 px-1.5 py-1 rounded border transition-all cursor-pointer ${
+          hasSchedules ? 'bg-transparent' : 'border-gray-300 hover:border-black hover:bg-white'
+        }`}
+        style={hasSchedules ? { color: 'var(--color-brass)', borderColor: 'var(--color-brass)' } : {}}
+        onMouseEnter={(e) => { if (hasSchedules) e.currentTarget.style.backgroundColor = 'var(--color-brass-10)'; }}
+        onMouseLeave={(e) => { if (hasSchedules) e.currentTarget.style.backgroundColor = 'transparent'; }}
+        aria-label={`Configure schedule for module ${module?.name || ''}`.trim()}
+        title={hasSchedules ? `Scheduled on its own (${count} rule${count === 1 ? '' : 's'})` : 'Schedule this module'}>
+        <ScheduleIcon
+          className={`w-3 h-3 transition-colors ${hasSchedules ? '' : 'text-gray-600 group-hover/sched:text-black'}`}
+          style={hasSchedules ? { color: 'var(--color-brass)' } : {}}
+        />
+        {hasSchedules && <span className='text-[10px] font-bold leading-none'>{count}</span>}
+      </button>
+    );
+  };
 
   const isNonEmptyString = (v) => typeof v === 'string' && v.trim().length > 0;
   const hasVisibleRichText = (node) => {
@@ -414,7 +441,7 @@ const ChannelList = ({
                       <PrintIcon className='w-3.5 h-3.5 text-gray-600 group-hover:text-black transition-all' />
                     </button>
                     {(() => {
-                      const scheduleCount = channelScheduleRuleCount(channel);
+                      const scheduleCount = scheduleRuleCount(channel);
                       const hasSchedules = scheduleCount > 0;
                       return (
                         <button
@@ -560,6 +587,7 @@ const ChannelList = ({
                         title='Print this module'>
                         <PrintIcon className='w-3 h-3 text-gray-600 hover:text-black transition-colors' />
                       </button>
+                      {renderModuleScheduleButton(item.module_id, item.module)}
                       <div className='flex flex-col gap-0.5'>
                         <button
                           type='button'
@@ -715,6 +743,7 @@ const ChannelList = ({
                       title='Print this module'>
                       <PrintIcon className='w-3 h-3 text-gray-600 hover:text-black transition-colors' />
                     </button>
+                    {renderModuleScheduleButton(module.id, module)}
                     <div className='flex flex-col gap-0.5'>
                       <button
                         type='button'
