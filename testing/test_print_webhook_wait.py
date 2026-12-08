@@ -196,4 +196,5 @@ def test_print_job_reports_a_cancel_requested_during_the_receipt():
         job={"job_type": "text", "title": "Front Door", "text": "hi"},
     )
 
-    assert result == {"status": "cancelled", "rows": 96, "length_mm": 12}
+    # The receipt's full length would overstate what reached the paper.
+    assert result == {"status": "cancelled"}

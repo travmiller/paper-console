@@ -277,8 +277,9 @@ def print_job(
 ) -> Dict[str, Any]:
     """Print one job and report what happened.
 
-    Returns ``{"status": "printed" | "cancelled"}`` plus, when the driver
-    reports them, ``rows`` (printer dot rows) and ``length_mm``. Printer
+    Returns ``{"status": "printed" | "cancelled"}``. A printed job also has
+    ``rows`` (printer dot rows) and ``length_mm`` when the driver reports
+    them. Printer
     errors such as ``PrinterPaperOutError`` propagate to the caller.
     """
     module = modules.get(module_id)
@@ -306,7 +307,11 @@ def print_job(
     cancelled = bool(stats.get("cancelled")) or bool(
         getattr(printer, "is_cancel_requested", lambda: False)()
     )
-    result: Dict[str, Any] = {"status": "cancelled" if cancelled else "printed"}
+    if cancelled:
+        # The receipt's height says nothing about how much reached the paper
+        # before the cancel, so report no length rather than a wrong one.
+        return {"status": "cancelled"}
+    result: Dict[str, Any] = {"status": "printed"}
     rows = stats.get("height")
     if isinstance(rows, int) and rows > 0:
         result["rows"] = rows
