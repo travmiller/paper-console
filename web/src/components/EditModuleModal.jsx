@@ -127,7 +127,7 @@ const EditModuleModal = ({ moduleId, module, setModule, onClose, onSave, onDelet
 
         <div className='mb-6'>
           <div className='mb-2'>
-            <label className={`${commonClasses.label} leading-tight`}>Module Name</label>
+            <label className={`${commonClasses.label} leading-tight`}>Name</label>
           </div>
           <input
             type='text'

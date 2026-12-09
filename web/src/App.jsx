@@ -362,13 +362,8 @@ function App() {
   const getDefaultConfig = (moduleType) => {
     const defaults = {
       news: { news_api_key: '' },
-      rss: { rss_feeds: [], num_articles: 2 },
-      weather: { temperature_unit: 'fahrenheit' },
+      rss: { sources: ['good_news'], rss_feeds: [], num_articles: 2, show_qr: true },
       email: { email_host: 'imap.gmail.com', email_user: '', email_password: '', polling_interval: 60 },
-      sudoku: { difficulty: 'Medium' },
-      crossword: { num_words: 10, difficulty: 'Easy' },
-      wordsearch: { num_words: 15, difficulty: 'Easy' },
-      astronomy: {},
       calendar: { ical_sources: [], view_mode: 'month' },
       webhook: {
         url: '',
@@ -398,7 +393,16 @@ function App() {
         allowed_user_ids: '',
       },
     };
-    return defaults[moduleType] || {};
+    // Start from every default the module's settings declare, so a new module
+    // saves the same values its settings screen shows.
+    const schema = moduleTypes.find((m) => m.id === moduleType)?.configSchema;
+    const fromSchema = {};
+    Object.entries(schema?.properties || {}).forEach(([key, prop]) => {
+      if (prop && prop.default !== undefined) {
+        fromSchema[key] = JSON.parse(JSON.stringify(prop.default));
+      }
+    });
+    return { ...fromSchema, ...(defaults[moduleType] || {}) };
   };
 
   const createModule = async (moduleType, name = '') => {

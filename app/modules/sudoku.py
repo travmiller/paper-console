@@ -2,6 +2,7 @@ import random
 from typing import Dict, Any, List
 from PIL import Image, ImageDraw
 from app.module_registry import register_module
+from app.receipt import print_top
 
 
 class SudokuGenerator:
@@ -138,86 +139,64 @@ def generate_puzzle(difficulty="medium"):
     return gen.grid
 
 
+BOX_LINE = 4  # 3x3 box borders and the outer frame
+CELL_LINE = 2  # lines between cells inside a box
+
+
+def _line_width(index: int) -> int:
+    """Width of grid line `index` (0-9): box lines are heavy, the rest light."""
+    return BOX_LINE if index % 3 == 0 else CELL_LINE
+
+
+def sudoku_size(cell_size: int) -> int:
+    return 9 * cell_size + sum(_line_width(i) for i in range(10))
+
+
+def cell_size_for_width(width: int) -> int:
+    """Largest cell size whose grid fits in `width` dots."""
+    lines = sum(_line_width(i) for i in range(10))
+    return (width - lines) // 9
+
+
 def draw_sudoku_image(grid: List[List[int]], cell_size: int, font) -> Image.Image:
     """Draw a Sudoku grid as a bitmap image.
+
+    Every line is at least 2 dots so it prints solid; box borders are 4 dots so the
+    3x3 boxes read at a glance.
 
     Args:
         grid: 9x9 grid where 0 = empty, 1-9 = number
         cell_size: Size of each cell in pixels
         font: Font for drawing numbers
     """
-    border_width = 2  # Thick border for outer edges
-    thin_width = 1  # Thin border for inner cells
-
-    total_size = 9 * cell_size + 2 * border_width
-    
-    # Create white image (1-bit monochrome)
+    total_size = sudoku_size(cell_size)
     image = Image.new("1", (total_size, total_size), 1)
     draw = ImageDraw.Draw(image)
 
-    # Draw outer border
-    draw.rectangle(
-        [0, 0, total_size - 1, total_size - 1], outline=0, width=border_width
-    )
+    # Start position of each line; cells sit between consecutive lines.
+    starts = []
+    pos = 0
+    for i in range(10):
+        starts.append(pos)
+        pos += _line_width(i) + cell_size
 
-    # Draw grid lines and numbers
+    for i, start in enumerate(starts):
+        end = start + _line_width(i) - 1
+        draw.rectangle([start, 0, end, total_size - 1], fill=0)
+        draw.rectangle([0, start, total_size - 1, end], fill=0)
+
     for row in range(9):
         for col in range(9):
-            cell_x = border_width + col * cell_size
-            cell_y = border_width + row * cell_size
-
-            # Determine boundary widths (thick for 3x3 boundaries)
-            top_width = border_width if row % 3 == 0 else thin_width
-            left_width = border_width if col % 3 == 0 else thin_width
-            
-            # Draw cell borders
-            # Top
-            if row % 3 == 0 and row > 0:
-                 draw.line(
-                    [cell_x, cell_y, cell_x + cell_size, cell_y],
-                    fill=0,
-                    width=top_width,
-                )
-            # Left
-            if col % 3 == 0 and col > 0:
-                draw.line(
-                    [cell_x, cell_y, cell_x, cell_y + cell_size],
-                    fill=0,
-                    width=left_width,
-                )
-            # Right (always draw thin, thick handled by next col's left or outer border)
-            draw.line(
-                [cell_x + cell_size, cell_y, cell_x + cell_size, cell_y + cell_size],
-                fill=0,
-                width=thin_width,
-            )
-            # Bottom (always draw thin, thick handled by next row's top or outer border)
-            draw.line(
-                [cell_x, cell_y + cell_size, cell_x + cell_size, cell_y + cell_size],
-                fill=0,
-                width=thin_width,
-            )
-
-            # Draw number if present
             value = grid[row][col]
-            if value != 0:
-                num_str = str(value)
-                # Center text in cell
-                if font:
-                    bbox = font.getbbox(num_str)
-                    text_width = bbox[2] - bbox[0]
-                    text_height = bbox[3] - bbox[1]
-                else:
-                    text_width = cell_size // 2
-                    text_height = cell_size // 2
-
-                text_x = cell_x + (cell_size - text_width) // 2
-                text_y = cell_y + (cell_size - text_height) // 2
-
-                if font:
-                    draw.text((text_x, text_y), num_str, font=font, fill=0)
-                else:
-                    draw.text((text_x, text_y), num_str, fill=0)
+            if not value:
+                continue
+            x0 = starts[col] + _line_width(col)
+            y0 = starts[row] + _line_width(row)
+            centre = (x0 + cell_size / 2, y0 + cell_size / 2)
+            if font:
+                draw.text(centre, str(value), font=font, fill=0, anchor="mm")
+            else:
+                draw.text((x0 + cell_size // 3, y0 + cell_size // 3), str(value), fill=0)
 
     return image
 
@@ -225,12 +204,13 @@ def draw_sudoku_image(grid: List[List[int]], cell_size: int, font) -> Image.Imag
 @register_module(
     type_id="sudoku",
     label="Sudoku",
-    description="Generate printable Sudoku puzzles in medium or hard difficulty",
+    description="A Sudoku puzzle, easy, medium or hard",
     icon="grid-nine",
     offline=True,
     category="games",
     config_schema={
         "type": "object",
+        "description": "A new puzzle every print. Easy is quick; Hard takes a coffee or two.",
         "properties": {
              "difficulty": {
                  "type": "string", 
@@ -251,21 +231,16 @@ def format_sudoku_receipt(
     if config and "difficulty" in config:
         difficulty = config["difficulty"]
 
-    from app.config import format_print_datetime
 
     grid = generate_puzzle(difficulty)
 
-    printer.print_header(module_name or "SUDOKU", icon="grid-nine")
-    printer.print_caption(format_print_datetime())
-    printer.print_subheader(f"Difficulty: {difficulty.title()}")
+    print_top(printer, module_name or "SUDOKU", icon="grid-nine", tag=difficulty.title())
 
-    # Render grid as full width (384 dots - 4px borders) / 9 cells = ~42px per cell
-    printer_width_dots = getattr(printer, 'PRINTER_WIDTH_DOTS', 384)
-    cell_size = (printer_width_dots - 4) // 9  # -4 for 2px borders on each side
-    
-    # Get bold font for numbers (if available)
-    font = getattr(printer, "_get_font", lambda s: None)("bold")
+    printer_width_dots = getattr(printer, "PRINTER_WIDTH_DOTS", 384)
+    cell_size = cell_size_for_width(printer_width_dots)
 
-    # Generate image and print
-    sudoku_image = draw_sudoku_image(grid, cell_size, font)
-    printer.print_image(sudoku_image)
+    get_font = getattr(printer, "_get_font", lambda s: None)
+    font = get_font("bold_lg") or get_font("bold")
+
+    printer.print_image(draw_sudoku_image(grid, cell_size, font))
+    printer.print_caption("Fill each row, column and box with 1 to 9.")

@@ -5,14 +5,18 @@ import threading
 import requests
 import time
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 from PIL import Image, ImageDraw
 
 import app.config
 from app.drivers.printer_mock import PrinterDriver
-from app.config import current_date, current_datetime, format_print_datetime, format_time
+from app.config import current_date, current_datetime, format_time
 from app.module_registry import register_module
+from app import last_good
+from app.receipt_notices import print_as_of, print_offline
+from app import receipt_draw as rd
+from app.receipt import print_drawn, print_section, print_top
 
 logger = logging.getLogger(__name__)
 WEATHER_REQUEST_CONNECT_TIMEOUT_SECONDS = 5
@@ -28,6 +32,14 @@ WEATHER_PREFETCH_TIMEOUT = (
     WEATHER_PREFETCH_READ_TIMEOUT_SECONDS,
 )
 WEATHER_CACHE_MAX_AGE_SECONDS = 10 * 60
+# Offline, print the last forecast for up to a day, marked with when it was fetched.
+LAST_GOOD_MAX_AGE = timedelta(hours=24)
+# From this hour on, the daily forecast starts with tomorrow.
+EVENING_HOUR = 18
+# Chances of rain below this print as blank, so the real ones stand out.
+MIN_PRECIP_SHOWN = 10
+# Receipt sections, each switched by a "show_<name>" setting (all on by default).
+SECTIONS = ("current", "summary", "hourly", "daily")
 
 _WEATHER_CACHE_LOCK = threading.Lock()
 _WEATHER_CACHE: Dict[str, Dict[str, Any]] = {}
@@ -265,6 +277,14 @@ def _normalize_hourly_forecast_for_print(
     return normalized
 
 
+def _last_good_key(config: Optional[Dict[str, Any]] = None) -> str:
+    """Saved forecasts follow the location and unit, not the module instance."""
+    resolved = _resolve_weather_request_config(config)
+    return (
+        f"weather_{resolved['latitude']}_{resolved['longitude']}_{resolved['temperature_unit']}"
+    )
+
+
 def _fetch_weather(
     config: Optional[Dict[str, Any]] = None,
     *,
@@ -307,7 +327,7 @@ def _fetch_weather(
         "longitude": longitude,
         "current_weather": "true",
         "daily": "weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-        "hourly": "weathercode,temperature_2m,precipitation_probability",
+        "hourly": "weathercode,temperature_2m,precipitation_probability,is_day",
         "timezone": timezone,
         "temperature_unit": temperature_unit,
         "forecast_days": 8,
@@ -413,6 +433,7 @@ def _fetch_weather(
                     {
                         "day": day_label,
                         "date": date_label,
+                        "date_iso": date_obj.isoformat(),
                         "high": high,
                         "low": low,
                         "condition": condition,
@@ -440,6 +461,7 @@ def _fetch_weather(
         hourly_precip_prob = (
             hourly.get("precipitation_probability", []) if isinstance(hourly, dict) else []
         )
+        hourly_is_day = hourly.get("is_day", []) if isinstance(hourly, dict) else []
 
         for i in range(len(hourly_times)):
             dt = _parse_hourly_forecast_datetime(hourly_times[i])
@@ -466,6 +488,7 @@ def _fetch_weather(
                     "temperature": temp,
                     "condition": condition,
                     "precipitation": precip_prob,
+                    "is_day": bool(hourly_is_day[i]) if i < len(hourly_is_day) else True,
                 }
             )
 
@@ -476,6 +499,7 @@ def _fetch_weather(
             "ok": True,
             "current": int(current.get("temperature", 0)),
             "condition": get_weather_condition(current.get("weathercode", 0)),
+            "is_day": bool(current.get("is_day", 1)),
             "high": today_high,
             "low": today_low,
             "city": city_name,
@@ -484,6 +508,7 @@ def _fetch_weather(
             "temperature_unit": temperature_unit,
         }
         _store_weather_cache(weather, config, module_id)
+        last_good.save(_last_good_key(config), weather)
         return weather
 
     except Exception as exc:
@@ -515,8 +540,7 @@ def get_weather(config: Optional[Dict[str, Any]] = None, *, module_id: Optional[
     )
 
 
-def _get_icon_type(condition: str) -> str:
-    """Map weather condition to icon type."""
+def _day_icon_type(condition: str) -> str:
     condition_lower = condition.lower()
     if (
         "thunderstorm" in condition_lower
@@ -544,105 +568,8 @@ def _get_icon_type(condition: str) -> str:
         return "cloud"
 
 
-def draw_icon_on_image(draw: ImageDraw.Draw, x: int, y: int, icon_type: str, size: int):
-    """Draw a weather icon onto a PIL ImageDraw context."""
-    icon_aliases = {
-        "clear": "sun",
-        "rain": "cloud-rain",
-        "snow": "cloud-snow",
-        "snowflake": "snowflake",
-        "storm": "cloud-lightning",
-        "cloud-fog": "cloud-fog",
-        "fog": "cloud-fog",
-        "mist": "cloud-fog",
-        "cloud-sun": "cloud-sun",
-        "cloud": "cloud",
-        "sun": "sun",
-    }
-
-    file_name = icon_aliases.get(icon_type.lower(), icon_type.lower())
-
-    # Path logic to find icons folder
-    # app/modules/weather.py -> app/modules -> app -> project_root
-    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    project_root = os.path.dirname(app_dir)
-    icon_path = os.path.join(project_root, "icons", "regular", f"{file_name}.png")
-
-    if os.path.exists(icon_path):
-        try:
-            icon_img = Image.open(icon_path).convert("RGBA")
-            if icon_img.size != (size, size):
-                icon_img = icon_img.resize((size, size), Image.NEAREST)
-
-            # Flatten alpha then threshold to stable 1-bit output.
-            bg = Image.new("RGBA", icon_img.size, (255, 255, 255, 255))
-            bg.alpha_composite(icon_img)
-            icon_mono = bg.convert("L").point(
-                lambda value: 0 if value < 160 else 255, mode="1"
-            )
-
-            width, height = icon_mono.size
-            pixels = icon_mono.load()
-
-            # Center based on drawn pixels (not source canvas) so spacing above/below looks even.
-            left = width
-            top = height
-            right = -1
-            bottom = -1
-            for py in range(height):
-                for px in range(width):
-                    if pixels[px, py] == 0:
-                        left = min(left, px)
-                        top = min(top, py)
-                        right = max(right, px)
-                        bottom = max(bottom, py)
-
-            if right == -1:
-                return
-
-            glyph_w = (right - left) + 1
-            glyph_h = (bottom - top) + 1
-            offset_x = ((size - glyph_w) // 2) - left
-            offset_y = ((size - glyph_h) // 2) - top
-
-            for py in range(height):
-                for px in range(width):
-                    if pixels[px, py] == 0:
-                        draw_x = x + px + offset_x
-                        draw_y = y + py + offset_y
-                        if x <= draw_x < (x + size) and y <= draw_y < (y + size):
-                            draw.point((draw_x, draw_y), fill=0)
-        except Exception:
-            pass
-
-
-def _draw_centered_text(
-    draw: ImageDraw.Draw, text: str, center_x: int, y: int, font: Any
-) -> int:
-    """Draw text centered on x with a top-aligned y and return text height."""
-    bbox = font.getbbox(text)
-    text_w = bbox[2] - bbox[0]
-    text_h = bbox[3] - bbox[1]
-    text_x = int(round(center_x - (text_w / 2) - bbox[0]))
-    text_y = y - bbox[1]
-    draw.text((text_x, text_y), text, font=font, fill=0)
-    return text_h
-
-
-def _draw_left_text(
-    draw: ImageDraw.Draw, text: str, x: int, y: int, font: Any
-) -> int:
-    """Draw text left-aligned with a top-aligned y and return text height."""
-    bbox = font.getbbox(text)
-    text_h = bbox[3] - bbox[1]
-    text_x = x - bbox[0]
-    text_y = y - bbox[1]
-    draw.text((text_x, text_y), text, font=font, fill=0)
-    return text_h
-
-
 def _format_temperature(value: Any, units: str = '') -> str:
-    """Format temperatures using ASCII-only output for thermal printer reliability."""
+    """Format a temperature as "39°", or "39°F" when a unit is given."""
     if value in (None, "", "--"):
         return "--"
 
@@ -651,31 +578,31 @@ def _format_temperature(value: Any, units: str = '') -> str:
         units = str(units)
     except (TypeError, ValueError):
         return str(value)
-    
+
     if units == '':
-        return f"{temp_int}"
-    else:
-        return f"{temp_int}{units[0].upper()}"
+        return f"{temp_int}°"
+    return f"{temp_int}°{units[0].upper()}"
+
 
 def _describe_precipitation(condition: str) -> str:
     """Map forecast condition text to a simple precipitation label."""
     condition_lower = (condition or "").lower()
     if "thunder" in condition_lower:
-        return "storms"
+        return "Storms"
     if "snow" in condition_lower:
-        return "snow"
+        return "Snow"
     if "freezing" in condition_lower:
-        return "mixed precipitation"
+        return "Icy rain"
     if "rain" in condition_lower or "drizzle" in condition_lower or "showers" in condition_lower:
-        return "rain"
-    return "precipitation"
+        return "Rain"
+    return "Rain or snow"
 
 
 def _build_24_hour_summary(weather: Dict[str, Any]) -> str:
-    """Build a short, plain-language summary for the next 24 hours."""
+    """One or two short sentences about the next 24 hours."""
     hourly = weather.get("hourly_forecast") or []
     if not hourly:
-        return "Next 24 hours: Forecast details are currently unavailable."
+        return ""
 
     temps = []
     conditions = Counter()
@@ -700,15 +627,6 @@ def _build_24_hour_summary(weather: Dict[str, Any]) -> str:
                 peak_precip_hour = str(hour.get("time") or "")
                 peak_precip_condition = condition
 
-    start_temp = None
-    end_temp = None
-    for hour in hourly:
-        temp = hour.get("temperature")
-        if isinstance(temp, (int, float)):
-            if start_temp is None:
-                start_temp = int(round(temp))
-            end_temp = int(round(temp))
-
     dominant_condition = ""
     if conditions:
         dominant_condition = conditions.most_common(1)[0][0].lower()
@@ -716,386 +634,240 @@ def _build_24_hour_summary(weather: Dict[str, Any]) -> str:
         dominant_condition = str(weather.get("condition")).lower()
 
     if dominant_condition in {"clear", "mainly clear", "partly cloudy"}:
-        lead = "Next 24 hours: Fair overall"
+        parts = ["Fair"]
     elif dominant_condition:
-        lead = f"Next 24 hours: Mostly {dominant_condition}"
+        parts = [f"Mostly {dominant_condition}"]
     else:
-        lead = "Next 24 hours: Mixed conditions"
+        parts = ["Mixed"]
 
     if temps:
-        low = _format_temperature(min(temps), weather.get("temperature_unit"))
-        high = _format_temperature(max(temps), weather.get("temperature_unit"))
-        trend = ""
-        if start_temp is not None and end_temp is not None:
-            delta = end_temp - start_temp
-            if delta >= 4:
-                trend = " Temperatures trend warmer through the day."
-            elif delta <= -4:
-                trend = " Temperatures trend cooler through the day."
-            else:
-                trend = " Temperatures stay fairly steady."
-        lead = f"{lead}, with temperatures between {low} and {high}.{trend}"
+        parts.append(f"{_format_temperature(min(temps))} to {_format_temperature(max(temps))}")
+        delta = temps[-1] - temps[0]
+        if delta >= 4:
+            parts.append("warming up")
+        elif delta <= -4:
+            parts.append("cooling off")
+    sentence = ", ".join(parts) + "."
+
+    if peak_precip is None or peak_precip < 20:
+        return f"{sentence} Little chance of rain or snow."
+
+    precip_type = _describe_precipitation(peak_precip_condition or dominant_condition)
+    if peak_precip >= 60:
+        chance = "likely"
+    elif peak_precip >= 35:
+        chance = "possible"
     else:
-        lead = f"{lead}."
-
-    if peak_precip is None:
-        precip_line = "Precipitation details are unavailable."
-    elif peak_precip < 20:
-        precip_line = "Little to no precipitation expected."
-    else:
-        precip_type = _describe_precipitation(peak_precip_condition or dominant_condition)
-        if peak_precip >= 60:
-            chance = "likely"
-        elif peak_precip >= 35:
-            chance = "possible"
-        else:
-            chance = "a slight chance"
-
-        if peak_precip_hour:
-            precip_line = (
-                f"Expect {precip_type} {chance} around {peak_precip_hour} "
-                f"(up to {peak_precip}% chance)."
-            )
-        else:
-            precip_line = f"Expect {precip_type} {chance} (up to {peak_precip}% chance)."
-
-    return f"{lead} {precip_line}"
+        chance = "a slight chance"
+    when = f" around {peak_precip_hour}" if peak_precip_hour else ""
+    return f"{sentence} {precip_type} {chance}{when} ({peak_precip}%)."
 
 
-def draw_current_conditions_panel(
-    weather: Dict[str, Any], total_width: int, fonts: Dict[str, Any]
-) -> Image.Image:
-    """Draw current conditions with centered date/location above a full-width box."""
-    if total_width <= 0:
-        return None
-
-    font_caption = fonts.get("regular_sm") or fonts.get("regular")
-    font_body = fonts.get("regular") or font_caption
-    font_sub = fonts.get("semibold") or fonts.get("bold") or font_body
-    font_temp = fonts.get("bold_lg") or fonts.get("bold") or font_body
-    if not all([font_caption, font_body, font_sub, font_temp]):
-        return None
-
-    city = str(weather.get("city") or "LOCATION").upper()
-    section_title = "CURRENT WEATHER"
-    condition = str(weather.get("condition") or "Unavailable")
-    temperature = _format_temperature(weather.get("current"), weather.get("temperature_unit"))
-    high = _format_temperature(weather.get("high"), weather.get("temperature_unit"))
-    low = _format_temperature(weather.get("low"), weather.get("temperature_unit"))
-    stats_line = f"H {high}   L {low}"
-    date_line = format_print_datetime(date_format="%a, %b %d, %Y")
-    icon_type = _get_icon_type(condition)
-
-    date_h = font_caption.getbbox(date_line)[3] - font_caption.getbbox(date_line)[1]
-    city_h = font_sub.getbbox(city)[3] - font_sub.getbbox(city)[1]
-    section_h = font_sub.getbbox(section_title)[3] - font_sub.getbbox(section_title)[1]
-
-    outside_top = 12
-    outside_gap = 4
-    gap_after_city = 24
-    gap_after_section = 8
-    box_height = 108
-    panel_bottom_padding = 2
-    panel_height = (
-        outside_top
-        + date_h
-        + outside_gap
-        + city_h
-        + gap_after_city
-        + section_h
-        + gap_after_section
-        + box_height
-        + panel_bottom_padding
-    )
-    panel = Image.new("1", (total_width, panel_height), 1)
-    draw = ImageDraw.Draw(panel)
-
-    # Date + location + section label above the box.
-    date_y = outside_top
-    city_y = date_y + date_h + outside_gap
-    section_y = city_y + city_h + gap_after_city
-    _draw_centered_text(draw, date_line, total_width // 2, date_y, font_caption)
-    _draw_centered_text(draw, city, total_width // 2, city_y, font_sub)
-    _draw_left_text(draw, section_title, 2, section_y, font_sub)
-
-    # Match grid footprint width (same visual left/right inset as 12-hour and 5-day grids).
-    x0 = 2
-    y0 = section_y + section_h + gap_after_section
-    x1 = total_width - 4
-    y1 = y0 + box_height - 1
-    if x1 <= x0 or y1 <= y0:
-        return None
-
-    draw.rectangle([(x0, y0), (x1, y1)], outline=0, width=1)
-    split_x = x0 + int((x1 - x0) * 0.45)
-    draw.line([(split_x, y0), (split_x, y1)], fill=0, width=1)
-
-    icon_size = 52
-    icon_x = x0 + ((split_x - x0) - icon_size) // 2
-    icon_y = y0 + ((y1 - y0) - icon_size) // 2 - 1
-    draw_icon_on_image(draw, icon_x, icon_y, icon_type, icon_size)
-
-    # Right-side text stack is vertically centered within the middle cell.
-    gap_after_temp = 5
-    gap_after_condition = 3
-    temp_h = font_temp.getbbox(temperature)[3] - font_temp.getbbox(temperature)[1]
-    cond_h = font_body.getbbox(condition)[3] - font_body.getbbox(condition)[1]
-    stats_h = font_caption.getbbox(stats_line)[3] - font_caption.getbbox(stats_line)[1]
-    text_block_h = temp_h + gap_after_temp + cond_h + gap_after_condition + stats_h
-
-    text_cell_top = y0
-    text_cell_bottom = y1
-    text_start_y = text_cell_top + max((text_cell_bottom - text_cell_top - text_block_h) // 2, 0)
-    text_x = split_x + 10
-
-    current_y = text_start_y
-    current_y += _draw_left_text(draw, temperature, text_x, current_y, font_temp)
-    current_y += gap_after_temp
-    current_y += _draw_left_text(draw, condition, text_x, current_y, font_body)
-    current_y += gap_after_condition
-    _draw_left_text(draw, stats_line, text_x, current_y, font_caption)
-
-    return panel
+def _precip_text(precip: Any) -> str:
+    """Only a real chance of rain gets a number, so it stands out."""
+    if isinstance(precip, (int, float)) and precip >= MIN_PRECIP_SHOWN:
+        return f"{int(precip)}%"
+    return ""
 
 
-def draw_weather_forecast_image(
-    forecast: list, total_width: int, fonts: Dict[str, Any]
-) -> Image.Image:
-    """Draw a compact daily forecast image optimized for 58mm receipts."""
-    if not forecast:
-        return None
+def _daily_label(day_data: Dict[str, Any], today) -> str:
+    """'Today' or a weekday, worked out at print time so saved forecasts stay right."""
+    date_iso = day_data.get("date_iso")
+    if date_iso:
+        try:
+            day = datetime.strptime(date_iso, "%Y-%m-%d").date()
+        except ValueError:
+            day = None
+        if day is not None:
+            return "Today" if day == today else day.strftime("%a")
+    return str(day_data.get("day", "--"))
 
-    max_days = 5 if total_width <= 384 else 7
-    visible_forecast = forecast[:max_days]
-    num_days = len(visible_forecast)
-    if num_days == 0:
-        return None
 
-    side_padding = 2
-    content_width = max(total_width - (side_padding * 2), num_days)
-    col_width = max(content_width // num_days, 1)
-    grid_width = col_width * num_days
-    grid_left = (total_width - grid_width) // 2
-    icon_size = 20
-    divider_width = 1
+def visible_daily_forecast(forecast: list, now: datetime, days: int = 5) -> list:
+    """The days to print: from today, or from tomorrow once it's evening."""
+    today = now.date()
+    rows = []
+    for day_data in forecast:
+        date_iso = day_data.get("date_iso")
+        if date_iso:
+            try:
+                day = datetime.strptime(date_iso, "%Y-%m-%d").date()
+            except ValueError:
+                day = None
+            if day is not None and (day < today or (day == today and now.hour >= EVENING_HOUR)):
+                continue
+        rows.append(day_data)
+    return rows[:days]
 
-    font_sm = fonts.get("regular_sm")
-    font_md = fonts.get("regular")
-    font_lg = fonts.get("bold")
-    low_font = font_sm or font_md
 
-    sample_day = "Today"
-    sample_date = "12/31"
-    sample_high = "100"
-    sample_low = "-10"
-    sample_precip = "100%"
-    element_spacing = 7
-    precip_spacing = 5
-    icon_vertical_nudge = 2
-    top_padding = 6
-    bottom_padding = 12
+CHART_LEFT = 14
+CHART_TOP = 36
+CHART_BOTTOM = 130
+CHART_AXIS = 150
+RAIN_TOP = 176
+RAIN_BASE = 214
+RAIN_MAX = 34
 
-    day_text_h = (
-        (font_sm.getbbox(sample_day)[3] - font_sm.getbbox(sample_day)[1]) if font_sm else 10
-    )
-    date_text_h = (
-        (font_sm.getbbox(sample_date)[3] - font_sm.getbbox(sample_date)[1]) if font_sm else 10
-    )
-    high_text_h = (
-        (font_lg.getbbox(sample_high)[3] - font_lg.getbbox(sample_high)[1]) if font_lg else 16
-    )
-    low_text_h = (
-        (low_font.getbbox(sample_low)[3] - low_font.getbbox(sample_low)[1]) if low_font else 14
-    )
-    precip_text_h = (
-        (font_sm.getbbox(sample_precip)[3] - font_sm.getbbox(sample_precip)[1]) if font_sm else 10
-    )
+WEATHER_ICON_FILES = {"rain": "cloud-rain", "snow": "cloud-snow", "storm": "cloud-lightning"}
 
-    # Fixed row anchors keep each cell aligned, regardless of glyph-specific descenders.
-    day_y = top_padding
-    date_y = day_y + day_text_h + 2
-    high_y = date_y + date_text_h + element_spacing
-    low_y = high_y + high_text_h + element_spacing
-    icon_y = low_y + low_text_h + element_spacing + icon_vertical_nudge
-    precip_y = icon_y + icon_size + precip_spacing
 
-    day_height = precip_y + precip_text_h + bottom_padding
+def _icon_file(icon_type: str) -> str:
+    return WEATHER_ICON_FILES.get(icon_type, icon_type)
 
-    image = Image.new("1", (total_width, day_height), 1)
-    draw = ImageDraw.Draw(image)
 
-    border_left = grid_left
-    border_right = grid_left + grid_width - 1
-    draw.rectangle([(border_left, 0), (border_right, day_height - 1)], outline=0, width=1)
-
-    for i, day_data in enumerate(visible_forecast):
-        col_x = grid_left + (i * col_width)
-        col_center = col_x + col_width // 2
-        col_right = col_x + col_width
-
-        day_label = day_data.get("day", "--")
-        date_label = day_data.get("date", "")
-
-        if font_sm:
-            _draw_centered_text(draw, day_label, col_center, day_y, font_sm)
-            if date_label:
-                _draw_centered_text(draw, date_label, col_center, date_y, font_sm)
-
-        high = day_data.get("high", "--")
-        high_str = _format_temperature(high)
-        if font_lg:
-            _draw_centered_text(draw, high_str, col_center, high_y, font_lg)
-
-        low = day_data.get("low", "--")
-        low_str = _format_temperature(low)
-        if low_font:
-            _draw_centered_text(draw, low_str, col_center, low_y, low_font)
-
-        icon_x = col_center - icon_size // 2
-        icon_type = _get_icon_type(day_data.get("condition", ""))
-        draw_icon_on_image(draw, icon_x, icon_y, icon_type, icon_size)
-
-        precip = day_data.get("precipitation")
-        precip_value = precip if precip is not None else 0
-        if font_sm:
-            _draw_centered_text(draw, f"{precip_value}%", col_center, precip_y, font_sm)
-
-        if i < num_days - 1:
-            draw.line(
-                [
-                    (col_right - divider_width // 2, 0),
-                    (col_right - divider_width // 2, day_height - 1),
-                ],
-                fill=0,
-                width=divider_width,
-            )
-
+def draw_now_line(weather: Dict[str, Any], width: int) -> Image.Image:
+    """'34° sunny now' on the left, the place on the right."""
+    big = rd.font("bold", 24)
+    body = rd.font("medium", 18)
+    plain = rd.font("regular", 18)
+    temp = _format_temperature(weather.get("current"))
+    condition = str(weather.get("condition") or "").strip().lower()
+    words = f" {condition} now" if condition else ""
+    city = rd.clean(str(weather.get("city") or ""), plain)
+    used = rd.width_of(temp, big) + rd.width_of(words, body)
+    two_lines = city and used + rd.width_of(city, plain) + 12 > width
+    image, draw = rd.canvas(width, 56 if two_lines else 30)
+    rd.text(draw, (0, 24), temp, big, anchor="ls")
+    rd.text(draw, (rd.width_of(temp, big), 24), words, body, anchor="ls")
+    if city:
+        rd.text(draw, (width, 50 if two_lines else 24), city, plain, anchor="rs")
     return image
 
 
-def draw_hourly_forecast_image(
-    hourly_forecast: list, total_width: int, fonts: Dict[str, Any]
-) -> Image.Image:
-    """Draw a compact 12-hour forecast image."""
-    if not hourly_forecast:
-        return None
+def _hour_label(hour_data: Dict[str, Any]) -> str:
+    """'6a', '12p' on 12-hour clocks; '06', '12' on 24-hour clocks."""
+    try:
+        hour = int(hour_data.get("hour"))
+    except (TypeError, ValueError):
+        return str(hour_data.get("time") or "").replace(" AM", "a").replace(" PM", "p")
+    if app.config.settings.time_format == "24h":
+        return f"{hour:02d}"
+    return f"{hour % 12 or 12}{'a' if hour < 12 else 'p'}"
 
-    visible_hours = hourly_forecast[:12]
-    if not visible_hours:
-        return None
 
-    hours_per_row = 3
-    num_rows = (len(visible_hours) + hours_per_row - 1) // hours_per_row
-    hour_spacing = 0
-    side_padding = 2
-    available_width = max(total_width - (side_padding * 2), hours_per_row)
-    col_width = max(
-        (available_width - ((hours_per_row - 1) * hour_spacing)) // hours_per_row, 1
-    )
-    grid_width = (hours_per_row * col_width) + ((hours_per_row - 1) * hour_spacing)
-    icon_size = 20
-    top_padding = 6
-    between_blocks = 6
-    bottom_padding = 12
-    row_spacing = 0
-    icon_vertical_nudge = 2
+def draw_hourly_chart(hourly: list, width: int) -> Image.Image:
+    """The next 24 hours: a temperature curve with every third hour marked and
+    labelled, the hours along the bottom, then the chance of rain as bars."""
+    hours = hourly[:24]
+    temps = []
+    for hour in hours:
+        value = hour.get("temperature")
+        temps.append(float(value) if isinstance(value, (int, float)) else None)
+    known = [t for t in temps if t is not None]
+    if not known:
+        known = [0.0]
+    low, high = min(known), max(known)
+    spread = max(high - low, 1.0)
+    count = len(hours)
+    step = (width - 2 * CHART_LEFT) / max(1, count - 1)
 
-    if num_rows == 0:
-        return None
+    rain = [h.get("precipitation") if isinstance(h.get("precipitation"), (int, float)) else 0 for h in hours]
+    has_rain = any(p >= MIN_PRECIP_SHOWN for p in rain)
+    height = (RAIN_BASE + 2) if has_rain else (CHART_AXIS + 22)
+    image, draw = rd.canvas(width, height)
 
-    font_sm = fonts.get("regular_sm")
-    font_md = fonts.get("regular")
+    def xy(index: int):
+        value = temps[index] if temps[index] is not None else low
+        y = CHART_BOTTOM - (value - low) / spread * (CHART_BOTTOM - CHART_TOP)
+        if high == low:
+            y = (CHART_TOP + CHART_BOTTOM) / 2
+        return (CHART_LEFT + index * step, y)
 
-    sample_time = "12 PM"
-    sample_temp = "100"
-    sample_precip = "100%"
-    time_height = (
-        (font_sm.getbbox(sample_time)[3] - font_sm.getbbox(sample_time)[1]) if font_sm else 10
-    )
-    temp_height = (
-        (font_md.getbbox(sample_temp)[3] - font_md.getbbox(sample_temp)[1]) if font_md else 12
-    )
-    precip_height = (
-        (font_sm.getbbox(sample_precip)[3] - font_sm.getbbox(sample_precip)[1]) if font_sm else 10
-    )
-    entry_height = (
-        top_padding
-        + time_height
-        + between_blocks
-        + icon_size
-        + between_blocks
-        + temp_height
-        + between_blocks
-        + precip_height
-        + bottom_padding
-    )
-    total_height = (num_rows * entry_height) + ((num_rows - 1) * row_spacing)
+    points = [xy(i) for i in range(count)]
+    # A light dot fill under the curve.
+    fill = Image.new("1", (width, height), 1)
+    fill_draw = ImageDraw.Draw(fill)
+    fill_draw.polygon(points + [(points[-1][0], CHART_AXIS), (points[0][0], CHART_AXIS)], fill=0)
+    fill_pixels = fill.load()
+    pixels = image.load()
+    for y in range(0, CHART_AXIS, 4):
+        for x in range((y // 4) % 2 * 4, width, 8):
+            if fill_pixels[x, y] == 0:
+                for dx in (0, 1):
+                    for dy in (0, 1):
+                        if x + dx < width:
+                            pixels[x + dx, y + dy] = 0
+    rd.smooth_path(image, points, width=3)
 
-    image = Image.new("1", (total_width, total_height), 1)
-    draw = ImageDraw.Draw(image)
+    label_font = rd.font("bold", 15)
+    hour_font = rd.font("medium", 15)
+    for index in range(0, count, 3):
+        x, y = points[index]
+        draw.ellipse([x - 4, y - 4, x + 4, y + 4], fill=rd.WHITE, outline=rd.BLACK, width=2)
+        if temps[index] is not None:
+            label = _format_temperature(temps[index])
+            half = rd.width_of(label, label_font) / 2
+            lx = min(max(x, half), width - half)
+            # Clear the curve on both sides of the point, not just the point.
+            near = [points[j][1] for j in range(max(0, index - 1), min(count, index + 2))]
+            rd.text(draw, (lx, min(near) - 10), label, label_font, anchor="ms")
 
-    left_margin = (total_width - grid_width) // 2
-    actual_col_positions = []
-    for col in range(hours_per_row):
-        col_x = col * (col_width + hour_spacing) + left_margin
-        actual_col_positions.append(col_x)
+    rd.rule(draw, 0, width, CHART_AXIS)
+    labelled = []
+    for index, hour in enumerate(hours):
+        try:
+            on_the_six = int(hour.get("hour")) % 6 == 0
+        except (TypeError, ValueError):
+            on_the_six = index % 6 == 0
+        if index == 0 or (on_the_six and (not labelled or index - labelled[-1] >= 3)):
+            labelled.append(index)
+    if labelled and count - 1 - labelled[-1] >= 3:
+        labelled.append(count - 1)
+    for index in labelled:
+        label = _hour_label(hours[index])
+        half = rd.width_of(label, hour_font) / 2
+        x = min(max(points[index][0], half), width - half)
+        rd.text(draw, (x, CHART_AXIS + 18), label, hour_font, anchor="ms")
 
-    leftmost_x = actual_col_positions[0]
-    rightmost_x = actual_col_positions[-1] + col_width
+    if has_rain:
+        rd.text(draw, (0, RAIN_TOP + 10), "RAIN", label_font, anchor="ls")
+        rd.rule(draw, 0, width, RAIN_BASE)
+        bar = max(4, int(step) - 3)
+        for index, chance in enumerate(rain):
+            if chance < 5:
+                continue
+            bar_height = max(3, int(round(chance / 100 * RAIN_MAX)))
+            x0 = int(points[index][0] - bar / 2)
+            top = RAIN_BASE - bar_height
+            draw.rectangle([x0, top, x0 + bar - 1, RAIN_BASE - 1], outline=rd.BLACK, width=2)
+            for yy in range(top + 2, RAIN_BASE - 2):
+                for xx in range(x0 + 2, x0 + bar - 2):
+                    if (xx + yy) % 4 < 2 and (xx // 2 + yy // 2) % 2 == 0:
+                        pixels[xx, yy] = 0
+    return image
 
-    draw.rectangle([(leftmost_x, 0), (rightmost_x - 1, total_height - 1)], outline=0, width=1)
 
-    for row in range(1, num_rows):
-        line_y = row * (entry_height + row_spacing)
-        draw.line([(leftmost_x, line_y), (rightmost_x - 1, line_y)], fill=0, width=1)
-
-    for col in range(1, hours_per_row):
-        line_x = actual_col_positions[col]
-        draw.line([(line_x, 0), (line_x, total_height - 1)], fill=0, width=1)
-
-    for row in range(num_rows):
-        row_y = row * (entry_height + row_spacing)
-        start_idx = row * hours_per_row
-        end_idx = min(start_idx + hours_per_row, len(visible_hours))
-
-        # Fixed row anchors avoid per-value vertical drift.
-        time_y = row_y + top_padding
-        icon_y = time_y + time_height + between_blocks + icon_vertical_nudge
-        temp_y = icon_y + icon_size + between_blocks
-        precip_y = temp_y + temp_height + between_blocks
-
-        for col in range(start_idx, end_idx):
-            hour_data = visible_hours[col]
-            col_idx = col - start_idx
-            col_x = col_idx * (col_width + hour_spacing) + left_margin
-            col_center = col_x + col_width // 2
-
-            time_str = hour_data.get("time", "--")
-            if font_sm:
-                _draw_centered_text(draw, time_str, col_center, time_y, font_sm)
-
-            icon_x = col_center - icon_size // 2
-            icon_type = _get_icon_type(hour_data.get("condition", ""))
-            draw_icon_on_image(draw, icon_x, icon_y, icon_type, icon_size)
-
-            temp = hour_data.get("temperature", "--")
-            temp_str = _format_temperature(temp)
-            if font_md:
-                _draw_centered_text(draw, temp_str, col_center, temp_y, font_md)
-
-            precip = hour_data.get("precipitation")
-            precip_value = precip if precip is not None else 0
-            if font_sm:
-                precip_str = f"{precip_value}%"
-                _draw_centered_text(draw, precip_str, col_center, precip_y, font_sm)
-
+def draw_daily_columns(daily: list, width: int, today) -> Image.Image:
+    """Up to five days across: the day, an icon, the high in bold, the low, and the
+    chance of rain when there's a real one."""
+    days = daily[:5]
+    column = width / max(1, len(days))
+    name_font = rd.font("bold", 18)
+    high_font = rd.font("bold", 18)
+    low_font = rd.font("regular", 18)
+    rain_font = rd.font("medium", 15)
+    has_rain = any(_precip_text(day.get("precipitation")) for day in days)
+    image, draw = rd.canvas(width, 112 + (20 if has_rain else 0))
+    for index, day in enumerate(days):
+        centre = int(column * index + column / 2)
+        rd.text(draw, (centre, 18), _daily_label(day, today), name_font, anchor="ms")
+        icon_type = _icon_file(_day_icon_type(str(day.get("condition") or "")))
+        rd.paste_icon(image, icon_type, 30, centre - 15, 26)
+        rd.text(draw, (centre, 80), _format_temperature(day.get("high")), high_font, anchor="ms")
+        rd.text(draw, (centre, 104), _format_temperature(day.get("low")), low_font, anchor="ms")
+        chance = _precip_text(day.get("precipitation"))
+        if chance:
+            text_width = rd.width_of(chance, rain_font)
+            left = centre - (text_width + 16) // 2
+            rd.paste_icon(image, "drop", 14, left, 112)
+            rd.text(draw, (left + 16, 125), chance, rain_font, anchor="ls")
     return image
 
 
 @register_module(
     type_id="weather",
     label="Weather Forecast",
-    description="Current conditions, 24-hour, and 7-day forecast",
+    description="Current conditions and the forecast for the next hours and days",
     icon="cloud-sun",
     offline=False,
     category="content",
@@ -1117,10 +889,35 @@ def draw_hourly_forecast_image(
             },
             "temperature_unit": {
                 "type": "string",
-                "title": "Temperature Unit",
+                "title": "Temperature",
                 "enum": ["fahrenheit", "celsius"],
+                "enumNames": ["Fahrenheit (\u00b0F)", "Celsius (\u00b0C)"],
                 "default": "fahrenheit"
-            }
+            },
+            "show_current": {
+                "type": "boolean",
+                "title": "Current conditions",
+                "description": "The temperature and sky right now",
+                "default": True,
+            },
+            "show_summary": {
+                "type": "boolean",
+                "title": "24-hour summary",
+                "description": "One sentence about the day ahead",
+                "default": True,
+            },
+            "show_hourly": {
+                "type": "boolean",
+                "title": "24-hour chart",
+                "description": "The temperature hour by hour, with the chance of rain under it",
+                "default": True,
+            },
+            "show_daily": {
+                "type": "boolean",
+                "title": "5-day forecast",
+                "description": "Highs, lows and chance of rain. After 6 PM it starts tomorrow.",
+                "default": True,
+            },
         },
     },
     ui_schema={"location": {"ui:widget": "location-search"}},
@@ -1152,77 +949,56 @@ def format_weather_receipt(
         weather.get("hourly_forecast", []),
     )
 
-    # Header
-    printer.print_header(module_name or "WEATHER", icon="cloud-sun")
+    saved_at = None
+    if not weather.get("ok", True):
+        logger.warning(
+            "Weather unavailable: city=%s error=%s", weather.get("city"), weather.get("error")
+        )
+        saved = last_good.load(_last_good_key(config), max_age=LAST_GOOD_MAX_AGE)
+        if saved:
+            weather, saved_at = saved
+            weather["hourly_forecast"] = _normalize_hourly_forecast_for_print(
+                weather.get("hourly_forecast", []),
+            )
+
+    config = config or {}
+    show = {section: config.get(f"show_{section}", True) is not False for section in SECTIONS}
+
+    print_top(printer, module_name or "WEATHER", icon="cloud-sun", saved_at=saved_at)
 
     if not weather.get("ok", True):
-        printer.print_caption(format_print_datetime())
-        printer.print_line()
-        printer.print_subheader((weather.get("city") or "LOCATION").upper())
-        printer.print_body("Forecast unavailable.")
-        printer.print_caption("Could not load fresh weather data.")
-        error = weather.get("error")
-        if error:
-            printer.print_caption(str(error)[:96])
-        printer.feed(1)
-        logger.warning(
-            "Weather receipt printed unavailable state: city=%s error=%s",
-            weather.get("city"),
-            weather.get("error"),
-        )
+        print_offline(printer, "the weather service")
         return
 
-    printer_width = getattr(
-        printer,
-        "_get_content_width",
-        lambda: getattr(printer, "PRINTER_WIDTH_DOTS", 384),
-    )()
+    unit = weather.get("temperature_unit")
 
-    # Get fonts from printer for image generation
-    # Note: Accessing internal _get_font is acceptable for system fonts
-    fonts = {
-        "regular_sm": getattr(printer, "_get_font", lambda s: None)("regular_sm"),
-        "regular": getattr(printer, "_get_font", lambda s: None)("regular"),
-        "bold": getattr(printer, "_get_font", lambda s: None)("bold"),
-        "bold_lg": getattr(printer, "_get_font", lambda s: None)("bold_lg"),
-        "semibold": getattr(printer, "_get_font", lambda s: None)("semibold"),
-    }
-
-    panel_image = draw_current_conditions_panel(weather, printer_width, fonts)
-    if panel_image:
-        printer.print_image(panel_image)
-    else:
-        # Fallback to text-only output if panel render fails.
-        printer.print_subheader((weather.get("city") or "LOCATION").upper())
-        printer.print_text(_format_temperature(weather.get("current"), weather.get("temperature_unit")), "bold_lg")
-        printer.print_body(weather.get("condition") or "Unavailable")
-        printer.print_body(
-            f"High {_format_temperature(weather.get('high'), weather.get("temperature_unit"))} | "
-            f"Low {_format_temperature(weather.get('low'), weather.get("temperature_unit"))}"
+    if show["current"]:
+        print_drawn(
+            printer,
+            lambda width: draw_now_line(weather, width),
+            text=f"{_format_temperature(weather.get('current'), unit)} {weather.get('condition') or ''} · {weather.get('city') or ''}",
         )
-    printer.print_body(_build_24_hour_summary(weather))
-    printer.feed(1)
 
-    # 12-Hour Forecast
+    if show["summary"]:
+        summary = _build_24_hour_summary(weather)
+        if summary:
+            printer.print_caption(summary)
+
     hourly_forecast = weather.get("hourly_forecast", [])
-    if hourly_forecast:
-        printer.print_subheader("12-HOUR FORECAST")
+    if show["hourly"] and len(hourly_forecast) >= 2:
+        print_section(printer, "Next 24 hours")
+        print_drawn(printer, lambda width: draw_hourly_chart(hourly_forecast, width))
 
-        # Turn generic forecast data into an image
-        hourly_image = draw_hourly_forecast_image(hourly_forecast, printer_width, fonts)
-        if hourly_image:
-            printer.print_image(hourly_image)
-
-        printer.feed(1)
-
-    # 5-Day Forecast
-    forecast = weather.get("forecast", [])
-    if forecast:
-        printer.print_subheader("5-DAY FORECAST")
-
-        # Turn generic forecast data into an image
-        daily_image = draw_weather_forecast_image(forecast, printer_width, fonts)
-        if daily_image:
-            printer.print_image(daily_image)
-
-        printer.feed(1)
+    daily = visible_daily_forecast(weather.get("forecast", []), current_datetime())
+    if show["daily"] and daily:
+        title = "Next 5 days" if _daily_label(daily[0], current_date()) != "Today" else "5-day forecast"
+        print_section(printer, title)
+        today = current_date()
+        print_drawn(
+            printer,
+            lambda width: draw_daily_columns(daily, width, today),
+            text="\n".join(
+                f"{_daily_label(day, today)} {_format_temperature(day.get('high'))} {_format_temperature(day.get('low'))}"
+                for day in daily
+            ),
+        )

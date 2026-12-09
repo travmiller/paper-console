@@ -17,7 +17,7 @@ Example usage:
         offline=True,
     )
     def format_my_module_receipt(printer, config, module_name):
-        printer.print_header(module_name or "MY MODULE")
+        print_top(printer, module_name or "My module", icon="star")  # from app.receipt
         printer.print_body("Hello from my module!")
 """
 

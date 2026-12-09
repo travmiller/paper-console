@@ -6,7 +6,8 @@ from typing import List, Dict, Tuple, Optional, Any
 import string
 from PIL import Image, ImageDraw, ImageFont
 from app.module_registry import register_module
-from app.config import format_print_datetime
+from app.receipt import print_divider, print_section, print_top
+from app.receipt_notices import print_notice
 
 logger = logging.getLogger(__name__)
 
@@ -273,60 +274,78 @@ def render_crossword_grid(generator: CrosswordGenerator, cell_size: int, font_pa
         h = len(wp['word']) if wp['dir'] == "down" else 1
         max_y = max(max_y, wp['y'] + h)
     
-    # Add 1 row margin
-    start_y = max(0, min_y - 1)
-    end_y = min(generator.height, max_y + 1)
+    # Crop to the rows that hold answers; blank squares print as white paper.
+    start_y = min_y
+    end_y = min(generator.height, max_y)
     used_rows = end_y - start_y
 
-    img_w = generator.width * cell_size + 2
-    img_h = used_rows * cell_size + 2
-    
-    # Start with a black image (0 = black) to form the blocks and grid lines
-    img = Image.new("1", (img_w, img_h), 0)
+    line = 2
+    img_w = generator.width * cell_size + line
+    img_h = used_rows * cell_size + line
+
+    # White paper: only answer squares are drawn, each outlined so neighbours share a
+    # 2-dot line. Blocked squares stay blank instead of solid black.
+    img = Image.new("1", (img_w, img_h), 1)
     draw = ImageDraw.Draw(img)
-    
-    # Load a small font for numbers
+
     try:
-        num_font = ImageFont.truetype(font_path, max(8, cell_size // 3)) if font_path else ImageFont.load_default()
-    except:
+        num_font = ImageFont.truetype(font_path, max(10, cell_size // 3)) if font_path else ImageFont.load_default()
+    except Exception:
         num_font = ImageFont.load_default()
 
-    # Draw white squares for letters
     for y in range(start_y, end_y):
         for x in range(generator.width):
             if generator.grid[y][x] != ' ':
-                # Draw white inset (1 = white)
-                # This leaves a black border around each white square
-                x0 = x * cell_size + 2
-                y0 = (y - start_y) * cell_size + 2
-                x1 = (x + 1) * cell_size - 1
-                y1 = (y - start_y + 1) * cell_size - 1
-                draw.rectangle([x0, y0, x1, y1], fill=1)
+                x0 = x * cell_size
+                y0 = (y - start_y) * cell_size
+                draw.rectangle(
+                    [x0, y0, x0 + cell_size + line - 1, y0 + cell_size + line - 1],
+                    outline=0,
+                    width=line,
+                )
 
-    # Draw numbers
-    # We need to know which cells have a number
     num_map = {}
     for wp in generator.words_placed:
         num_map[(wp['x'], wp['y'] - start_y)] = wp['num']
-        
+
     for (x, y), num in num_map.items():
-        draw.text((x * cell_size + 4, y * cell_size + 3), str(num), font=num_font, fill=0)
-        
+        draw.text((x * cell_size + line + 3, y * cell_size + line + 1), str(num), font=num_font, fill=0)
+
     return img
+
+
+def print_upside_down(printer, text: str) -> None:
+    """Print small text rotated 180 degrees, the puzzle-book way to hide answers."""
+    get_font = getattr(printer, "_get_font", None)
+    font = get_font("regular_sm") if callable(get_font) else None
+    wrap = getattr(printer, "_wrap_text_by_width", None)
+    width = getattr(printer, "PRINTER_WIDTH_DOTS", 384)
+    if font is None or not callable(wrap) or not hasattr(printer, "print_image"):
+        printer.print_caption(text)
+        return
+    lines = wrap(text, font, width - 8)
+    line_height = int(font.size * 1.3)
+    image = Image.new("1", (width, line_height * len(lines) + 4), 1)
+    draw = ImageDraw.Draw(image)
+    for index, line in enumerate(lines):
+        draw.text((4, 2 + index * line_height), line, font=font, fill=0)
+    printer.print_image(image.rotate(180))
+
 
 @register_module(
     type_id="crossword",
     label="Crossword",
-    description="Generates a crossword puzzle",
+    description="A small crossword. The answers print upside down at the bottom.",
     icon="grid-nine",
     offline=True,
     category="puzzles",
     config_schema={
         "type": "object",
+        "description": "A small crossword with the answers printed upside down at the bottom. No internet needed.",
         "properties": {
             "num_words": {
                 "type": "integer",
-                "title": "Number of Words",
+                "title": "Words in the puzzle",
                 "default": DEFAULT_NUM_WORDS,
                 "minimum": MIN_NUM_WORDS,
                 "maximum": MAX_NUM_WORDS
@@ -369,8 +388,8 @@ def execute_crossword(printer, config: Dict[str, Any], module_name: str = None):
                         easy_pool.append((w, h))
     except Exception as e:
         logger.error(f"Failed to load crossword words: {e}")
-        printer.print_header(module_name or "CROSSWORD", icon="grid-nine")
-        printer.print_body("Error: Could not load word list.")
+        print_top(printer, module_name or "CROSSWORD", icon="grid-nine")
+        print_notice(printer, "Can't load the word list.", "Try again, or install the latest update in Settings.")
         return
     
     # 2. Select words based on difficulty
@@ -385,8 +404,8 @@ def execute_crossword(printer, config: Dict[str, Any], module_name: str = None):
         word_pool = random.sample(easy_pool, sample_size) + random.sample(hard_pool, sample_size)
 
     if not word_pool:
-        printer.print_header(module_name or "CROSSWORD", icon="grid-nine")
-        printer.print_body("Error: Word list is empty.")
+        print_top(printer, module_name or "CROSSWORD", icon="grid-nine")
+        print_notice(printer, "The word list is empty.", "Try again, or install the latest update in Settings.")
         return
 
     # 3. Generate Puzzle
@@ -395,54 +414,38 @@ def execute_crossword(printer, config: Dict[str, Any], module_name: str = None):
     gen.generate(list(word_pool), num_words)
     
     if not gen.words_placed:
-        printer.print_header(module_name or "CROSSWORD", icon="grid-nine")
-        printer.print_body("Could not generate a puzzle layout.")
+        print_top(printer, module_name or "CROSSWORD", icon="grid-nine")
+        print_notice(printer, "Couldn't fit a puzzle this time.", "Press the button to try again.")
         return
 
     # 4. Print Header
-    printer.print_header(module_name or "CROSSWORD", icon="grid-nine")
-    printer.print_caption(format_print_datetime())
-    printer.print_subheader(f"Level: {difficulty}")
-    printer.feed(1)
+    print_top(printer, module_name or "CROSSWORD", icon="grid-nine", tag=str(difficulty))
 
     # 5. Print Grid
-    # Get font path from driver if possible to match styles
     font_path = None
     if hasattr(printer, "_get_font"):
-        # Attempt to find the path of a loaded font
-        f = printer._get_font("regular")
+        f = printer._get_font("bold")
         if hasattr(f, "path"):
             font_path = f.path
-            
+
     grid_img = render_crossword_grid(gen, block_size, font_path)
     printer.print_image(grid_img)
-    printer.feed(1)
 
     # 6. Print Clues
     across = [w for w in gen.words_placed if w['dir'] == "across"]
     down = [w for w in gen.words_placed if w['dir'] == "down"]
 
-    if across:
-        printer.print_bold("ACROSS")
-        for clue in sorted(across, key=lambda x: x['num']):
-            printer.print_body(f"{clue['num']}. {clue['hint']}")
-        printer.feed(1)
+    for title, clues in (("Across", across), ("Down", down)):
+        if not clues:
+            continue
+        print_section(printer, title)
+        for clue in sorted(clues, key=lambda x: x['num']):
+            printer.print_list_item(f"{clue['hint']} ({len(clue['word'])})", marker="number", label=f"{clue['num']}")
 
-    if down:
-        printer.print_bold("DOWN")
-        for clue in sorted(down, key=lambda x: x['num']):
-            printer.print_body(f"{clue['num']}. {clue['hint']}")
-        printer.feed(1)
-
-    # 7. Print Answer Key
-    printer.print_line()
-    printer.print_caption("Solution hidden below...")
-    printer.feed(10)
-    
-    # Compact answer string
-    answers = []
-    for clue in sorted(gen.words_placed, key=lambda x: x['num']):
-        answers.append(f"{clue['num']}{clue['dir'][0].upper()}:{clue['word']}")
-    
-    printer.print_caption("ANSWERS: " + ", ".join(answers))
-    printer.feed(1)
+    # 7. Answers, upside down so they don't give anything away at a glance.
+    answers = [
+        f"{clue['num']} {clue['dir'].capitalize()}: {clue['word']}"
+        for clue in sorted(gen.words_placed, key=lambda x: (x['num'], x['dir']))
+    ]
+    print_divider(printer)
+    print_upside_down(printer, "Answers: " + ", ".join(answers))

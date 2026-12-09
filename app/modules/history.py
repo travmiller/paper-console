@@ -2,9 +2,11 @@ import json
 from typing import Dict, Any, List
 from pathlib import Path
 from datetime import date, datetime
-from app.utils import wrap_text, wrap_text_pixels
 from app.config import current_date
-from PIL import Image, ImageDraw
+from app import receipt_draw as rd
+from app.receipt import print_drawn, print_headline, print_section, print_top
+from app.receipt_notices import print_notice
+from app.fresh_pick import pick_fresh
 from app.module_registry import register_module
 
 # One file per month (01.json ... 12.json), built by scripts/datasets/build_history.py
@@ -76,8 +78,16 @@ def _resolve_reference_date(config: Dict[str, Any] | None) -> date:
     category="content",
     config_schema={
         "type": "object",
+        "description": "Events that happened on today's date in past years. No internet needed.",
         "properties": {
-            "count": {"type": "integer", "title": "Number of Events", "default": 1}
+            "count": {
+                "type": "integer",
+                "title": "Events to print",
+                "description": "Firsts, inventions and premieres come first.",
+                "default": 1,
+                "minimum": 1,
+                "maximum": 10,
+            }
         }
     }
 )
@@ -97,24 +107,24 @@ def format_history_receipt(
         except:
             pass
 
-    import random
     if len(events) > count:
         if config and config.get("reference_date"):
             selected_events = events[:count]
         else:
             pool = events[: max(_highlight_count(target_date), count)]
-            selected_events = random.sample(pool, count)
+            selected_events = pick_fresh("history", pool, count)
     else:
         selected_events = events
 
     # Header
-    printer.print_header(module_name or "ON THIS DAY", icon="hourglass")
-    printer.print_caption(target_date.strftime("%B %d, %Y"))
-    printer.print_line()
+    date_text = None
+    if target_date != current_date():
+        # Events come from many years, so name the day without a year or weekday.
+        date_text = f"{target_date.strftime('%B')} {target_date.day}"
+    print_top(printer, module_name or "ON THIS DAY", icon="hourglass", date_text=date_text)
 
     if not selected_events:
-        printer.print_body("No historical records")
-        printer.print_body("found for today.")
+        print_notice(printer, "Nothing on record for this day.", "Try again tomorrow.")
     else:
         # Prepare timeline items
         timeline_items = []
@@ -153,111 +163,53 @@ def format_history_receipt(
             
             timeline_items.append({"year": year, "text": description})
 
-        timeline_items.sort(key=lambda item: item["year"])
+        # The first pick leads under its big year; the rest follow on a timeline.
+        lead, rest = timeline_items[0], sorted(timeline_items[1:], key=lambda item: item["year"])
+        if lead["year"]:
+            print_headline(printer, str(lead["year"]), size=96, line=96, align="center", space_after=0)
+            today = current_date()
+            ago = today.year - lead["year"]
+            if ago > 0:
+                caption = f"{ago} years ago today" if target_date == today else f"{ago} years ago"
+                print_drawn(printer, lambda width: _centred_line(width, caption), space_after=12, text=caption)
+        print_headline(printer, lead["text"], size=18, line=24, align="center", space_after=0)
+        if rest:
+            print_section(printer, f"Also on {target_date.strftime('%b')} {target_date.day}")
+            print_drawn(
+                printer,
+                lambda width: _render_timeline(width, rest),
+                text="\n".join(f"{item['year']} {item['text']}" for item in rest),
+            )
 
-        # Print timeline graphic
-        # Print timeline graphic
-        width = getattr(printer, "PRINTER_WIDTH_DOTS", 384)
-        regular_font = getattr(printer, "_get_font", lambda s: None)("regular")
-        
-        img = draw_timeline_image(
-            width, 
-            timeline_items, 
-            item_height=24, 
-            font=regular_font
-        )
-        printer.print_image(img)
+
+def _centred_line(width: int, text: str):
+    fnt = rd.font("regular", 18)
+    image, draw = rd.canvas(width, 24)
+    rd.text(draw, (width // 2, 18), rd.clean(text, fnt), fnt, anchor="ms")
+    return image
 
 
-def draw_timeline_image(
-    width: int, 
-    items: list, 
-    item_height: int, 
-    font
-) -> Image.Image:
-    """Draw a timeline graphic to an image."""
-    
-    # Calculate total height first (to create image)
-    total_height = 0
-    # Line height default
-    line_height = getattr(font, "size", 24) if font else 24
-    
-    # We need to calculate height for each item to know total image height
-    item_heights = []
-    
+def _render_timeline(width: int, items):
+    """Events down a vertical line, each with a ring, its year in bold, then the text."""
+    year_font = rd.font("bold", 18)
+    body_font = rd.font("medium", 18)
+    text_x = 24
+    blocks = []
     for item in items:
-        # Calculate year width
-        year = str(item.get("year", ""))
-        year_width = 0
-        if font and year and year != "0":
-            try:
-                bbox = font.getbbox(year)
-                year_width = bbox[2] - bbox[0] if bbox else len(year) * 8
-            except:
-                year_width = len(year) * 8
-        
-        # Position vertical line after year with padding
-        line_x = year_width + 12
-        text_x = line_x + 10
-        
-        # Calculate available width for text
-        max_text_width = width - text_x - 10
-        
-        # Calculate text height
-        text = item.get("text", "")
-        if font and text:
-            wrapped_lines = wrap_text_pixels(text, font, max_text_width)
-            actual_height = max(item_height, (len(wrapped_lines) * line_height) + 8)
-        else:
-            actual_height = item_height
-            
-        item_heights.append(actual_height)
-        total_height += actual_height
-        
-    # Create image
-    img = Image.new("1", (width, total_height), 1)  # White background
-    draw = ImageDraw.Draw(img)
-    
-    current_y = 0
-    x = 0
-    
-    for i, item in enumerate(items):
-        item_y = current_y
-        actual_height = item_heights[i]
-        
-        # Draw year label
-        year = str(item.get("year", ""))
-        year_width = 0
-        if font and year and year != "0":
-            try:
-                bbox = font.getbbox(year)
-                year_width = bbox[2] - bbox[0] if bbox else len(year) * 8
-            except:
-                year_width = len(year) * 8
-            draw.text((x, item_y - 4), year, font=font, fill=0)
-            
-        # Draw vertical line
-        line_x = x + year_width + 12
-        text_x = line_x + 10
-        max_text_width = width - text_x - 10
-        
-        # Draw text
-        text = item.get("text", "")
-        if font and text:
-            wrapped_lines = wrap_text_pixels(text, font, max_text_width)
-            text_y = item_y - 4
-            for line in wrapped_lines:
-                if line.strip():
-                    draw.text((text_x, text_y), line, font=font, fill=0)
-                    text_y += line_height
-        elif text:
-            draw.text((text_x, item_y - 4), text, fill=0)
-            
-        # Draw vertical timeline line to next item (if not last item)
-        if i < len(items) - 1:
-            line_end_y = item_y + actual_height
-            draw.line([(line_x, item_y), (line_x, line_end_y)], fill=0, width=2)
-            
-        current_y += actual_height
-        
-    return img
+        lines = [(str(item["year"]) if item["year"] else "", year_font)]
+        lines += [(line, body_font) for line in rd.wrap(rd.clean(item["text"], body_font), body_font, width - text_x)]
+        blocks.append(lines)
+    height = sum(len(lines) * 24 + 10 for lines in blocks) - 10
+    image, draw = rd.canvas(width, height)
+    y = 0
+    ring_ys = []
+    for lines in blocks:
+        ring_ys.append(y + 6)
+        for row, (line, fnt) in enumerate(lines):
+            rd.text(draw, (text_x, y + 18 + row * 24), line, fnt, anchor="ls")
+        y += len(lines) * 24 + 10
+    if len(ring_ys) > 1:
+        draw.rectangle([6, ring_ys[0] + 6, 7, ring_ys[-1] + 6], fill=rd.BLACK)
+    for ring_y in ring_ys:
+        draw.ellipse([1, ring_y, 13, ring_y + 12], fill=rd.WHITE, outline=rd.BLACK, width=2)
+    return image

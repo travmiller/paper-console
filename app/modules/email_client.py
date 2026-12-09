@@ -4,14 +4,17 @@ import socket
 import logging
 from copy import deepcopy
 from email.header import decode_header
-from email.utils import parseaddr
+from datetime import datetime, timedelta
+from email.utils import parseaddr, parsedate_to_datetime
 from bs4 import BeautifulSoup
 from typing import Dict, Any, List
 from urllib.parse import urlsplit
 import re
-from app.config import EmailConfig, PRINTER_WIDTH, format_print_datetime
+from app.config import EmailConfig, PRINTER_WIDTH, current_datetime, format_time
 import app.config
 from app.module_registry import register_module
+from app.receipt_notices import print_not_set_up, print_notice, print_offline
+from app.receipt import print_big_figure, print_divider, print_numbered, print_top, space
 
 # Set default socket timeout for IMAP operations (30 seconds)
 IMAP_TIMEOUT = 30
@@ -328,11 +331,17 @@ def fetch_emails(config: Dict[str, Any] = None) -> List[Dict[str, str]]:
 
                         body = sanitize_email_body_for_print(body)
 
+                        try:
+                            sent = parsedate_to_datetime(msg.get("Date", "")).isoformat()
+                        except Exception:
+                            sent = ""
+
                         results.append(
                             {
                                 "from": sender,
                                 "subject": subject,
                                 "body": body,
+                                "date": sent,
                             }
                         )
                         fetched_msg_ids.append(num)
@@ -376,7 +385,7 @@ def fetch_emails(config: Dict[str, Any] = None) -> List[Dict[str, str]]:
 @register_module(
     type_id="email",
     label="Email Inbox",
-    description="Print unread emails from IMAP inbox",
+    description="Prints your unread emails",
     icon="envelope",
     offline=False,
     category="content",
@@ -385,16 +394,25 @@ def fetch_emails(config: Dict[str, Any] = None) -> List[Dict[str, str]]:
         "properties": {
             "email_service": {
                 "type": "string", 
-                "title": "Service Provider", 
+                "title": "Email provider",
                 "default": "Gmail",
                 "enum": ["Gmail", "Outlook", "Yahoo", "iCloud", "Custom"]
             },
-            "email_user": {"type": "string", "title": "Email Address"},
-            "email_password": {"type": "string", "title": "Password / App Password"},
-            "email_host": {"type": "string", "title": "IMAP Host", "default": "imap.gmail.com"},
-            "email_port": {"type": "integer", "title": "IMAP Port", "default": 993},
+            "email_user": {"type": "string", "title": "Email address"},
+            "email_password": {
+                "type": "string",
+                "title": "App password",
+                "description": "Gmail, Outlook, Yahoo and iCloud need an app password, not your usual one. Make one in your account's security settings.",
+            },
+            "email_host": {"type": "string", "title": "IMAP host", "default": "imap.gmail.com"},
+            "email_port": {"type": "integer", "title": "IMAP port", "default": 993},
             "email_use_ssl": {"type": "boolean", "title": "Use SSL", "default": True},
-            "auto_print_new": {"type": "boolean", "title": "Auto Print New Emails", "default": False}
+            "auto_print_new": {
+                "type": "boolean",
+                "title": "Print new emails as they arrive",
+                "description": "Checks about once a minute.",
+                "default": False,
+            }
         },
         "required": ["email_user", "email_password"]
     },
@@ -430,44 +448,57 @@ def format_email_receipt(
     header_name = module_name or "EMAIL"
 
     if not messages:
-        printer.print_header(header_name, icon="envelope")
-        printer.print_caption(format_print_datetime())
-        printer.print_line()
+        print_top(printer, header_name, icon="envelope")
         if _LAST_FETCH_ERROR == "auth_failed":
-            printer.print_body("Authentication failed.")
-            printer.print_caption("Check email and app password.")
-        elif _LAST_FETCH_ERROR == "auth_config_missing":
-            printer.print_body("Email credentials missing.")
-            printer.print_caption("Set email and app password.")
+            print_notice(
+                printer,
+                "Your email login didn't work.",
+                "Check the address and app password in Settings.",
+            )
+        elif _LAST_FETCH_ERROR in ("auth_config_missing", "config_missing", "config_invalid"):
+            print_not_set_up(printer, "your email address and app password")
+        elif _LAST_FETCH_ERROR == "imap_error":
+            print_offline(printer, "your email server")
         else:
             printer.print_body("No new messages.")
         return
 
-    printer.print_header(f"{header_name} ({len(messages)})", icon="envelope-open")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
+    print_top(printer, header_name, icon="envelope-simple")
+    count = len(messages)
+    print_big_figure(printer, str(count), "new message" if count == 1 else "new messages")
+    space(printer, 8)
 
-    for i, msg in enumerate(messages):
+    for i, msg in enumerate(messages, start=1):
         raw_sender = msg.get("from", "")
         sender_name, sender_addr = parseaddr(raw_sender)
         sender_name = clean_text(sender_name)
         sender_addr = clean_text(sender_addr)
-        if sender_addr and sender_name:
-            printer.print_subheader(f"From: {sender_name}")
-            printer.print_caption(f"  <{sender_addr}>")
-        elif sender_addr:
-            printer.print_subheader(f"From: {sender_addr}")
-        else:
-            sender = format_sender(raw_sender)
-            printer.print_subheader(f"From: {sender or 'Unknown'}")
-
+        # A name reads better than an address on a narrow receipt.
+        sender = sender_name or sender_addr or format_sender(raw_sender) or "Unknown"
         subject = clean_text(msg.get("subject", "")) or "(No subject)"
-        subject = clip_wrapped_text(subject, width=34, max_lines=2)
         body = sanitize_email_body_for_print(msg.get("body", ""), max_lines=6, max_chars=420)
 
-        printer.print_bold(f"Subject: {subject}")
-        printer.print_body(body)
+        if i > 1:
+            print_divider(printer)
+        lines = [(sender, "bold"), (subject, "underline")]
+        if body:
+            lines.append((body, "caption"))
+        print_numbered(printer, i, lines, aside=_sent_label(msg.get("date", "")), max_body_lines=4)
 
-        # Add separator line ONLY if this is not the last message
-        if i < len(messages) - 1:
-            printer.print_line()
+
+def _sent_label(value: str) -> str:
+    """'7:12 AM' today, 'Yesterday', or 'Dec 7'."""
+    if not value:
+        return ""
+    try:
+        sent = datetime.fromisoformat(value)
+    except ValueError:
+        return ""
+    now = current_datetime()
+    if sent.tzinfo is not None and now.tzinfo is not None:
+        sent = sent.astimezone(now.tzinfo)
+    if sent.date() == now.date():
+        return format_time(sent)
+    if sent.date() == (now - timedelta(days=1)).date():
+        return "Yesterday"
+    return f"{sent.strftime('%b')} {sent.day}"

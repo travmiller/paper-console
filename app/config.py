@@ -561,16 +561,21 @@ def current_date():
 def format_print_datetime(
     dt: Optional[datetime] = None,
     time_format: Optional[str] = None,
-    date_format: str = "%A, %B %d, %Y",
+    date_format: Optional[str] = None,
 ) -> str:
     """
-    Format a timestamp for receipt headers.
+    Format a timestamp for receipt date lines.
 
-    Returns strings like "Tuesday, April 21, 2026 3:45 PM" or
-    "Tuesday, April 21, 2026 15:45", depending on the time_format setting.
+    Returns strings like "Tuesday, Apr 21, 2026 · 3:45 PM" or
+    "Tuesday, Apr 21, 2026 · 15:45", depending on the time_format setting.
+    The longest ("Wednesday, Sep 30, 2026 · 10:45 PM") fits one 58 mm line.
     """
     dt = dt or current_datetime()
-    return f"{dt.strftime(date_format)} {format_time(dt, time_format)}"
+    if date_format:
+        date_text = dt.strftime(date_format)
+    else:
+        date_text = f"{dt.strftime('%A, %b')} {dt.day}, {dt.year}"
+    return f"{date_text} \u00b7 {format_time(dt, time_format)}"
 
 
 # Global settings instance

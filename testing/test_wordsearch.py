@@ -217,7 +217,8 @@ def test_wordsearch_empty_config_uses_easy_default():
 
     execute_wordsearch(printer, {})
 
-    printer.print_caption.assert_any_call("Level: Easy")
+    top = printer.print_block.call_args_list[0].kwargs["text"]
+    assert "EASY" in top
 
 
 def test_every_theme_has_enough_words_that_fit_the_grid():
@@ -234,8 +235,9 @@ def test_chosen_theme_titles_the_puzzle_and_supplies_the_words():
 
     execute_wordsearch(printer, {"theme": "Ocean", "num_words": 10})
 
-    printer.print_subheader.assert_any_call("OCEAN")
-    listed = printer.print_body.call_args_list[-1].args[0].split(", ")
+    texts = [c.kwargs["text"] for c in printer.print_block.call_args_list]
+    assert texts[1].startswith("Ocean ")
+    listed = texts[-1].split(", ")
     assert listed and set(listed) <= set(load_themes()["Ocean"])
 
 

@@ -386,6 +386,7 @@ const SchemaField = ({
                 <FieldHeading title={title} description={description} />
                 <KeyValueList
                     value={value}
+                    addLabel={uiSchema?.['ui:addLabel']}
                     onChange={(next) => {
                         onUserInteraction();
                         onChange(next);
@@ -610,6 +611,44 @@ const SchemaField = ({
     }
 
     // 2. ARRAYS
+    // A fixed list of choices (items.enum) shown as checkboxes, saved in list order.
+    if (type === 'array' && uiSchema?.['ui:widget'] === 'checkboxes' && Array.isArray(schema.items?.enum)) {
+        const options = schema.items.enum;
+        const names = schema.items.enumNames || options;
+        const selected = Array.isArray(value) ? value : [];
+        const toggle = (option) => {
+            const next = selected.includes(option)
+                ? selected.filter((item) => item !== option)
+                : options.filter((item) => item === option || selected.includes(item));
+            onUserInteraction();
+            onChange(next);
+        };
+
+        return (
+            <div className="mb-6">
+                <FieldHeading title={title} description={description} />
+                <div className="border border-gray-200 rounded-lg bg-white divide-y divide-gray-100">
+                    {options.map((option, index) => (
+                        <label
+                            key={option}
+                            className="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={selected.includes(option)}
+                                onChange={() => toggle(option)}
+                                className="w-4 h-4 text-black rounded border-2 border-gray-300 focus:ring-0 focus:ring-offset-0"
+                                style={{ accentColor: 'black' }}
+                            />
+                            <span className="text-sm text-black">{names[index] ?? option}</span>
+                        </label>
+                    ))}
+                </div>
+                {hasError && <p id={errorId} className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{fieldError}</p>}
+            </div>
+        );
+    }
+
     if (type === 'array') {
         const items = value || [];
         const itemSchema = schema.items;
@@ -714,7 +753,7 @@ const SchemaField = ({
                 <div className={`flex items-start gap-3 ${compact ? 'py-0' : 'py-0.5'}`}>
                 <input 
                     type="checkbox"
-                    checked={value || false}
+                    checked={Boolean(value ?? schema.default)}
                     onChange={(e) => {
                         onUserInteraction();
                         onChange(e.target.checked);
@@ -726,7 +765,7 @@ const SchemaField = ({
                   className="cursor-pointer select-none"
                   onClick={() => {
                     onUserInteraction();
-                    onChange(!value);
+                    onChange(!(value ?? schema.default));
                   }}>
                     {title ? (
                         <div className={`text-sm text-black ${compact ? 'font-medium' : ''}`}>

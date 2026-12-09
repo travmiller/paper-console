@@ -1258,17 +1258,11 @@ def test_calendar_day_view_uses_configured_local_today_label(monkeypatch):
     target_date = date(2026, 5, 12)
 
     class FakePrinter:
-        def print_subheader(self, text):
-            lines.append(str(text))
+        def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+            lines.extend(str(text).split("\n"))
 
-        def feed(self, _count):
+        def print_space(self, dots):  # noqa: ARG002
             return None
-
-        def print_bold(self, text):
-            lines.append(str(text))
-
-        def print_body(self, text):
-            lines.append(str(text))
 
     monkeypatch.setattr(calendar_module, "current_date", lambda: target_date)
 
@@ -1287,7 +1281,8 @@ def test_calendar_day_view_uses_configured_local_today_label(monkeypatch):
         },
     )
 
-    assert lines[0] == "TODAY (05/12)"
+    assert "TODAY \u00b7 MAY 12" in lines
+    assert "9:00 AM Breakfast" in lines
 
 
 def test_printer_driver_handles_serial_init_failure(monkeypatch):
@@ -1519,9 +1514,9 @@ def test_calendar_receipt_reports_unloadable_feed(monkeypatch, capsys):
     )
 
     output = capsys.readouterr().out
-    assert "Could not load calendar feed." in output
-    assert "Check the iCal URL." in output
-    assert "No upcoming events." not in output
+    assert "Can't load your calendar right now." in output
+    assert "Check the calendar link in Settings" in output
+    assert "Nothing on the calendar" not in output
 
 
 def test_calendar_receipt_reports_unreadable_feed_when_parse_fails(
@@ -1558,9 +1553,9 @@ def test_calendar_receipt_reports_unreadable_feed_when_parse_fails(
     )
 
     output = capsys.readouterr().out
-    assert "Could not read calendar feed." in output
-    assert "Check the iCal URL." in output
-    assert "No upcoming events." not in output
+    assert "Can't read your calendar." in output
+    assert "Check it in Settings." in output
+    assert "Nothing on the calendar" not in output
 
 
 def test_factory_reset_reports_reboot_failure(monkeypatch):
@@ -2063,10 +2058,16 @@ def test_adventure_ignores_invalid_choice_without_printing(monkeypatch, tmp_path
         def print_bold(self, text):
             self.bodies.append(text)
 
+        def print_text(self, text, style="regular"):  # noqa: ARG002
+            self.bodies.append(text)
+
         def print_caption(self, *args, **kwargs):  # noqa: ARG002
             return None
 
         def print_line(self):
+            return None
+
+        def print_space(self, dots):  # noqa: ARG002
             return None
 
         def feed(self, lines=1):  # noqa: ARG002
@@ -2215,6 +2216,15 @@ def test_quick_factory_reset_confirmation_ignores_empty_slots(monkeypatch):
         def feed(self, lines=1):  # noqa: ARG002
             events.append("feed")
 
+        def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+            events.append("print_block")
+
+        def print_space(self, dots):  # noqa: ARG002
+            events.append("print_space")
+
+        def print_text(self, *args, **kwargs):  # noqa: ARG002
+            events.append("print_text")
+
         def flush_buffer(self):
             events.append("flush_buffer")
 
@@ -2297,6 +2307,15 @@ def test_interactive_module_picker_ignores_empty_slots(monkeypatch):
         def feed(self, lines=1):  # noqa: ARG002
             events.append("feed")
 
+        def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+            events.append("print_block")
+
+        def print_space(self, dots):  # noqa: ARG002
+            events.append("print_space")
+
+        def print_text(self, *args, **kwargs):  # noqa: ARG002
+            events.append("print_text")
+
         def flush_buffer(self):
             events.append("flush_buffer")
 
@@ -2355,3 +2374,22 @@ def test_interactive_module_picker_ignores_empty_slots(monkeypatch):
     assert selection_mode.is_selection_mode_active() is True
 
     selection_mode.exit_selection_mode()
+
+
+def test_calendar_receipt_prints_last_good_feed_when_offline(monkeypatch, capsys):
+    ics = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:1\r\n"
+        "DTSTART;VALUE=DATE:20991231\r\nSUMMARY:Far future party\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    config = CalendarConfig(ical_sources=[{"url": "https://example.com/cal.ics"}], view_mode="week")
+
+    monkeypatch.setattr(calendar_module, "fetch_ics", lambda url: ics)  # noqa: ARG005
+    calendar_module.format_calendar_receipt(MockPrinterDriver(), config, "Calendar")
+    capsys.readouterr()
+
+    monkeypatch.setattr(calendar_module, "fetch_ics", lambda url: None)  # noqa: ARG005
+    calendar_module.format_calendar_receipt(MockPrinterDriver(), config, "Calendar")
+    output = capsys.readouterr().out
+
+    assert "Offline · as of" in output
+    assert "Can't load your calendar" not in output

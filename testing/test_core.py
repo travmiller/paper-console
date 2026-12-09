@@ -37,11 +37,11 @@ def test_print_datetime_includes_configured_time_format():
 
     assert (
         format_print_datetime(dt, time_format="12h")
-        == "Tuesday, April 21, 2026 4:05 PM"
+        == "Tuesday, Apr 21, 2026 \u00b7 4:05 PM"
     )
     assert (
         format_print_datetime(dt, time_format="24h")
-        == "Tuesday, April 21, 2026 16:05"
+        == "Tuesday, Apr 21, 2026 \u00b7 16:05"
     )
 
 
@@ -131,6 +131,7 @@ class _RecordingPrinter:
     def __init__(self):
         self.captions = []
         self.qr_calls = []
+        self.blocks = []
 
     def clear_hardware_buffer(self):
         return None
@@ -156,6 +157,13 @@ class _RecordingPrinter:
     def print_qr(self, **kwargs):
         self.qr_calls.append(kwargs)
 
+    def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+        render(384)
+        self.blocks.append(text)
+
+    def print_space(self, dots):  # noqa: ARG002
+        return None
+
     def feed(self, lines: int = 1):  # noqa: ARG002
         return None
 
@@ -170,11 +178,21 @@ def test_setup_instructions_include_wifi_qr(monkeypatch):
     monkeypatch.setattr(utils.wifi_manager, "get_ap_ssid", lambda: "PC-1-Setup-ABCD")
     monkeypatch.setattr(utils.wifi_manager, "get_ap_password", lambda: "pass1234")
 
+    from app import receipt
+
+    codes = []
+    real_qr_image = receipt.qr_image
+
+    def recording_qr_image(data, target=120, error_correction="M", **kwargs):
+        codes.append({"data": data, "size": target, "error_correction": error_correction})
+        return real_qr_image(data, target, error_correction, **kwargs)
+
+    monkeypatch.setattr(receipt, "qr_image", recording_qr_image)
+
     utils.print_setup_instructions_sync()
 
-    assert "  Password: pass1234" in printer.captions
-    assert "  Scan to join automatically" in printer.captions
-    assert printer.qr_calls == [
+    assert "PC-1-Setup-ABCD\nPassword: pass1234\nScan to join automatically" in printer.blocks
+    assert codes == [
         {
             "data": "WIFI:S:PC-1-Setup-ABCD;T:WPA;P:pass1234;;",
             "size": utils.SETUP_WIFI_QR_SIZE,

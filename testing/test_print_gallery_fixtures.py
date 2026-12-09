@@ -75,26 +75,40 @@ def test_calendar_view_mode_snapshots_force_day_and_week(monkeypatch, tmp_path):
     assert all("BEGIN:VCALENDAR" in item[3] for item in captured)
 
 
+class _TextPrinter:
+    """Collects the words of each printed block, line by line."""
+
+    width = 42
+    PRINTER_WIDTH_DOTS = 384
+
+    def __init__(self):
+        self.lines = []
+
+    def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+        render(self.PRINTER_WIDTH_DOTS)
+        self.lines.extend(str(text).split("\n"))
+
+    def print_space(self, dots):  # noqa: ARG002
+        return None
+
+    def print_text(self, text, style="regular"):  # noqa: ARG002
+        self.lines.append(str(text))
+
+    def print_caption(self, text):
+        self.lines.append(str(text))
+
+    def print_body(self, text):
+        self.lines.append(str(text))
+
+    @property
+    def text(self):
+        return "\n".join(self.lines)
+
+
 def test_calendar_day_view_prints_agenda_list(monkeypatch):
     today = date(2026, 5, 12)
-    captured = []
 
     monkeypatch.setattr(calendar_module, "current_date", lambda: today)
-
-    class FakePrinter:
-        width = 42
-
-        def print_subheader(self, text):
-            captured.append(("subheader", text))
-
-        def print_bold(self, text):
-            captured.append(("bold", text))
-
-        def print_body(self, text):
-            captured.append(("body", text))
-
-        def feed(self, lines):  # noqa: ARG002
-            captured.append(("feed", lines))
 
     events = {
         today: [
@@ -118,24 +132,15 @@ def test_calendar_day_view_prints_agenda_list(monkeypatch):
         ]
     }
 
-    calendar_module._print_calendar_day_view(
-        FakePrinter(),
-        [today],
-        events,
-    )
+    printer = _TextPrinter()
+    calendar_module._print_calendar_day_view(printer, [today], events)
 
-    assert captured[0][0] == "subheader"
-    assert captured[0][1].startswith("TODAY")
-    assert ("bold", "All Day") in captured
-    assert ("body", "Library pickup day") in captured
-    assert ("bold", "9:30 AM") in captured
+    assert printer.lines[0].startswith("Today")
+    assert "All day Library pickup day" in printer.lines
     assert (
-        "body",
-        (
-            "Mock calendar event with a very long descriptive title "
-            "that should be handed to the printer as one paragraph"
-        ),
-    ) in captured
+        "9:30 AM Mock calendar event with a very long descriptive title "
+        "that should be handed to the printer as one paragraph"
+    ) in printer.lines
 
 
 def test_calendar_week_and_month_views_do_not_truncate_normal_long_titles(monkeypatch):
@@ -144,30 +149,8 @@ def test_calendar_week_and_month_views_do_not_truncate_normal_long_titles(monkey
         "Mock calendar event with a descriptive title that is longer than "
         "one thermal printer line but should still be preserved"
     )
-    captured = []
 
     monkeypatch.setattr(calendar_module, "current_date", lambda: today)
-
-    class FakePrinter:
-        width = 42
-
-        def print_subheader(self, text):
-            captured.append(("subheader", text))
-
-        def print_bold(self, text):
-            captured.append(("bold", text))
-
-        def print_body(self, text):
-            captured.append(("body", text))
-
-        def print_line(self):
-            captured.append(("line", ""))
-
-        def feed(self, lines):  # noqa: ARG002
-            captured.append(("feed", lines))
-
-        def print_image(self, image):
-            captured.append(("image", image.size))
 
     events = {
         today: [
@@ -181,14 +164,14 @@ def test_calendar_week_and_month_views_do_not_truncate_normal_long_titles(monkey
         ]
     }
 
-    printer = FakePrinter()
-    calendar_module._print_calendar_week_view(printer, [today], events)
-    calendar_module._print_calendar_month_view(printer, [today], events)
+    week = _TextPrinter()
+    calendar_module._print_calendar_week_view(week, [today], events)
+    assert f"9:30 AM {long_title}" in week.lines
 
-    body_lines = [text for kind, text in captured if kind == "body"]
-    assert f"9:30 AM {long_title}" in body_lines
-    assert f"  9:30 AM {long_title}" in body_lines
-    assert all(".." not in line for line in body_lines)
+    month = _TextPrinter()
+    calendar_module._print_calendar_month_view(month, [today], events)
+    assert "MAY 2026" in month.lines
+    assert long_title in month.text
 
 
 def test_calendar_event_titles_have_high_safety_cap():
@@ -289,7 +272,7 @@ def test_fetch_emails_returns_mock_messages_without_imap(monkeypatch):
     ]
 
 
-def test_history_reference_date_uses_target_day(monkeypatch, capsys):
+def test_history_reference_date_uses_target_day(monkeypatch):
     captured = {}
 
     def _fake_events(target_date):
@@ -300,23 +283,17 @@ def test_history_reference_date_uses_target_day(monkeypatch, capsys):
             "1971: Third event",
         ]
 
-    def _fake_timeline(width, items, item_height, font):  # noqa: ARG001
-        captured["items"] = items
-        return Image.new("1", (32, 32), 1)
-
     monkeypatch.setattr(history_module, "get_events_for_date", _fake_events)
-    monkeypatch.setattr(history_module, "draw_timeline_image", _fake_timeline)
 
+    printer = _TextPrinter()
     history_module.format_history_receipt(
-        PrinterDriver(),
+        printer,
         {"reference_date": "1969-07-20", "count": 2},
         "On This Day",
     )
 
-    output = capsys.readouterr().out
     assert captured["target_date"] == date(1969, 7, 20)
-    assert captured["items"] == [
-        {"year": 1969, "text": "First event"},
-        {"year": 1970, "text": "Second event"},
-    ]
-    assert "July 20, 1969" in output
+    assert "JULY 20" in printer.lines  # the top's date
+    assert "1969" in printer.lines and "First event" in printer.lines  # the lead event
+    assert "1970 Second event" in printer.lines
+    assert "Third event" not in printer.text

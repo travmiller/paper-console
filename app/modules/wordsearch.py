@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import List, Dict, Tuple, Optional, Any
 from PIL import Image, ImageDraw, ImageFont
 from app.module_registry import register_module
-from app.config import format_print_datetime
+from app import receipt_draw as rd
+from app.receipt import print_drawn, print_section, print_top, space
+from app.receipt_notices import print_notice
 
 logger = logging.getLogger(__name__)
 
@@ -267,8 +269,8 @@ def render_wordsearch_grid(grid: List[List[str]], cell_size: int, font_path: str
     """Renders the word search grid as a 1-bit bitmap."""
     height = len(grid)
     width = len(grid[0]) if height > 0 else 0
-    img_w = width * cell_size + 2
-    img_h = height * cell_size + 2
+    img_w = width * cell_size
+    img_h = height * cell_size
     img = Image.new("1", (img_w, img_h), 1) # White background
     draw = ImageDraw.Draw(img)
     
@@ -279,14 +281,7 @@ def render_wordsearch_grid(grid: List[List[str]], cell_size: int, font_path: str
     except:
         font = ImageFont.load_default()
 
-    # Draw grid lines for clarity
-    for i in range(width + 1):
-        pos = i * cell_size + 1
-        draw.line([(pos, 0), (pos, img_h)], fill=0)
-    for i in range(height + 1):
-        pos = i * cell_size + 1
-        draw.line([(0, pos), (img_w, pos)], fill=0)
-
+    # No grid lines: open letters are easier to read and to circle words in.
     # Draw letters
     for y, row in enumerate(grid):
         for x, char in enumerate(row):
@@ -296,23 +291,48 @@ def render_wordsearch_grid(grid: List[List[str]], cell_size: int, font_path: str
                 h = bbox[3] - bbox[1]
                 
                 # Center text in cell
-                text_x = x * cell_size + (cell_size - w) // 2 + 1 - bbox[0]
-                text_y = y * cell_size + (cell_size - h) // 2 + 1 - bbox[1]
+                text_x = x * cell_size + (cell_size - w) // 2 - bbox[0]
+                text_y = y * cell_size + (cell_size - h) // 2 - bbox[1]
                 draw.text((text_x, text_y), char, font=font, fill=0)
             else:
                 draw.text((x * cell_size + cell_size // 4, y * cell_size + cell_size // 4), char, fill=0)
                 
     return img
 
+def _title_row(width: int, title: str, detail: str):
+    big = rd.font("bold", 24)
+    plain = rd.font("regular", 18)
+    image, draw = rd.canvas(width, 30)
+    rd.text(draw, (0, 24), rd.clean(title, big), big, anchor="ls")
+    rd.text(draw, (width, 24), detail, plain, anchor="rs")
+    return image
+
+
+def _word_columns(width: int, words):
+    """The words to find in two columns, each with a box to tick."""
+    fnt = rd.font("medium", 18)
+    half = (len(words) + 1) // 2
+    columns = [words[:half], words[half:]]
+    image, draw = rd.canvas(width, max(1, half) * 28)
+    for col, items in enumerate(columns):
+        x = col * (width // 2)
+        for row, word in enumerate(items):
+            y = row * 28
+            draw.rectangle([x, y + 5, x + 15, y + 20], outline=rd.BLACK, width=2)
+            rd.text(draw, (x + 24, y + 19), word, fnt, anchor="ls")
+    return image
+
+
 @register_module(
     type_id="wordsearch",
     label="Word Search",
-    description="Generates a word search puzzle",
+    description="A themed word search with the words to find",
     icon="magnifying-glass",
     offline=True,
     category="games",
     config_schema={
         "type": "object",
+        "description": "A themed word search. The word list prints under the grid. No internet needed.",
         "properties": {
             "theme": {
                 "type": "string",
@@ -323,7 +343,7 @@ def render_wordsearch_grid(grid: List[List[str]], cell_size: int, font_path: str
             },
             "num_words": {
                 "type": "integer",
-                "title": "Number of Words",
+                "title": "Words to find",
                 "default": DEFAULT_NUM_WORDS,
                 "minimum": MIN_NUM_WORDS,
                 "maximum": MAX_NUM_WORDS
@@ -345,8 +365,8 @@ def execute_wordsearch(printer, config: Dict[str, Any], module_name: str = None)
     # 1. Pick a theme and its words
     theme, word_pool = pick_theme(config)
     if not word_pool:
-        printer.print_header(module_name or "WORD SEARCH", icon="magnifying-glass")
-        printer.print_body("Error: Could not load word list.")
+        print_top(printer, module_name or "WORD SEARCH", icon="magnifying-glass")
+        print_notice(printer, "Can't load the word list.", "Try again, or install the latest update in Settings.")
         return
 
     # 2. Determine settings based on difficulty (constant width 12, varying height)
@@ -365,15 +385,14 @@ def execute_wordsearch(printer, config: Dict[str, Any], module_name: str = None)
     gen.generate(valid_pool, num_words, directions)
     
     # 4. Print Layout
-    printer.print_header(module_name or "WORD SEARCH", icon="magnifying-glass")
-    printer.print_caption(format_print_datetime())
-    printer.print_subheader(theme.upper())
-    printer.print_caption(f"Level: {difficulty}")
-    printer.feed(1)
+    print_top(printer, module_name or "WORD SEARCH", icon="magnifying-glass", tag=str(difficulty))
+    bonus = len(gen.bonus_words)
+    count = f"{len(gen.words_placed)} words" + (f" + {bonus} bonus" if bonus else "")
+    print_drawn(printer, lambda width: _title_row(width, theme.title(), count), space_after=8, text=f"{theme.title()} {count}")
 
     # Calculate cell size to fill width (384 dots)
     printer_width = getattr(printer, "PRINTER_WIDTH_DOTS", 384)
-    cell_size = (printer_width - 4) // grid_width
+    cell_size = printer_width // grid_width
     
     font_path = None
     if hasattr(printer, "_get_font"):
@@ -383,17 +402,12 @@ def execute_wordsearch(printer, config: Dict[str, Any], module_name: str = None)
             
     grid_img = render_wordsearch_grid(gen.grid, cell_size, font_path)
     printer.print_image(grid_img)
-    printer.feed(1)
 
-    # 5. Word List
-    printer.print_bold("FIND THESE WORDS:")
-    # Sort for easier reading
-    placed_words = sorted([p['word'] for p in gen.words_placed])
-    printer.print_body(", ".join(placed_words))
-    bonus = len(gen.bonus_words)
+    # 5. Word List, to tick off, in two columns
+    print_section(printer, "Find")
+    placed_words = sorted(p['word'] for p in gen.words_placed)
+    print_drawn(printer, lambda width: _word_columns(width, placed_words), text=", ".join(placed_words))
     if bonus:
-        printer.feed(1)
         hidden = "1 more theme word is" if bonus == 1 else f"{bonus} more theme words are"
+        space(printer)
         printer.print_caption(f"Bonus: {hidden} hidden in the grid, not on the list.")
-
-    printer.feed(1)

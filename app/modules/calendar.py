@@ -1,3 +1,4 @@
+import hashlib
 import requests
 import pytz
 import logging
@@ -6,16 +7,22 @@ from typing import List, Dict, Any, Optional
 from icalendar import Calendar
 from dateutil.rrule import rrulestr
 from app.drivers.printer_mock import PrinterDriver
-from app.config import CalendarConfig, current_date, format_print_datetime, format_time
+from app.config import CalendarConfig, current_date, format_time
 import app.config
 from app.module_registry import register_module
+from app import last_good
+from app.receipt_notices import print_as_of, print_not_set_up, print_notice
 from PIL import Image, ImageDraw
 import app.config  # Ensure app.config is imported for timezone access
+from app import receipt_draw as rd
+from app.receipt import print_divider, print_drawn, print_headline, print_section, print_top
 
 APP_CONFIG = app.config  # Alias to avoid confusion if needed
 logger = logging.getLogger(__name__)
 MAX_ICS_BYTES = 10 * 1024 * 1024
 ICS_CHUNK_BYTES = 64 * 1024
+# Offline, print from the last calendar download for up to three days, marked with its time.
+LAST_GOOD_MAX_AGE = timedelta(days=3)
 MAX_EVENT_TITLE_CHARS = 240
 
 
@@ -32,18 +39,17 @@ def _relative_day_label(target_date: date, today: date) -> str:
     return target_date.strftime("%A").upper()
 
 
+def _day_heading(target_date: date, today: date) -> str:
+    """'TODAY · DEC 8', 'TOMORROW · DEC 9', 'FRIDAY · DEC 11'."""
+    return f"{_relative_day_label(target_date, today)} · {target_date.strftime('%b').upper()} {target_date.day}"
+
+
 def _event_title(summary: Any) -> str:
     """Return a printable event title with a high safety cap."""
     title = str(summary or "").strip() or "Untitled event"
     if len(title) <= MAX_EVENT_TITLE_CHARS:
         return title
     return title[: MAX_EVENT_TITLE_CHARS - 3].rstrip() + "..."
-
-
-def _print_calendar_event_inline(printer, event, *, indent: str = ""):
-    time_label = "All Day" if event.get("is_all_day") else event.get("time", "")
-    summary = _event_title(event.get("summary", ""))
-    printer.print_body(f"{indent}{time_label:<8}{summary}")
 
 
 def fetch_ics(url: str) -> Optional[str]:
@@ -292,207 +298,186 @@ def parse_events(
     return events_by_day
 
 
+def _event_time(event) -> str:
+    return "All day" if event.get("is_all_day") else str(event.get("time", ""))
+
+
+def draw_day_agenda(day: date, events, width: int) -> Image.Image:
+    """One day: a date tab (weekday over the date) with its events beside it,
+    each a time over the title in bold."""
+    tile_width = 58
+    text_x = tile_width + 12
+    time_font = rd.font("regular", 18)
+    title_font = rd.font("bold", 18)
+    lines = []
+    for index, event in enumerate(events):
+        if index:
+            lines.append(("", None, 4))
+        lines.append((_event_time(event), time_font, 0))
+        for line in rd.wrap(rd.clean(_event_title(event.get("summary", "")), title_font), title_font, width - text_x):
+            lines.append((line, title_font, 0))
+    text_height = sum(4 if fnt is None else 24 for _, fnt, _ in lines) + 2
+    height = max(62, text_height)
+    image, draw = rd.canvas(width, height)
+    draw.rectangle([0, 0, tile_width - 1, 61], outline=rd.BLACK, width=2)
+    rd.rule(draw, 0, tile_width, 22)
+    rd.text(draw, (tile_width // 2, 17), day.strftime("%a").upper(), rd.font("bold", 15), anchor="ms")
+    rd.text(draw, (tile_width // 2, 53), str(day.day), rd.font("bold", 28), anchor="ms")
+    y = 2
+    for value, fnt, _ in lines:
+        if fnt is None:
+            y += 4
+            continue
+        rd.text(draw, (text_x, y + 18), value, fnt, anchor="ls")
+        y += 24
+    return image
+
+
+def _print_agenda(printer, title: str, span: str, dates, all_events):
+    """A heading for the range, then each day with events, dotted rules between."""
+    def heading(width):
+        big = rd.font("bold", 24)
+        plain = rd.font("regular", 18)
+        image, draw = rd.canvas(width, 32)
+        rd.text(draw, (0, 24), title, big, anchor="ls")
+        rd.text(draw, (width, 24), span, plain, anchor="rs")
+        return image
+
+    print_drawn(printer, heading, space_after=10, text=f"{title} {span}")
+    for index, d in enumerate(dates):
+        if index:
+            print_divider(printer)
+        events = sorted(all_events[d], key=lambda x: x["sort_key"])
+        print_drawn(
+            printer,
+            lambda width, d=d, events=events: draw_day_agenda(d, events, width),
+            text="\n".join(
+                [_day_heading(d, current_date())]
+                + [f"{_event_time(e)} {_event_title(e.get('summary', ''))}" for e in events]
+            ),
+        )
+
+
+def _span_label(start: date, end: date) -> str:
+    if start == end:
+        return f"{start.strftime('%b')} {start.day}"
+    if start.month == end.month:
+        return f"{start.strftime('%b')} {start.day}\u2013{end.day}"
+    return f"{start.strftime('%b')} {start.day}\u2013{end.strftime('%b')} {end.day}"
+
+
 def _print_calendar_day_view(printer, sorted_dates, all_events):
-    """Agenda list for 1 day."""
-    if not sorted_dates:
+    """Today's events under a date tab."""
+    today = current_date()
+    if today not in all_events:
+        printer.print_body("Nothing on the calendar today. Enjoy the free time!")
         return
-    
-    d = sorted_dates[0]
-    events = all_events[d]
-    events.sort(key=lambda x: x["sort_key"])
-    
-    # Day header
-    day_name = _relative_day_label(d, current_date())
-    
-    printer.print_subheader(f"{day_name} ({d.strftime('%m/%d')})")
-    printer.feed(1)
-
-    for i, event in enumerate(events):
-        time_label = "All Day" if event.get("is_all_day") else event.get("time", "")
-        summary = _event_title(event.get("summary", ""))
-
-        printer.print_bold(time_label)
-        printer.print_body(summary)
-
-        if i < len(events) - 1:
-            printer.feed(1)
-
-    printer.feed(1)
-
-
-def _calendar_image_content_width(printer) -> int:
-    """Return printable bitmap width in dots, not text characters."""
-    get_content_width = getattr(printer, "_get_content_width", None)
-    if callable(get_content_width):
-        try:
-            content_width = int(get_content_width())
-            if content_width > 0:
-                return content_width
-        except Exception:
-            pass
-
-    dots_width = getattr(printer, "PRINTER_WIDTH_DOTS", None)
-    if isinstance(dots_width, int) and dots_width > 0:
-        return max(1, dots_width - 8)
-
-    chars_width = getattr(printer, "width", 42)
-    return max(200, int(chars_width * 9))
-
-
-def _calendar_grid_cell_size(printer) -> int:
-    """Choose a cell size that fills most of the printer width."""
-    # Leave a small margin so print_image does not downscale.
-    target_width = max(140, _calendar_image_content_width(printer))
-    cell_size = (target_width - 4) // 7
-    return max(14, min(56, cell_size))
-
-
-def _print_calendar_month_view(printer, sorted_dates, all_events):
-    """Full month calendar view with events."""
-
-    # Get current month
-    today = current_date()
-    month_start = date(today.year, today.month, 1)
-    
-    # Calculate first day of week for the month (Monday = 0)
-    first_weekday = month_start.weekday()
-    
-    # Calculate number of days in month
-    if today.month == 12:
-        next_month = date(today.year + 1, 1, 1)
-    else:
-        next_month = date(today.year, today.month + 1, 1)
-
-    # Convert all_events to format expected by calendar grid (date string -> event count)
-    # Also collect all events in the month
-    events_by_date = {}
-    month_events_by_date = {}  # All events in the current month
-    
-    for d, events in all_events.items():
-        date_key = d.isoformat() if isinstance(d, date) else str(d)
-        events_by_date[date_key] = len(events)
-        
-        # If date is in current month, add to month events
-        if month_start <= d < next_month:
-            month_events_by_date[d] = events
-    
-    # Calculate grid start (first Sunday before or on month start)
-    days_since_sunday = first_weekday + 1  # Monday=0, so +1
-    grid_start = month_start - timedelta(days=days_since_sunday % 7)
-    
-    # Print full month calendar grid with event highlighting.
-    cell_size = _calendar_grid_cell_size(printer)
-    font_sm = getattr(printer, "_get_font", lambda s: None)("regular_sm")
-    img = draw_calendar_grid_image(
-        weeks=6,
-        cell_size=cell_size,
-        start_date=grid_start,
-        events_by_date=events_by_date,
-        font=font_sm,
-        highlight_date=today,
-        month_start=month_start,
-        month_end=next_month,
-    )
-    printer.print_image(img)
-    printer.feed(1)
-    
-    # Print all events from the month below calendar
-    if month_events_by_date:
-        # Sort dates
-        sorted_month_dates = sorted([d for d in month_events_by_date.keys() if month_start <= d < next_month])
-        
-        for i, d in enumerate(sorted_month_dates):
-            events = month_events_by_date[d]
-            events.sort(key=lambda x: x["sort_key"])
-            
-            # Day header
-            day_name = _relative_day_label(d, today)
-            
-            printer.print_bold(f"{day_name} {d.strftime('%m/%d')}")
-            
-            for evt in events:
-                _print_calendar_event_inline(printer, evt, indent="  ")
-            
-            if i < len(sorted_month_dates) - 1:
-                printer.print_line()
-    elif sorted_dates:
-        # Fallback: show what we have
-        printer.print_subheader("UPCOMING EVENTS")
-        for i, d in enumerate(sorted_dates):
-            events = all_events[d]
-            events.sort(key=lambda x: x["sort_key"])
-            
-            # Day header
-            day_name = _relative_day_label(d, today)
-            
-            printer.print_bold(f"{day_name} {d.strftime('%m/%d')}")
-            
-            for evt in events:
-                _print_calendar_event_inline(printer, evt, indent="  ")
-            
-            if i < len(sorted_dates) - 1:
-                printer.print_line()
-
-
-def _print_calendar_compact_view(printer, sorted_dates, all_events):
-    """Compact timeline view for 3 days with visual separators."""
-    today = current_date()
-    for i, d in enumerate(sorted_dates[:3]):
-        events = all_events[d]
-        events.sort(key=lambda x: x["sort_key"])
-        
-        # Day header
-        day_name = _relative_day_label(d, today)
-        
-        printer.print_subheader(f"{day_name} ({d.strftime('%m/%d')})")
-        
-        # Print events in compact list format
-        for evt in events:
-            _print_calendar_event_inline(printer, evt)
-        
-        if i < len(sorted_dates) - 1:
-            printer.print_line()
+    _print_agenda(printer, "Today", _span_label(today, today), [today], all_events)
 
 
 def _print_calendar_week_view(printer, sorted_dates, all_events):
-    """Week view with mini calendar grid and compact event list."""
-    # Convert all_events to format expected by calendar grid (date string -> event count)
-    events_by_date = {}
-    for d, events in all_events.items():
-        date_key = d.isoformat() if isinstance(d, date) else str(d)
-        events_by_date[date_key] = len(events)
-    
-    # Print week calendar grid.
+    """The next seven days that have events, each under a date tab."""
     today = current_date()
-    cell_size = _calendar_grid_cell_size(printer)
-    font_sm = getattr(printer, "_get_font", lambda s: None)("regular_sm")
-    img = draw_calendar_grid_image(
-        weeks=1,
-        cell_size=cell_size,
-        start_date=today,
-        events_by_date=events_by_date,
-        font=font_sm,
-        highlight_date=today,
-    )
-    printer.print_image(img)
-    printer.print_line()
-    
-    # Print events for each day
-    for i, d in enumerate(sorted_dates):
-        events = all_events[d]
-        events.sort(key=lambda x: x["sort_key"])
-        
-        # Day header
-        day_name = _relative_day_label(d, today)
-        
-        printer.print_subheader(f"{day_name} ({d.strftime('%m/%d')})")
-        
-        # Print events in compact list format
-        for evt in events:
-            _print_calendar_event_inline(printer, evt)
-        
-        if i < len(sorted_dates) - 1:
-            printer.print_line()
+    end = today + timedelta(days=6)
+    dates = [d for d in sorted_dates if today <= d <= end]
+    if not dates:
+        printer.print_body("Nothing on the calendar this week. Enjoy the free time!")
+        return
+    _print_agenda(printer, "This week", _span_label(today, end), dates, all_events)
+
+
+MONTH_ROW = 40
+MONTH_HEAD = 24
+
+
+def draw_month_grid(today: date, plan_days, width: int) -> Image.Image:
+    """The month: past days crossed off, today in a black box, days with plans
+    in bold and underlined."""
+    month_start = date(today.year, today.month, 1)
+    next_month = date(today.year + (today.month == 12), today.month % 12 + 1, 1)
+    lead = (month_start.weekday() + 1) % 7
+    days = (next_month - month_start).days
+    weeks = (lead + days + 6) // 7
+    column = width / 7
+    image, draw = rd.canvas(width, MONTH_HEAD + weeks * MONTH_ROW)
+    head_font = rd.font("bold", 15)
+    for index, letter in enumerate("SMTWTFS"):
+        rd.text(draw, (column * (index + 0.5), 16), letter, head_font, anchor="ms")
+    regular = rd.font("medium", 18)
+    bold = rd.font("bold", 18)
+    for offset in range(days):
+        day = month_start + timedelta(days=offset)
+        cell = lead + offset
+        cx = column * (cell % 7 + 0.5)
+        top = MONTH_HEAD + (cell // 7) * MONTH_ROW
+        baseline = top + 26
+        label = str(day.day)
+        if day == today:
+            draw.rectangle([cx - 18, top + 4, cx + 17, top + 33], fill=rd.BLACK)
+            rd.text(draw, (cx, baseline), label, bold, fill=rd.WHITE, anchor="ms")
+            continue
+        planned = day in plan_days
+        rd.text(draw, (cx, baseline), label, bold if planned else regular, anchor="ms")
+        if planned:
+            draw.rectangle([cx - 8, baseline + 9, cx + 7, baseline + 11], fill=rd.BLACK)
+        if day < today:
+            draw.line([(cx - 14, top + 32), (cx + 14, top + 8)], fill=rd.BLACK, width=2)
+    return image
+
+
+def _print_calendar_month_view(printer, sorted_dates, all_events):
+    """The month as a big name, a count of days, a grid, then what's next."""
+    today = current_date()
+    month_start = date(today.year, today.month, 1)
+    next_month = date(today.year + (today.month == 12), today.month % 12 + 1, 1)
+    done = (today - month_start).days
+    left = (next_month - today).days - 1
+
+    def month_name(width):
+        fnt = rd.font("bold", 36)
+        name = month_start.strftime("%B").upper()
+        tracking = 6
+        total = sum(rd.width_of(ch, fnt) for ch in name) + tracking * (len(name) - 1)
+        image, draw = rd.canvas(width, 42)
+        x = (width - total) / 2
+        for ch in name:
+            rd.text(draw, (x, 34), ch, fnt, anchor="ls")
+            x += rd.width_of(ch, fnt) + tracking
+        return image
+
+    print_drawn(printer, month_name, text=month_start.strftime("%B %Y").upper())
+    counts = f"{done} days done \u00b7 {left} to go"
+    print_headline(printer, counts, size=18, line=24, weight="regular", align="center", space_after=10)
+    plan_days = {d for d, events in all_events.items() if events and month_start <= d < next_month}
+    print_drawn(printer, lambda width: draw_month_grid(today, plan_days, width))
+    printer.print_caption("Bold dates have plans. Past days are crossed off.")
+
+    upcoming = [d for d in sorted_dates if today <= d < next_month]
+    if upcoming:
+        print_section(printer, "Next up")
+        for d in upcoming:
+            events = sorted(all_events[d], key=lambda x: x["sort_key"])
+            for index, event in enumerate(events):
+                label = f"{d.strftime('%a').upper()} {d.day}" if index == 0 else ""
+                title = _event_title(event.get("summary", ""))
+                if not event.get("is_all_day") and event.get("time"):
+                    title = f"{title}, {rd.keep_together(event['time'])}"
+                print_drawn(
+                    printer,
+                    lambda width, label=label, title=title: _next_up_row(width, label, title),
+                    text=f"{label} {title}".strip(),
+                )
+
+
+def _next_up_row(width: int, label: str, title: str) -> Image.Image:
+    bold = rd.font("bold", 18)
+    body = rd.font("medium", 18)
+    lines = rd.wrap(rd.clean(title, body), body, width - 84)
+    image, draw = rd.canvas(width, 24 * len(lines))
+    rd.text(draw, (0, 18), label, bold, anchor="ls")
+    for row, line in enumerate(lines):
+        rd.text(draw, (84, 18 + row * 24), line, body, anchor="ls")
+    return image
 
 
 def _resolve_view_mode(config: CalendarConfig) -> str:
@@ -515,7 +500,7 @@ def _resolve_view_mode(config: CalendarConfig) -> str:
 @register_module(
     type_id="calendar",
     label="Calendar",
-    description="Events from iCal calendar URLs",
+    description="Your events from Google, Apple or Outlook calendars",
     icon="calendar-blank",
     offline=False,
     category="content",
@@ -524,26 +509,28 @@ def _resolve_view_mode(config: CalendarConfig) -> str:
         "properties": {
             "ical_sources": {
                 "type": "array",
-                "title": "iCal Sources",
+                "title": "Calendars",
+                "description": "Paste each calendar's private iCal (.ics) link. In Google Calendar it's under Settings, then your calendar, then Secret address in iCal format.",
                 "items": {
                     "type": "object",
                     "properties": {
-                        "url": {"type": "string", "title": "iCal URL"},
-                        "name": {"type": "string", "title": "Label (Optional)"},
+                        "url": {"type": "string", "title": "iCal link"},
+                        "name": {"type": "string", "title": "Name (optional)"},
                     }
                 }
             },
             "view_mode": {
                 "type": "string",
-                "title": "View Mode",
+                "title": "Show",
                 "enum": ["day", "week", "month"],
-                "enumNames": ["Day", "Week", "Month"],
+                "enumNames": ["Today", "The next 7 days", "This month, with a calendar grid"],
                 "default": "month"
             }
         }
     },
     ui_schema={
         "ical_sources": {
+            "ui:addLabel": "Add a calendar",
             "items": {
                  "url": {"ui:placeholder": "https://calendar.google.com/..."}
             }
@@ -556,9 +543,6 @@ def format_calendar_receipt(
     """Fetches and prints the calendar agenda."""
 
     header_label = module_name or "CALENDAR"
-    printer.print_header(header_label, icon="calendar-blank")
-    printer.print_caption(format_print_datetime())
-    printer.feed(1)
 
     # Collect calendar sources
     sources = []
@@ -567,8 +551,12 @@ def format_calendar_receipt(
             if src.url:
                 sources.append(src.url)
 
+    def print_heading(saved_at=None):
+        print_top(printer, header_label, icon="calendar-blank", saved_at=saved_at)
+
     if not sources and not config.mock_ics_content:
-        printer.print_body("No iCal URLs configured.")
+        print_heading()
+        print_not_set_up(printer, "a calendar link (iCal URL)")
         return
 
     all_events = {}
@@ -593,16 +581,30 @@ def format_calendar_receipt(
         calendar_payloads.append(config.mock_ics_content)
 
     failed_sources = 0
+    oldest_saved_at = None
     for url in sources:
+        key = "calendar_" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
         ics_data = fetch_ics(url)
+        if ics_data:
+            last_good.save(key, ics_data)
+        else:
+            saved = last_good.load(key, max_age=LAST_GOOD_MAX_AGE)
+            if saved and isinstance(saved[0], str):
+                ics_data, saved_at = saved
+                oldest_saved_at = min(oldest_saved_at or saved_at, saved_at)
         if ics_data:
             calendar_payloads.append(ics_data)
         else:
             failed_sources += 1
 
+    print_heading(oldest_saved_at)
+
     if sources and failed_sources == len(sources) and not calendar_payloads:
-        printer.print_body("Could not load calendar feed.")
-        printer.print_body("Check the iCal URL.")
+        print_notice(
+            printer,
+            "Can't load your calendar right now.",
+            "Check the calendar link in Settings, or PC-1's Wi-Fi.",
+        )
         return
 
     parsed_payloads = 0
@@ -624,12 +626,15 @@ def format_calendar_receipt(
             all_events[d].extend(evts)
 
     if calendar_payloads and parsed_payloads == 0:
-        printer.print_body("Could not read calendar feed.")
-        printer.print_body("Check the iCal URL.")
+        print_notice(
+            printer,
+            "Can't read your calendar.",
+            "The link doesn't look like an iCal feed. Check it in Settings.",
+        )
         return
 
     if not all_events:
-        printer.print_body("No upcoming events.")
+        printer.print_body("Nothing on the calendar. Enjoy the free time!")
         return
 
     sorted_dates = sorted(all_events.keys())
@@ -641,153 +646,3 @@ def format_calendar_receipt(
         _print_calendar_month_view(printer, sorted_dates, all_events)
     else:
         _print_calendar_week_view(printer, sorted_dates, all_events)
-
-
-def draw_calendar_grid_image(
-    weeks: int,
-    cell_size: int,
-    start_date: date,
-    events_by_date: dict,
-    font,
-    highlight_date=None,
-    month_start=None,
-    month_end=None,
-) -> Image.Image:
-    """Draw a calendar grid to an image."""
-    from datetime import timedelta
-
-    if not start_date:
-        start_date = current_date()
-
-    # Align the grid so columns are always Sunday -> Saturday.
-    days_since_sunday = (start_date.weekday() + 1) % 7
-    grid_start = start_date - timedelta(days=days_since_sunday)
-
-    day_key_top_pad = 4
-    day_key_bottom_pad = 2
-    day_key_to_grid_gap = 4
-
-    header_height = 12
-    if font:
-        bbox = font.getbbox("M")
-        font_h = bbox[3] - bbox[1] if bbox else 0
-        header_height = max(header_height, font_h + day_key_top_pad + day_key_bottom_pad)
-    grid_width = 7 * cell_size
-    grid_top = 2 + header_height + day_key_to_grid_gap
-    grid_height = weeks * cell_size
-
-    img = Image.new("1", (grid_width + 4, grid_top + grid_height + 2), 1)
-    draw = ImageDraw.Draw(img)
-    x0, y0 = 2, 2
-
-    # Day headers (S M T W T F S).
-    day_names = ["S", "M", "T", "W", "T", "F", "S"]
-    for i, day_name in enumerate(day_names):
-        day_x = x0 + i * cell_size
-        if font:
-            gx0, gy0, gx1, gy1 = draw.textbbox((0, 0), day_name, font=font)
-            text_w = gx1 - gx0
-            text_h = gy1 - gy0
-            key_inner_h = max(1, header_height - day_key_top_pad - day_key_bottom_pad)
-            text_x = day_x + (cell_size - text_w) // 2 - gx0
-            text_y = y0 + day_key_top_pad + (key_inner_h - text_h) // 2 - gy0
-            draw.text((text_x, text_y), day_name, font=font, fill=0)
-        else:
-            draw.text((day_x + (cell_size // 2), y0), day_name, fill=0)
-
-    for week in range(weeks):
-        for day in range(7):
-            cell_x = x0 + day * cell_size
-            cell_y = grid_top + week * cell_size
-            cell_date = grid_start + timedelta(days=week * 7 + day)
-
-            is_today = bool(highlight_date and cell_date == highlight_date)
-            is_current_month = True
-            if month_start and month_end:
-                is_current_month = month_start <= cell_date < month_end
-
-            raw_event_count = events_by_date.get(cell_date.isoformat(), 0)
-            try:
-                event_count = max(0, min(6, int(raw_event_count)))
-            except (TypeError, ValueError):
-                event_count = 0
-
-            border_width = 2 if is_today else 1
-
-            draw.rectangle(
-                [cell_x, cell_y, cell_x + cell_size - 1, cell_y + cell_size - 1],
-                outline=0,
-                width=border_width,
-            )
-
-            # Day number. Only today is inverted.
-            day_num = str(cell_date.day)
-            text_fill = 0
-            text_x = cell_x + 2
-            text_y = cell_y + 2
-
-            if is_today:
-                pad = 1
-                if font:
-                    gx0, gy0, gx1, gy1 = draw.textbbox((0, 0), day_num, font=font)
-                else:
-                    gx0, gy0, gx1, gy1 = 0, 0, max(5, len(day_num) * 5), 7
-
-                text_w = gx1 - gx0
-                text_h = gy1 - gy0
-                min_side = max(text_w, text_h) + (pad * 2)
-                preferred_side = max(min_side, int(cell_size * 0.42))
-                side = min(cell_size - 2, preferred_side)
-
-                box_x0 = cell_x + 1
-                box_y0 = cell_y + 1
-                box_x1 = box_x0 + side
-                box_y1 = box_y0 + side
-                draw.rectangle([box_x0, box_y0, box_x1, box_y1], fill=0)
-
-                # Center text in the square while accounting for glyph bbox offsets.
-                text_x = box_x0 + ((side - text_w) // 2) - gx0
-                text_y = box_y0 + ((side - text_h) // 2) - gy0
-                text_fill = 1
-
-            if font:
-                draw.text((text_x, text_y), day_num, font=font, fill=text_fill)
-            else:
-                draw.text((text_x, text_y), day_num, fill=text_fill)
-
-            # Draw event dots around the lower-middle area of the cell (up to 6 dots).
-            if event_count > 0:
-                dots_per_row = 3
-                dot_size = 3 if cell_size < 20 else 4
-                dot_gap = 2
-                row_gap = 2
-                rows = (event_count + dots_per_row - 1) // dots_per_row
-                dots_h = rows * dot_size + (rows - 1) * row_gap
-                target_center_y = cell_y + int(cell_size * (2 / 3))
-                start_y = target_center_y - (dots_h // 2)
-                min_y = cell_y + 2
-                max_y = cell_y + cell_size - dots_h - 2
-                start_y = max(min_y, min(start_y, max_y))
-
-                dots_drawn = 0
-                for row in range(rows):
-                    row_count = min(dots_per_row, event_count - dots_drawn)
-                    row_w = row_count * dot_size + (row_count - 1) * dot_gap
-                    start_x = cell_x + (cell_size - row_w) // 2
-                    y = start_y + row * (dot_size + row_gap)
-
-                    for i in range(row_count):
-                        x = start_x + i * (dot_size + dot_gap)
-                        draw.ellipse(
-                            [x, y, x + dot_size - 1, y + dot_size - 1],
-                            fill=0,
-                        )
-                    dots_drawn += row_count
-
-            # Crosshatch dates outside this month in month-view to de-emphasize.
-            if month_start and month_end and not is_current_month:
-                for px in range(cell_x + 2, cell_x + cell_size - 2, 3):
-                    draw.point((px, cell_y + 2), fill=0)
-                    draw.point((px, cell_y + cell_size - 3), fill=0)
-
-    return img

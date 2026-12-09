@@ -1,11 +1,11 @@
 import json
-import random
 import re
 from pathlib import Path
 from typing import Any, Dict
 
-from app.config import format_print_datetime
+from app.fresh_pick import pick_fresh
 from app.module_registry import register_module
+from app.receipt import print_headline, print_top, print_writing_lines
 
 
 def _get_journal_prompts_db_path() -> Path:
@@ -60,18 +60,19 @@ def get_random_prompt() -> str:
     prompts = _load_journal_prompts()
     if not prompts:
         return "No journal prompts are available on this device."
-    return random.choice(prompts)
+    return pick_fresh("journal_prompts", prompts)[0]
 
 
 @register_module(
     type_id="journal_prompts",
     label="Journal Prompt",
-    description="Prints a random journal prompt from a bundled offline library",
+    description="A writing prompt from 1,000+ ideas, no internet needed",
     icon="book",
     offline=True,
     category="content",
     config_schema={
         "type": "object",
+        "description": "A question to write about, from 1,000+ prompts. Recent prompts don't repeat. No internet needed.",
         "properties": {},
     },
 )
@@ -81,7 +82,6 @@ def format_journal_prompt_receipt(
     """Print a random journal prompt."""
     prompt = get_random_prompt()
 
-    printer.print_header(module_name or "JOURNAL PROMPT", icon="book")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
-    printer.print_body(prompt)
+    print_top(printer, module_name or "JOURNAL PROMPT", icon="notebook")
+    print_headline(printer, prompt, size=24, line=30, space_after=0)
+    print_writing_lines(printer, 3)

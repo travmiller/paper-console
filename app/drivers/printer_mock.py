@@ -10,6 +10,7 @@ class PrinterDriver:
     SPACING_SMALL = 4
     SPACING_MEDIUM = 8
     SPACING_LARGE = 16
+    PRINTER_WIDTH_DOTS = 384
 
     def __init__(
         self,
@@ -192,6 +193,19 @@ class PrinterDriver:
         print(f"[PRINT] {'━' * self.width}")
         self.lines_printed += 1
 
+    def print_block(self, render, space_after: int = 0, text: str = ""):
+        """Simulates a drawn block from app.receipt: draws it (to check it works)
+        and prints its words."""
+        image = render(self.PRINTER_WIDTH_DOTS - 4)
+        if image is None:
+            return
+        if text:
+            for line in text.split("\n"):
+                print(f"[PRINT] {line}")
+        else:
+            print(f"[PRINT] [BLOCK] Size: {image.size}")
+        self.lines_printed += int(image.height / 24) + 1
+
     def print_image(self, image):
         """Simulates printing a generic PIL Image."""
         if not image:
@@ -266,10 +280,11 @@ class PrinterDriver:
 
     def flush_buffer(self):
         """Flush the print buffer (for invert mode compatibility)."""
-        pass
+        self.top_printed = False
 
     def reset_buffer(self, max_lines: int = 0):
         """Reset/clear the print buffer."""
+        self.top_printed = False
         self.lines_printed = 0
         self.max_lines = max_lines
 

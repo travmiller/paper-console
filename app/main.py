@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from contextlib import asynccontextmanager
 import asyncio
 import uuid
@@ -140,6 +140,8 @@ from app.hardware import (
 )
 import app.location_lookup as location_lookup
 import app.slack_manager as slack_manager
+from app import receipt
+from app.receipt_notices import print_notice
 
 # --- BACKGROUND TASKS ---
 
@@ -712,8 +714,7 @@ def _print_channel_config_summary(position: int):
         max_lines = getattr(settings, "max_print_lines", 200)
         printer.reset_buffer(max_lines)
 
-    printer.print_header(f"CHANNEL {position}", icon="list")
-    printer.print_line()
+    receipt.print_top(printer, f"Channel {position}", icon="list")
 
     channel = settings.channels.get(position)
     if not channel or not channel.modules:
@@ -721,64 +722,71 @@ def _print_channel_config_summary(position: int):
         printer.print_caption("Use web settings to add modules.")
     else:
         sorted_assignments = sorted(channel.modules, key=lambda m: m.order)
-        printer.print_caption("Assigned modules:")
+        receipt.print_section(printer, "Modules", first=True)
         for idx, assignment in enumerate(sorted_assignments, start=1):
             module = settings.modules.get(assignment.module_id)
             module_name = module.name if module else "(missing module)"
-            printer.print_body(f"  {idx}. {module_name}")
+            if idx > 1:
+                receipt.space(printer, 4)
+            receipt.print_numbered(printer, idx, module_name)
 
+        receipt.print_section(printer, "Schedule")
         schedule_lines = _schedule_preview_lines(channel, limit=8)
         if schedule_lines:
-            printer.feed(1)
-            printer.print_caption("Schedule:")
             for schedule_line in schedule_lines:
-                printer.print_body(f"  - {schedule_line}")
+                printer.print_body(schedule_line)
             total_rules = len(_channel_schedule_rules(channel))
             if total_rules > len(schedule_lines):
-                printer.print_caption(f"  +{total_rules - len(schedule_lines)} more")
+                printer.print_caption(f"+{total_rules - len(schedule_lines)} more")
         else:
-            printer.feed(1)
-            printer.print_caption("Schedule: none")
+            printer.print_caption("None")
 
-    printer.print_line()
-    printer.print_caption("Visit http://pc-1.local")
-    printer.print_caption("to edit this channel.")
-    printer.feed(1)
+    receipt.print_footer(printer, "Visit http://pc-1.local to edit this channel.")
 
     if hasattr(printer, "flush_buffer"):
         printer.flush_buffer()
 
 
-def _write_channel_overview_compact():
-    """Write all channel assignments in a compact format (no reset/flush)."""
-    printer.print_header("CHANNELS", icon="list")
+def _write_channel_rows(configured_settings) -> None:
+    """Each dial position with the modules on it, numbered 1 to 8."""
     for channel_num in range(1, 9):
-        channel = settings.channels.get(channel_num)
+        channel = configured_settings.channels.get(channel_num)
+        names = []
         if channel and channel.modules:
-            names = []
             for assignment in sorted(channel.modules, key=lambda m: m.order):
-                module = settings.modules.get(assignment.module_id)
+                module = configured_settings.modules.get(assignment.module_id)
                 if module:
                     names.append(module.name)
-            if names:
-                printer.print_body(f"{channel_num}: {' + '.join(names)}")
-            else:
-                printer.print_caption(f"{channel_num}: (empty)")
+        if names:
+            receipt.print_numbered(printer, channel_num, " + ".join(names))
         else:
-            printer.print_caption(f"{channel_num}: (empty)")
+            receipt.print_numbered(printer, channel_num, [("Empty", "caption")])
+        if channel_num < 8:
+            receipt.space(printer, 4)
+
+
+def _write_channel_overview_compact():
+    """Write all channel assignments in a compact format (no reset/flush)."""
+    receipt.print_top(printer, "Channels", icon="list")
+    _write_channel_rows(settings)
 
 
 def _write_long_press_menu_compact(position: int):
     """Write long-press quick action menu in compact format (no reset/flush)."""
-    printer.print_header("QUICK ACTIONS", icon="settings")
-    printer.print_caption(f"Dial: {position}")
-    printer.print_body("[1] Table of contents")
-    printer.print_body("[2] System monitor")
-    printer.print_body("[3] Reprint setup instructions")
-    printer.print_body("[4] Reset WiFi")
-    printer.print_body("[5] Reset Factory Settings")
-    printer.print_caption("[8] Cancel")
-    printer.print_caption("Turn dial, press button")
+    receipt.print_top(printer, "Quick actions", icon="settings", tag=f"DIAL {position}")
+    receipt.print_choices(
+        printer,
+        [
+            (1, "Table of contents"),
+            (2, "System monitor"),
+            (3, "Reprint setup instructions"),
+            (4, "Reset Wi-Fi"),
+            (5, "Reset factory settings"),
+        ],
+    )
+    receipt.print_divider(printer)
+    receipt.print_choice(printer, 8, "Cancel")
+    receipt.print_caption(printer, "Turn the dial, press the button")
 
 
 def _print_system_monitor():
@@ -800,7 +808,7 @@ def _print_current_channel_and_menu(position: int):
         printer.reset_buffer(max_lines)
     channel = settings.channels.get(position)
 
-    printer.print_header(f"CHANNEL {position}", icon="list")
+    receipt.print_top(printer, f"Channel {position}", icon="list")
     if not channel or not channel.modules:
         printer.print_body("This channel is empty.")
         printer.print_caption("Use web settings to add modules.")
@@ -809,7 +817,9 @@ def _print_current_channel_and_menu(position: int):
         for idx, assignment in enumerate(sorted_assignments, start=1):
             module = settings.modules.get(assignment.module_id)
             module_name = module.name if module else "(missing module)"
-            printer.print_body(f"{idx}. {module_name}")
+            if idx > 1:
+                receipt.space(printer, 4)
+            receipt.print_numbered(printer, idx, module_name)
         schedule_lines = _schedule_preview_lines(channel, limit=2)
         if schedule_lines:
             printer.print_caption("Schedule: " + "; ".join(schedule_lines))
@@ -818,6 +828,7 @@ def _print_current_channel_and_menu(position: int):
                 printer.print_caption(f"+{total_rules - len(schedule_lines)} more rules")
         else:
             printer.print_caption("Schedule: none")
+    receipt.space(printer, 16)
 
     _write_long_press_menu_compact(position)
     if hasattr(printer, "flush_buffer"):
@@ -850,22 +861,17 @@ def _confirm_quick_factory_reset(printer, module_id: str):
     """Show the Quick Actions factory reset confirmation receipt."""
     from app.selection_mode import enter_selection_mode, exit_selection_mode
 
-    printer.print_header("FACTORY RESET", icon="alert")
-    printer.print_line()
-    printer.print_bold("WARNING")
-    printer.print_body("")
-    printer.print_body("This will delete ALL")
-    printer.print_body("settings and reboot.")
-    printer.print_body("")
-    printer.print_body("WiFi passwords, module")
-    printer.print_body("configs, and channels")
-    printer.print_body("will be erased.")
-    printer.print_line()
-    printer.print_subheader("ARE YOU SURE?")
-    printer.feed(1)
-    printer.print_body("  [1] Yes, Reset Everything")
-    printer.print_caption("  [8] Cancel")
-    printer.print_line()
+    receipt.print_top(printer, "Factory reset", icon="alert")
+    print_notice(
+        printer,
+        "This deletes ALL settings and reboots.",
+        "Wi-Fi passwords, module settings and channels will be erased.",
+    )
+    receipt.print_section(printer, "Are you sure?")
+    receipt.print_choice(printer, 1, "Yes, reset everything")
+    receipt.print_divider(printer)
+    receipt.print_choice(printer, 8, "Cancel")
+    receipt.print_caption(printer, "Turn the dial, press the button")
 
     if hasattr(printer, "flush_buffer"):
         printer.flush_buffer()
@@ -881,10 +887,8 @@ def _confirm_quick_factory_reset(printer, module_id: str):
         if hasattr(hw_printer, "reset_buffer"):
             hw_printer.reset_buffer()
 
-        hw_printer.print_header("QUICK ACTIONS", icon="settings")
+        receipt.print_top(hw_printer, "Quick actions", icon="settings")
         hw_printer.print_body("Factory reset cancelled.")
-        hw_printer.print_line()
-        hw_printer.feed(1)
 
         if hasattr(hw_printer, "flush_buffer"):
             hw_printer.flush_buffer()
@@ -901,12 +905,8 @@ def _do_quick_factory_reset(printer):
     from app.factory_reset import perform_factory_reset
     from app.utils import print_setup_instructions_sync
 
-    printer.print_header("RESETTING...", icon="alert")
-    printer.print_line()
-    printer.print_body("Clearing all settings...")
-    printer.print_body("Device will reboot.")
-    printer.print_line()
-    printer.feed(1)
+    receipt.print_top(printer, "Resetting...", icon="alert")
+    printer.print_body("Clearing all settings. PC-1 will restart.")
 
     if hasattr(printer, "flush_buffer"):
         printer.flush_buffer()
@@ -922,12 +922,10 @@ def _do_quick_factory_reset(printer):
                 print_setup_instructions_sync()
                 if hasattr(printer, "reset_buffer"):
                     printer.reset_buffer()
-                printer.print_header("RESET COMPLETE", icon="check")
-                printer.print_body("Reboot failed.")
-                printer.print_body("Setup mode started.")
+                receipt.print_top(printer, "Reset complete", icon="check")
+                printer.print_body("PC-1 couldn't restart, so it started setup mode instead.")
                 printer.print_bold("Connect to PC-1-Setup-XXXX")
                 printer.print_caption("Then open: http://10.42.0.1")
-                printer.print_line()
                 if hasattr(printer, "flush_buffer"):
                     printer.flush_buffer()
         except Exception:
@@ -965,9 +963,7 @@ async def long_press_menu_trigger():
             exit_selection_mode()
             if hasattr(hw_printer, "reset_buffer"):
                 hw_printer.reset_buffer()
-            hw_printer.print_header("CANCELLED", icon="x")
-            hw_printer.print_line()
-            hw_printer.feed(1)
+            receipt.print_top(hw_printer, "Cancelled", icon="x")
             if hasattr(hw_printer, "flush_buffer"):
                 hw_printer.flush_buffer()
             return
@@ -1035,10 +1031,8 @@ async def long_press_menu_trigger():
         if hasattr(hw_printer, "reset_buffer"):
             max_lines = getattr(settings, "max_print_lines", 200)
             hw_printer.reset_buffer(max_lines)
-        hw_printer.print_header("QUICK ACTIONS", icon="settings")
-        hw_printer.print_caption("No action selected.")
-        hw_printer.print_caption("Menu timed out after 2 min.")
-        hw_printer.feed(1)
+        receipt.print_top(hw_printer, "Quick actions", icon="settings")
+        hw_printer.print_body("No action selected. The menu closed after 2 minutes.")
         if hasattr(hw_printer, "flush_buffer"):
             hw_printer.flush_buffer()
 
@@ -1104,40 +1098,12 @@ async def check_first_boot():
             # If marker exists, just print ready message
             if not is_first_boot:
                 # Visual header with inline icon (no feed before - content starts immediately)
-                printer.print_header("SYSTEM READY", icon="check", icon_size=28)
-
-                from app.config import format_print_datetime
-
-                printer.print_bold(format_print_datetime())
-
-                printer.print_line()
-
-                # Show channel assignments
-                printer.print_subheader("CHANNELS")
+                receipt.print_top(printer, "System ready", icon="check")
+                receipt.print_section(printer, "Channels", first=True)
 
                 import app.config as config_module
 
-                configured_settings = config_module.settings
-
-                # Show all 8 channels
-                for channel_num in range(1, 9):
-                    channel = configured_settings.channels.get(channel_num)
-                    if channel and channel.modules:
-                        # Get module names
-                        module_names = []
-                        for mod_assignment in sorted(
-                            channel.modules, key=lambda m: m.order
-                        ):
-                            module_id = mod_assignment.module_id
-                            if module_id in configured_settings.modules:
-                                module = configured_settings.modules[module_id]
-                                module_names.append(module.name)
-
-                        if module_names:
-                            modules_str = " + ".join(module_names)
-                            printer.print_body(f"  {channel_num}. {modules_str}")
-                    else:
-                        printer.print_caption(f"  {channel_num}. (empty)")
+                _write_channel_rows(config_module.settings)
 
                 # Flush buffer (spacing is built into bitmap)
                 if hasattr(printer, "flush_buffer"):
@@ -1148,88 +1114,30 @@ async def check_first_boot():
                 ssid = wifi_manager.get_ap_ssid()
                 ap_password = wifi_manager.get_ap_password()
 
-                # Welcome header with icon (no feed before - content starts immediately)
-                printer.print_header("WELCOME")
-                printer.print_icon("home", size=56)
+                receipt.print_top(printer, "Welcome", icon="home")
+                receipt.print_headline(printer, "PC-1 Paper Console", size=22, space_after=2)
+                printer.print_body("Your little printer for weather, puzzles, news and more.")
 
-                printer.print_bold("PC-1 Paper Console")
-                printer.print_body("Your personal printer for")
-                printer.print_body("weather, news, puzzles,")
-                printer.print_body("and more.")
-                printer.print_line()
-
-                # Setup instructions
-                printer.print_subheader("SETUP INSTRUCTIONS")
-                printer.print_line()
-
-                # Step 1
-                printer.print_bold("STEP 1: CONNECT TO WIFI")
-                printer.print_icon("wifi", size=32)
-                printer.print_body("On your phone or computer,")
-                printer.print_body("connect to WiFi network:")
-                printer.print_line()
-                print_setup_wifi_access_details(
-                    printer,
-                    ssid=ssid,
-                    password=ap_password,
+                receipt.print_section(printer, "Set up in 3 steps")
+                receipt.print_numbered(printer, 1, [("On your phone or computer, join PC-1's Wi-Fi:", "body")])
+                print_setup_wifi_access_details(printer, ssid=ssid, password=ap_password)
+                receipt.print_numbered(
+                    printer, 2, [("In your browser, open http://10.42.0.1 (or http://pc-1.local).", "body")]
                 )
-                printer.print_line()
+                receipt.space(printer, 6)
+                receipt.print_numbered(
+                    printer, 3, [("Pick your home Wi-Fi and enter its password. PC-1 will remember it.", "body")]
+                )
 
-                # Step 2
-                printer.print_bold("STEP 2: OPEN SETUP PAGE")
-                printer.print_icon("arrow_right", size=32)
-                printer.print_body("Visit in your browser:")
-                printer.print_line()
-                printer.print_bold("  http://10.42.0.1")
-                printer.print_caption("  (or http://pc-1.local)")
-                printer.print_line()
+                receipt.print_section(printer, "After setup")
+                printer.print_body("Turn the dial to pick a channel, then press the button to print.")
+                receipt.space(printer, 8)
+                _write_channel_rows(settings)
+                receipt.space(printer, 6)
+                printer.print_caption("Change channels any time at http://pc-1.local.")
 
-                # Step 3
-                printer.print_bold("STEP 3: CONFIGURE WIFI")
-                printer.print_icon("settings", size=32)
-                printer.print_body("Select your home WiFi and")
-                printer.print_body("enter the password.")
-                printer.print_caption("PC-1 will remember it.")
-                printer.print_line()
-
-                # After setup section
-                printer.print_subheader("AFTER SETUP")
-                printer.print_line()
-                printer.print_body("Turn the dial to select a")
-                printer.print_body("channel, then press the")
-                printer.print_body("button to print!")
-                printer.print_line()
-
-                printer.print_bold("Default Channels:")
-                for channel_num in range(1, 9):
-                    channel = settings.channels.get(channel_num)
-                    if channel and channel.modules:
-                        module_names = []
-                        for mod_assignment in sorted(
-                            channel.modules, key=lambda m: m.order
-                        ):
-                            module_id = mod_assignment.module_id
-                            if module_id in settings.modules:
-                                module = settings.modules[module_id]
-                                module_names.append(module.name)
-
-                        if module_names:
-                            modules_str = " + ".join(module_names)
-                            printer.print_body(f"  {channel_num}. {modules_str}")
-                        else:
-                            printer.print_caption(f"  {channel_num}. (empty)")
-                    else:
-                        printer.print_caption(f"  {channel_num}. (empty)")
-                printer.print_line()
-
-                printer.print_caption("Customize channels at:")
-                printer.print_bold("  http://pc-1.local")
-                printer.print_line()
-
-                printer.print_subheader("QUICK HELP")
-                printer.print_body("Button 3s = Quick actions")
-                printer.print_body("Button 15s = Reset all")
-                printer.feed(1)
+                receipt.print_section(printer, "Quick help")
+                receipt.print_rows(printer, [("Hold 3s", "Quick actions"), ("Hold 15s", "Reset everything")])
 
                 # Flush buffer to print (spacing is built into bitmap)
                 if hasattr(printer, "flush_buffer"):
@@ -4723,11 +4631,7 @@ async def update_module_schedule(
 
 
 def execute_module(module: ModuleInstance, *, scheduled: bool = False) -> bool:
-    """
-    Execute a single module instance using the module registry.
-
-    Returns True if successful, False if failed.
-    """
+    """Print one module's receipt. Returns True if successful, False if failed."""
     module_type = module.type
     config = module.config or {}
     module_name = module.name or module_type.upper()
@@ -4790,22 +4694,16 @@ def execute_module(module: ModuleInstance, *, scheduled: bool = False) -> bool:
             return True
         else:
             # Unknown module type
-            printer.print_text(f"{module_name}")
-            printer.print_line()
-            printer.print_text("This module type is not")
-            printer.print_text("recognized. Please check")
-            printer.print_text("your settings.")
+            receipt.print_top(printer, module_name or "Module")
+            print_notice(printer, "PC-1 doesn't know this kind of module.", "Check its settings, or update PC-1.")
             return False
 
     except Exception as e:
         # Log the error for debugging
         logging.error(f"Error executing module '{module_type}': {e}")
-        # Print a friendly error message
-        printer.print_text(f"{module_name}")
-        printer.print_line()
-        printer.print_text("Could not load this content.")
-        printer.print_text("Please check your settings")
-        printer.print_text("or try again later.")
+        # Print a friendly error message. The module may have printed its top
+        # already, so the notice names it instead of printing another top.
+        print_notice(printer, f"Couldn't print {module_name or 'this'}.", "Check its settings, or try again later.")
         return False
 
 
@@ -4837,13 +4735,8 @@ async def trigger_channel(position: int, *, scheduled: bool = False):
 
         # Handle empty or unconfigured channels
         if not channel or not channel.modules:
-            printer.print_text(f"CHANNEL {position}")
-            printer.print_line()
-            printer.print_text("This channel is empty.")
-            printer.print_text("")
-            printer.print_text("Visit http://pc-1.local")
-            printer.print_text("to set it up.")
-            printer.feed(1)
+            receipt.print_top(printer, f"Channel {position}", icon="list")
+            print_notice(printer, "This channel is empty.", "Visit http://pc-1.local to set it up.", icon="list")
 
             # Flush buffer to print
             if hasattr(printer, "flush_buffer"):
@@ -4883,9 +4776,7 @@ async def trigger_channel(position: int, *, scheduled: bool = False):
             ):
                 if hasattr(printer, "flush_buffer"):
                     printer.flush_buffer()
-                printer.print_text("")
-                printer.print_text("--- MAX LENGTH REACHED ---")
-                printer.feed(1)
+                receipt.print_footer(printer, "This receipt reached its length limit. Change it in Settings.")
 
                 # Flush again for the message
                 if hasattr(printer, "flush_buffer"):
@@ -4908,21 +4799,13 @@ async def trigger_channel(position: int, *, scheduled: bool = False):
             if standard_modules:
                 printer.feed(2)
 
-            printer.print_header("SELECT APP", icon="list")
-            printer.print_line()
+            receipt.print_top(printer, "Pick an app", icon="list")
 
-            # Print menu options
-            for i, module in enumerate(interactive_modules, 1):
-                # Ensure we don't exceed 7 options (8 is reserved for Exit)
-                if i > 7:
-                    break
-                printer.print_body(f"[{i}] {module.name}")
-
-            printer.feed(1)
-            printer.print_caption("[8] Cancel")
-            printer.print_line()
-            printer.print_caption("Turn dial to select")
-            printer.feed(1)
+            # Print menu options; 8 is reserved for Cancel
+            receipt.print_choices(printer, [(i, m.name) for i, m in enumerate(interactive_modules[:7], 1)])
+            receipt.print_divider(printer)
+            receipt.print_choice(printer, 8, "Cancel")
+            receipt.print_caption(printer, "Turn the dial, press the button")
 
             if hasattr(printer, "flush_buffer"):
                 printer.flush_buffer()
@@ -4939,9 +4822,7 @@ async def trigger_channel(position: int, *, scheduled: bool = False):
 
                     if hasattr(hw_printer, "reset_buffer"):
                         hw_printer.reset_buffer()
-                    hw_printer.print_header("CANCELLED", icon="x")
-                    hw_printer.print_line()
-                    hw_printer.feed(1)
+                    receipt.print_top(hw_printer, "Cancelled", icon="x")
                     if hasattr(hw_printer, "flush_buffer"):
                         hw_printer.flush_buffer()
                     return
@@ -5537,6 +5418,14 @@ async def captive_networkmanager():
     if _captive_portal_is_active():
         return _captive_portal_redirect()
     return _captive_portal_response(content="NetworkManager is online\n")
+
+
+@app.get("/links", response_class=HTMLResponse)
+async def todays_links():
+    """The page a digest receipt's QR code opens: the stories it listed, as links."""
+    from app.links_page import render_links_html
+
+    return HTMLResponse(render_links_html())
 
 
 # --- STATIC FILES (FRONTEND) ---

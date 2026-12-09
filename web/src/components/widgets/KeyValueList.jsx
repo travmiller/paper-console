@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { commonClasses } from '../../design-tokens';
 
-const KeyValueList = ({ value = {}, onChange }) => {
+const KeyValueList = ({ value = {}, onChange, addLabel = 'Add Entry' }) => {
   // Convert dict to array for editing
   const [items, setItems] = useState(() => {
     return Object.entries(value || {}).map(([key, value]) => ({ key, value }));
@@ -66,7 +66,7 @@ const KeyValueList = ({ value = {}, onChange }) => {
         onClick={handleAdd}
         className={`${commonClasses.buttonGhost} text-xs w-full border-dashed border-2 border-gray-200 py-1`}
       >
-        + Add Entry
+        + {addLabel}
       </button>
     </div>
   );

@@ -124,7 +124,7 @@ function configForType(typeId) {
     case "news":
       return { news_api_key: "" };
     case "rss":
-      return { rss_feeds: [], num_articles: 2 };
+      return { sources: ['good_news'], rss_feeds: [], num_articles: 2, show_qr: true };
     case "weather":
       return { temperature_unit: "fahrenheit" };
     case "email":
