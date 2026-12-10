@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 // Fallback module types to prevent app crash if API fails
 const FALLBACK_MODULE_TYPES = [
-  { id: 'news', label: 'News API', offline: false, icon: 'newspaper' },
+  { id: 'news', label: 'NewsAPI headlines', offline: false, icon: 'newspaper' },
   { id: 'weather', label: 'Weather', offline: false, icon: 'cloud-sun' },
 ];
 

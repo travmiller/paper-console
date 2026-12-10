@@ -88,8 +88,7 @@ def print_setup_instructions_sync():
             printer.reset_buffer()
 
         receipt.print_top(printer, "Set up PC-1", icon="wifi")
-        printer.print_body("On your phone or computer, join PC-1's Wi-Fi:")
-        print_setup_wifi_access_details(printer)
+        print_setup_wifi_access_details(printer, intro="Join this Wi-Fi on your phone or computer:")
         receipt.print_divider(printer)
         printer.print_body("Then open this in your browser:")
         receipt.print_headline(printer, "http://pc-1.local", size=20, space_after=0)
@@ -107,8 +106,9 @@ def print_setup_wifi_access_details(
     printer_obj,
     ssid: str | None = None,
     password: str | None = None,
+    intro: str = "",
 ):
-    """Print setup WiFi credentials plus a scannable QR code."""
+    """Print setup WiFi credentials beside a scannable QR code, ``intro`` above them."""
     ssid = ssid or wifi_manager.get_ap_ssid()
     password = password or wifi_manager.get_ap_password()
 
@@ -116,7 +116,8 @@ def print_setup_wifi_access_details(
     receipt.print_qr_beside(
         printer_obj,
         wifi_manager.generate_wifi_qr_payload(ssid, password),
-        [(ssid, "bold"), (f"Password: {password}", "caption"), ("Scan to join automatically", "caption")],
+        ([(intro, "body"), ("", "gap")] if intro else [])
+        + [(ssid, "bold"), (f"Password: {password}", "caption"), ("Scan to join automatically", "caption")],
         size=SETUP_WIFI_QR_SIZE,
         error_correction=SETUP_WIFI_QR_ERROR_CORRECTION,
     )

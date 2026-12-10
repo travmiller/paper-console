@@ -191,7 +191,10 @@ def test_setup_instructions_include_wifi_qr(monkeypatch):
 
     utils.print_setup_instructions_sync()
 
-    assert "PC-1-Setup-ABCD\nPassword: pass1234\nScan to join automatically" in printer.blocks
+    assert (
+        "Join this Wi-Fi on your phone or computer:\nPC-1-Setup-ABCD\nPassword: pass1234\nScan to join automatically"
+        in printer.blocks
+    )
     assert codes == [
         {
             "data": "WIFI:S:PC-1-Setup-ABCD;T:WPA;P:pass1234;;",

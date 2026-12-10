@@ -30,6 +30,10 @@ def _path(key: str) -> Path:
 
 def save(key: str, data: Any) -> None:
     """Remember ``data`` (anything JSON can hold) as the last good result for ``key``."""
+    from app import preview
+
+    if preview.is_active():
+        return  # a receipt preview must not change what prints next
     try:
         LAST_GOOD_DIR.mkdir(parents=True, exist_ok=True)
         payload = json.dumps({"saved_at": time.time(), "data": data}, default=str)

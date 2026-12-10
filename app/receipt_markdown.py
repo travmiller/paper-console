@@ -390,17 +390,36 @@ CODE_PAD = 10
 
 
 def _render_code(width: int, text: str):
-    """Code in a thin box, in the regular weight."""
-    fnt = rd.font("regular", 18)
+    """Code in a thin box, in Plex Mono so characters line up."""
+    fnt = rd.font("mono", 18)
     lines = []
+    room = width - 2 * CODE_PAD
     for raw in text.split("\n"):
-        lines += rd.wrap(rd.clean(raw, fnt), fnt, width - 2 * CODE_PAD) or [""]
+        # Keep the line's indent: wrap the rest, then indent every piece of it.
+        stripped = raw.lstrip(" ")
+        indent = " " * (len(raw) - len(stripped))
+        pieces = rd.wrap(rd.clean(stripped, fnt), fnt, max(40, room - rd.width_of(indent, fnt))) or [""]
+        lines += [indent + piece for piece in pieces]
     height = 2 * 8 + len(lines) * 24
     image, draw = rd.canvas(width, height)
     draw.rectangle([0, 0, width - 1, height - 1], outline=rd.BLACK, width=2)
     for row, line in enumerate(lines):
         rd.text(draw, (CODE_PAD, 8 + 18 + row * 24), line, fnt, anchor="ls")
     return image
+
+
+def print_code(printer, text: str, *, max_lines: int = 0) -> None:
+    """Code or raw data in a thin box, in Plex Mono with its quotes left straight.
+
+    ``max_lines`` stops long text early and says how many lines were left out."""
+    lines = (text or "").rstrip("\n").split("\n")
+    if max_lines and len(lines) > max_lines:
+        hidden = len(lines) - max_lines
+        lines = lines[:max_lines]
+        receipt.print_drawn(printer, lambda width: _render_code(width, "\n".join(lines)), text="\n".join(lines))
+        printer.print_caption(f"+{hidden} more lines")
+        return
+    receipt.print_drawn(printer, lambda width: _render_code(width, "\n".join(lines)), text="\n".join(lines))
 
 
 def _short_url(url: str) -> str:

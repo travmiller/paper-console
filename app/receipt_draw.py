@@ -1,6 +1,6 @@
 """Drawing helpers for the shared receipt blocks in ``app.receipt``.
 
-Blocks are drawn as 1-bit images at the printable width, in the same IBM Plex Mono
+Blocks are drawn as 1-bit images at the printable width, in the same IBM Plex Sans
 the driver prints text with, then handed to the driver with ``print_block``. Black is
 0 and paper is 1, as in the driver's bitmap.
 """
@@ -18,21 +18,25 @@ from app.glyphs import printable_text
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _FONT_DIRS = [
-    os.path.join(_ROOT, "web/public/fonts/IBM_Plex_Mono"),
-    os.path.join(_ROOT, "web/dist/fonts/IBM_Plex_Mono"),
-    os.path.join(_ROOT, "fonts/IBM_Plex_Mono"),
+    os.path.join(_ROOT, "web/public/fonts"),
+    os.path.join(_ROOT, "web/dist/fonts"),
+    os.path.join(_ROOT, "fonts"),
 ]
 _ICON_DIR = os.path.join(_ROOT, "icons", "regular")
 
-# Font weights by name. Body text on the printer is Medium; Regular is the lighter
-# weight used for secondary lines (captions, sources, hints).
+# Font weights by name, relative to a font folder. Receipts print in IBM Plex Sans; body
+# text is Medium. "regular" names the weight for secondary lines (captions, sources,
+# hints); it uses the Medium file too, because Regular prints one-dot strokes at 203 dpi
+# that read as faded on paper. "mono" is for code, where characters must line up.
+_SANS = "IBM_Plex_Sans/static/IBMPlexSans-"
 _WEIGHT_FILES = {
-    "regular": "IBMPlexMono-Regular.ttf",
-    "medium": "IBMPlexMono-Medium.ttf",
-    "semibold": "IBMPlexMono-SemiBold.ttf",
-    "bold": "IBMPlexMono-Bold.ttf",
-    "italic": "IBMPlexMono-Italic.ttf",
-    "medium_italic": "IBMPlexMono-MediumItalic.ttf",
+    "regular": _SANS + "Medium.ttf",
+    "medium": _SANS + "Medium.ttf",
+    "semibold": _SANS + "SemiBold.ttf",
+    "bold": _SANS + "Bold.ttf",
+    "italic": _SANS + "MediumItalic.ttf",
+    "medium_italic": _SANS + "MediumItalic.ttf",
+    "mono": "IBM_Plex_Mono/IBMPlexMono-Medium.ttf",
 }
 
 # Icon names the receipts use that differ from the Phosphor file names.
@@ -71,11 +75,14 @@ def keep_together(text: str) -> str:
     return str(text).replace(" ", "\u00a0")
 
 
-def width_of(text: str, fnt: ImageFont.FreeTypeFont) -> int:
-    return int(round(fnt.getlength(text.replace("\u00a0", " ")))) if text else 0
+def width_of(text: str, fnt: ImageFont.FreeTypeFont, tracking: int = 0) -> int:
+    """Width in dots; ``tracking`` adds that many dots between letters."""
+    if not text:
+        return 0
+    return int(round(fnt.getlength(text.replace("\u00a0", " ")))) + tracking * (len(text) - 1)
 
 
-def wrap(text: str, fnt: ImageFont.FreeTypeFont, width: int) -> List[str]:
+def wrap(text: str, fnt: ImageFont.FreeTypeFont, width: int, tracking: int = 0) -> List[str]:
     """Wrap ``text`` to ``width`` dots at spaces, splitting words that can't fit.
     Newlines start new lines; blank lines are kept."""
     lines: List[str] = []
@@ -88,15 +95,15 @@ def wrap(text: str, fnt: ImageFont.FreeTypeFont, width: int) -> List[str]:
         line = ""
         for word in words:
             candidate = f"{line} {word}" if line else word
-            if width_of(candidate, fnt) <= width:
+            if width_of(candidate, fnt, tracking) <= width:
                 line = candidate
                 continue
             if line:
                 lines.append(line)
             # A word wider than the line is split across lines.
-            while width_of(word, fnt) > width:
+            while width_of(word, fnt, tracking) > width:
                 cut = len(word)
-                while cut > 1 and width_of(word[:cut], fnt) > width:
+                while cut > 1 and width_of(word[:cut], fnt, tracking) > width:
                     cut -= 1
                 lines.append(word[:cut])
                 word = word[cut:]
@@ -105,13 +112,13 @@ def wrap(text: str, fnt: ImageFont.FreeTypeFont, width: int) -> List[str]:
     return lines
 
 
-def clamp(lines: List[str], max_lines: int, fnt: ImageFont.FreeTypeFont, width: int) -> List[str]:
+def clamp(lines: List[str], max_lines: int, fnt: ImageFont.FreeTypeFont, width: int, tracking: int = 0) -> List[str]:
     """Keep the first ``max_lines`` lines, ending the last with an ellipsis if cut."""
     if len(lines) <= max_lines:
         return lines
     kept = lines[:max_lines]
     last = kept[-1].rstrip()
-    while last and width_of(last + "…", fnt) > width:
+    while last and width_of(last + "…", fnt, tracking) > width:
         last = last[:-1].rstrip()
     kept[-1] = last + "…"
     return kept
@@ -122,8 +129,24 @@ def canvas(width: int, height: int):
     return image, ImageDraw.Draw(image)
 
 
-def text(draw: ImageDraw.ImageDraw, xy, value: str, fnt, fill=BLACK, anchor: Optional[str] = None) -> None:
-    draw.text(xy, value.replace("\u00a0", " "), font=fnt, fill=fill, anchor=anchor)
+def text(draw: ImageDraw.ImageDraw, xy, value: str, fnt, fill=BLACK, anchor: Optional[str] = None,
+         tracking: int = 0) -> None:
+    """Draw ``value`` at ``xy``. ``tracking`` adds dots between letters, for labels in
+    capitals, which look cramped at their natural spacing."""
+    value = value.replace("\u00a0", " ")
+    if not tracking or len(value) < 2:
+        draw.text(xy, value, font=fnt, fill=fill, anchor=anchor)
+        return
+    anchor = anchor or "la"
+    x, y = xy
+    total = width_of(value, fnt, tracking)
+    if anchor[0] == "m":
+        x -= total / 2
+    elif anchor[0] == "r":
+        x -= total
+    for index, char in enumerate(value):
+        left = x + fnt.getlength(value[:index]) + index * tracking
+        draw.text((round(left), y), char, font=fnt, fill=fill, anchor="l" + anchor[1])
 
 
 def dotted_line(draw: ImageDraw.ImageDraw, x0: int, x1: int, y: int, dot: int = 2, gap: int = 4) -> None:

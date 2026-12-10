@@ -144,6 +144,12 @@ def parse_args() -> argparse.Namespace:
         help="Backend URL used by Vite proxy.",
     )
     parser.add_argument(
+        "--viewport-width",
+        type=int,
+        default=480,
+        help="Browser width in CSS pixels (480 is phone-sized; try 1280 for desktop).",
+    )
+    parser.add_argument(
         "--reuse-servers",
         action="store_true",
         help="Use existing running backend/frontend instead of starting subprocesses.",
@@ -288,6 +294,8 @@ def main() -> int:
             str(args.output_dir),
             "--timeout-ms",
             str(max(args.timeout * 1000, 10_000)),
+            "--viewport-width",
+            str(args.viewport_width),
         ]
         if args.headful:
             capture_script_cmd.append("--headful")

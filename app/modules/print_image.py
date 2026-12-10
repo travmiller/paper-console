@@ -27,12 +27,12 @@ STYLES = ["full", "photo"]
     category="utilities",
     config_schema={
         "type": "object",
+        "description": "Prints a photo or picture you upload.",
         "properties": {
             "image_data": {
                 "type": "string",
-                "title": "Image",
+                "title": "Picture",
                 "format": "data-url",
-                "description": "A JPG or PNG. It prints in black-and-white dots, sized to the paper."
             },
             "style": {
                 "type": "string",
@@ -40,12 +40,11 @@ STYLES = ["full", "photo"]
                 "enum": STYLES,
                 "enumNames": ["Full width", "Instant photo"],
                 "default": "full",
-                "description": "Instant photo prints the picture in a frame with your caption, without the top.",
             },
             "caption": {
                 "type": "string",
                 "title": "Caption",
-                "description": "Optional. Printed under the picture.",
+                "description": "Printed under the picture.",
             },
         },
         "required": ["image_data"]
@@ -56,7 +55,14 @@ STYLES = ["full", "photo"]
             "ui:options": {
                 "accept": ".jpg,.jpeg,.png"
             }
-        }
+        },
+        "style": {
+            "ui:enumHelp": {
+                "full": "The picture across the paper, under the usual top.",
+                "photo": "In a white frame with your caption and the date. No top.",
+            },
+        },
+        "caption": {"ui:optional": True},
     }
 )
 def format_image_receipt(printer: PrinterDriver, config, module_name="IMAGE"):

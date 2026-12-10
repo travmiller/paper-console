@@ -343,6 +343,12 @@ def print_upside_down(printer, text: str) -> None:
         "type": "object",
         "description": "A small crossword with the answers printed upside down at the bottom. No internet needed.",
         "properties": {
+            "difficulty": {
+                "type": "string",
+                "title": "Difficulty",
+                "enum": ["Easy", "Medium", "Hard"],
+                "default": "Easy"
+            },
             "num_words": {
                 "type": "integer",
                 "title": "Words in the puzzle",
@@ -350,12 +356,6 @@ def print_upside_down(printer, text: str) -> None:
                 "minimum": MIN_NUM_WORDS,
                 "maximum": MAX_NUM_WORDS
             },
-            "difficulty": {
-                "type": "string",
-                "title": "Difficulty",
-                "enum": ["Easy", "Medium", "Hard"],
-                "default": "Easy"
-            }
         }
     }
 )

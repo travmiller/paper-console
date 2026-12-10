@@ -14,6 +14,7 @@ from app.drivers.printer_mock import PrinterDriver
 from app.config import current_date, current_datetime, format_time
 from app.module_registry import register_module
 from app import last_good
+from app import preview as receipt_preview
 from app.receipt_notices import print_as_of, print_offline
 from app import receipt_draw as rd
 from app.receipt import print_drawn, print_section, print_top
@@ -380,7 +381,7 @@ def _fetch_weather(
                 city_name,
                 exc,
             )
-            if attempt < attempts:
+            if attempt < attempts and not receipt_preview.is_active():
                 time.sleep(2)
 
     if data is None:
@@ -717,8 +718,9 @@ def _icon_file(icon_type: str) -> str:
 
 def draw_now_line(weather: Dict[str, Any], width: int) -> Image.Image:
     """'34° sunny now' on the left, the place on the right."""
-    big = rd.font("bold", 24)
-    body = rd.font("medium", 18)
+    # The headline of the receipt: a size and weight step above the Medium summary below it.
+    big = rd.font("bold", 28)
+    body = rd.font("bold", 20)
     plain = rd.font("regular", 18)
     temp = _format_temperature(weather.get("current"))
     condition = str(weather.get("condition") or "").strip().lower()
@@ -726,11 +728,11 @@ def draw_now_line(weather: Dict[str, Any], width: int) -> Image.Image:
     city = rd.clean(str(weather.get("city") or ""), plain)
     used = rd.width_of(temp, big) + rd.width_of(words, body)
     two_lines = city and used + rd.width_of(city, plain) + 12 > width
-    image, draw = rd.canvas(width, 56 if two_lines else 30)
-    rd.text(draw, (0, 24), temp, big, anchor="ls")
-    rd.text(draw, (rd.width_of(temp, big), 24), words, body, anchor="ls")
+    image, draw = rd.canvas(width, 60 if two_lines else 34)
+    rd.text(draw, (0, 28), temp, big, anchor="ls")
+    rd.text(draw, (rd.width_of(temp, big), 28), words, body, anchor="ls")
     if city:
-        rd.text(draw, (width, 50 if two_lines else 24), city, plain, anchor="rs")
+        rd.text(draw, (width, 54 if two_lines else 28), city, plain, anchor="rs")
     return image
 
 
@@ -866,13 +868,14 @@ def draw_daily_columns(daily: list, width: int, today) -> Image.Image:
 
 @register_module(
     type_id="weather",
-    label="Weather Forecast",
+    label="Weather",
     description="Current conditions and the forecast for the next hours and days",
     icon="cloud-sun",
     offline=False,
     category="content",
     config_schema={
         "type": "object",
+        "description": "Current conditions and the forecast for the next hours and days.",
         "properties": {
             "location": {
                 "type": "object",
@@ -891,7 +894,7 @@ def draw_daily_columns(daily: list, width: int, today) -> Image.Image:
                 "type": "string",
                 "title": "Temperature",
                 "enum": ["fahrenheit", "celsius"],
-                "enumNames": ["Fahrenheit (\u00b0F)", "Celsius (\u00b0C)"],
+                "enumNames": ["°F", "°C"],
                 "default": "fahrenheit"
             },
             "show_current": {
@@ -909,18 +912,24 @@ def draw_daily_columns(daily: list, width: int, today) -> Image.Image:
             "show_hourly": {
                 "type": "boolean",
                 "title": "24-hour chart",
-                "description": "The temperature hour by hour, with the chance of rain under it",
+                "description": "Temperature hour by hour, with the chance of rain",
                 "default": True,
             },
             "show_daily": {
                 "type": "boolean",
                 "title": "5-day forecast",
-                "description": "Highs, lows and chance of rain. After 6 PM it starts tomorrow.",
+                "description": "Highs, lows and rain. After 6 PM it starts tomorrow.",
                 "default": True,
             },
         },
     },
-    ui_schema={"location": {"ui:widget": "location-search"}},
+    ui_schema={
+        "location": {"ui:widget": "location"},
+        "show_current": {"ui:checklist": "What prints"},
+        "show_summary": {"ui:checklist": "What prints"},
+        "show_hourly": {"ui:checklist": "What prints"},
+        "show_daily": {"ui:checklist": "What prints"},
+    },
 )
 def format_weather_receipt(
     printer: PrinterDriver,

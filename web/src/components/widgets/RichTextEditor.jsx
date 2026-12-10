@@ -1,104 +1,80 @@
 import React, { useState } from 'react';
+import Icon from '../editor/icons';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 
-// Toolbar button component
-const ToolbarButton = ({ onClick, active, title, children }) => (
+// Toolbar button: an icon, pressed while its style is on.
+const ToolbarButton = ({ onClick, active, title, icon }) => (
   <button
     type="button"
+    onMouseDown={(event) => event.preventDefault()}
     onClick={onClick}
     title={title}
-    className={`
-      w-8 h-8 flex items-center justify-center rounded
-      text-sm font-bold transition-colors cursor-pointer
-      ${active 
-        ? 'bg-[var(--color-border-main)] text-[var(--color-bg-card)]' 
-        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] hover:bg-[var(--color-bg-white)]'
-      }
-    `}
+    aria-label={title}
+    aria-pressed={active}
+    className={active ? 'on' : ''}
   >
-    {children}
+    <Icon name={icon} />
   </button>
 );
 
-// Toolbar component
 const Toolbar = ({ editor, isFullscreen, onToggleFullscreen }) => {
   if (!editor) return null;
-
   return (
-    <div className="flex gap-1 p-2 border-b border-[var(--color-border-gray-300)] bg-[var(--color-bg-gray-50)]">
+    <div className="tb" role="toolbar" aria-label="Formatting">
       <ToolbarButton
-        onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-        active={editor.isActive('heading', { level: 1 })}
+        icon="text-h-one"
         title="Heading (Ctrl+Alt+1)"
-      >
-        H
-      </ToolbarButton>
-      
+        active={editor.isActive('heading', { level: 1 })}
+        onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+      />
       <ToolbarButton
-        onClick={() => editor.chain().focus().toggleBold().run()}
-        active={editor.isActive('bold')}
+        icon="text-b"
         title="Bold (Ctrl+B)"
-      >
-        B
-      </ToolbarButton>
-      
+        active={editor.isActive('bold')}
+        onClick={() => editor.chain().focus().toggleBold().run()}
+      />
       <ToolbarButton
-        onClick={() => editor.chain().focus().toggleItalic().run()}
-        active={editor.isActive('italic')}
+        icon="text-italic"
         title="Italic (Ctrl+I)"
-      >
-        <span className="italic">I</span>
-      </ToolbarButton>
-      
-      <div className="w-px bg-[var(--color-border-gray-300)] mx-1" />
-      
+        active={editor.isActive('italic')}
+        onClick={() => editor.chain().focus().toggleItalic().run()}
+      />
+      <i />
       <ToolbarButton
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
+        icon="list-bullets"
+        title="Bulleted list"
         active={editor.isActive('bulletList')}
-        title="Bullet List"
-      >
-        •
-      </ToolbarButton>
-      
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+      />
       <ToolbarButton
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        icon="list-numbers"
+        title="Numbered list"
         active={editor.isActive('orderedList')}
-        title="Numbered List"
-      >
-        1.
-      </ToolbarButton>
-      
+        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+      />
       <ToolbarButton
-        onClick={() => editor.chain().focus().toggleTaskList().run()}
+        icon="list-checks"
+        title="Checklist"
         active={editor.isActive('taskList')}
-        title="Checkbox List"
-      >
-        ☐
-      </ToolbarButton>
-      
-      <div className="w-px bg-[var(--color-border-gray-300)] mx-1" />
-      
+        onClick={() => editor.chain().focus().toggleTaskList().run()}
+      />
+      <i />
       <ToolbarButton
-        onClick={() => editor.chain().focus().setHorizontalRule().run()}
+        icon="minus"
+        title="Divider line"
         active={false}
-        title="Horizontal Rule"
-      >
-        —
-      </ToolbarButton>
-      
-      {/* Spacer to push fullscreen button to the right */}
-      <div className="flex-1" />
-      
+        onClick={() => editor.chain().focus().setHorizontalRule().run()}
+      />
+      <span className="sp" />
       <ToolbarButton
+        icon={isFullscreen ? 'arrows-in' : 'arrows-out'}
+        title={isFullscreen ? 'Exit full screen (Esc)' : 'Full screen'}
+        active={false}
         onClick={onToggleFullscreen}
-        active={isFullscreen}
-        title={isFullscreen ? "Exit Fullscreen (Esc)" : "Fullscreen"}
-      >
-        {isFullscreen ? '✕' : '⛶'}
-      </ToolbarButton>
+      />
     </div>
   );
 };
@@ -107,7 +83,7 @@ const Toolbar = ({ editor, isFullscreen, onToggleFullscreen }) => {
  * RichTextEditor - WYSIWYG editor using TipTap
  * Outputs TipTap JSON document content for storage/printing
  */
-const RichTextEditor = ({ value, onChange }) => {
+const RichTextEditor = ({ value, onChange, placeholder = 'Write a note…' }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   
   const editor = useEditor({
@@ -126,12 +102,13 @@ const RichTextEditor = ({ value, onChange }) => {
       }),
     ],
     content: normalizeContentDoc(value),
+    shouldRerenderOnTransaction: true,
     onUpdate: ({ editor }) => {
       onChange(editor.getJSON());
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none p-3 min-h-[120px] focus:outline-none font-mono text-sm',
+        class: 'ed-rte-text',
       },
     },
   });
@@ -159,25 +136,23 @@ const RichTextEditor = ({ value, onChange }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isFullscreen]);
 
-  const containerClasses = isFullscreen
-    ? 'fixed inset-0 z-50 flex flex-col bg-[var(--color-bg-base)]'
-    : 'border-2 border-[var(--color-border-gray-300)] rounded-lg overflow-hidden bg-[var(--color-bg-input)] focus-within:border-[var(--color-border-main)] transition-colors';
-
   return (
-    <div className={containerClasses}>
+    <div className={`rte${isFullscreen ? ' full' : ''}`} style={{ '--rte-placeholder': JSON.stringify(placeholder) }}>
       <Toolbar 
         editor={editor} 
         isFullscreen={isFullscreen} 
         onToggleFullscreen={() => setIsFullscreen(!isFullscreen)} 
       />
-      <div className={isFullscreen ? 'flex-1 overflow-auto' : ''}>
+      <div className="ed-rte-area">
         <EditorContent editor={editor} />
       </div>
       <style>{`
         .ProseMirror {
-          min-height: ${isFullscreen ? 'calc(100vh - 60px)' : '120px'};
+          min-height: ${isFullscreen ? 'calc(100vh - 60px)' : '200px'};
+          padding: 12px 16px;
           font-family: 'IBM Plex Mono', monospace;
-          font-size: 14px;
+          font-size: 15px;
+          line-height: 1.5;
           color: var(--color-text-main);
         }
         .ProseMirror:focus {
@@ -240,9 +215,10 @@ const RichTextEditor = ({ value, onChange }) => {
         .ProseMirror ul[data-type="taskList"] li > div {
           flex: 1;
         }
-        .ProseMirror p.is-editor-empty:first-child::before {
-          content: attr(data-placeholder);
-          color: var(--color-text-muted);
+        /* Placeholder while the note is empty */
+        .ProseMirror > p:only-child:has(> br.ProseMirror-trailingBreak:only-child)::before {
+          content: var(--rte-placeholder);
+          color: var(--color-text-gray-400);
           pointer-events: none;
           float: left;
           height: 0;

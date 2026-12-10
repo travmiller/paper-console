@@ -321,7 +321,7 @@ def draw_day_agenda(day: date, events, width: int) -> Image.Image:
     image, draw = rd.canvas(width, height)
     draw.rectangle([0, 0, tile_width - 1, 61], outline=rd.BLACK, width=2)
     rd.rule(draw, 0, tile_width, 22)
-    rd.text(draw, (tile_width // 2, 17), day.strftime("%a").upper(), rd.font("bold", 15), anchor="ms")
+    rd.text(draw, (tile_width // 2, 17), day.strftime("%a").upper(), rd.font("bold", 15), anchor="ms", tracking=1)
     rd.text(draw, (tile_width // 2, 53), str(day.day), rd.font("bold", 28), anchor="ms")
     y = 2
     for value, fnt, _ in lines:
@@ -405,6 +405,7 @@ def draw_month_grid(today: date, plan_days, width: int) -> Image.Image:
         rd.text(draw, (column * (index + 0.5), 16), letter, head_font, anchor="ms")
     regular = rd.font("medium", 18)
     bold = rd.font("bold", 18)
+    planned_font = rd.font("bold", 20)
     for offset in range(days):
         day = month_start + timedelta(days=offset)
         cell = lead + offset
@@ -416,10 +417,13 @@ def draw_month_grid(today: date, plan_days, width: int) -> Image.Image:
             draw.rectangle([cx - 18, top + 4, cx + 17, top + 33], fill=rd.BLACK)
             rd.text(draw, (cx, baseline), label, bold, fill=rd.WHITE, anchor="ms")
             continue
-        planned = day in plan_days
-        rd.text(draw, (cx, baseline), label, bold if planned else regular, anchor="ms")
-        if planned:
-            draw.rectangle([cx - 8, baseline + 9, cx + 7, baseline + 11], fill=rd.BLACK)
+        if day in plan_days:
+            # Plex Sans Bold is the heaviest weight, so draw it twice a dot apart to go darker.
+            rd.text(draw, (cx, baseline), label, planned_font, anchor="ms")
+            rd.text(draw, (cx + 1, baseline), label, planned_font, anchor="ms")
+            draw.rectangle([cx - 9, baseline + 8, cx + 8, baseline + 11], fill=rd.BLACK)
+        else:
+            rd.text(draw, (cx, baseline), label, regular, anchor="ms")
         if day < today:
             draw.line([(cx - 14, top + 32), (cx + 14, top + 8)], fill=rd.BLACK, width=2)
     return image
@@ -435,14 +439,8 @@ def _print_calendar_month_view(printer, sorted_dates, all_events):
 
     def month_name(width):
         fnt = rd.font("bold", 36)
-        name = month_start.strftime("%B").upper()
-        tracking = 6
-        total = sum(rd.width_of(ch, fnt) for ch in name) + tracking * (len(name) - 1)
         image, draw = rd.canvas(width, 42)
-        x = (width - total) / 2
-        for ch in name:
-            rd.text(draw, (x, 34), ch, fnt, anchor="ls")
-            x += rd.width_of(ch, fnt) + tracking
+        rd.text(draw, (width // 2, 34), month_start.strftime("%B").upper(), fnt, anchor="ms", tracking=6)
         return image
 
     print_drawn(printer, month_name, text=month_start.strftime("%B %Y").upper())
@@ -450,7 +448,6 @@ def _print_calendar_month_view(printer, sorted_dates, all_events):
     print_headline(printer, counts, size=18, line=24, weight="regular", align="center", space_after=10)
     plan_days = {d for d, events in all_events.items() if events and month_start <= d < next_month}
     print_drawn(printer, lambda width: draw_month_grid(today, plan_days, width))
-    printer.print_caption("Bold dates have plans. Past days are crossed off.")
 
     upcoming = [d for d in sorted_dates if today <= d < next_month]
     if upcoming:
@@ -470,11 +467,11 @@ def _print_calendar_month_view(printer, sorted_dates, all_events):
 
 
 def _next_up_row(width: int, label: str, title: str) -> Image.Image:
-    bold = rd.font("bold", 18)
+    bold = rd.font("bold", 16)
     body = rd.font("medium", 18)
     lines = rd.wrap(rd.clean(title, body), body, width - 84)
     image, draw = rd.canvas(width, 24 * len(lines))
-    rd.text(draw, (0, 18), label, bold, anchor="ls")
+    rd.text(draw, (0, 18), label, bold, anchor="ls", tracking=1)
     for row, line in enumerate(lines):
         rd.text(draw, (84, 18 + row * 24), line, body, anchor="ls")
     return image
@@ -506,35 +503,56 @@ def _resolve_view_mode(config: CalendarConfig) -> str:
     category="content",
     config_schema={
         "type": "object",
+        "description": "Your events from Google, Apple or Outlook calendars.",
         "properties": {
             "ical_sources": {
                 "type": "array",
                 "title": "Calendars",
-                "description": "Paste each calendar's private iCal (.ics) link. In Google Calendar it's under Settings, then your calendar, then Secret address in iCal format.",
                 "items": {
                     "type": "object",
                     "properties": {
                         "url": {"type": "string", "title": "iCal link"},
-                        "name": {"type": "string", "title": "Name (optional)"},
+                        "name": {"type": "string", "title": "Name"},
                     }
                 }
+            },
+            "link_help": {
+                "type": "null",
+                "title": "Where do I find the link?",
             },
             "view_mode": {
                 "type": "string",
                 "title": "Show",
                 "enum": ["day", "week", "month"],
-                "enumNames": ["Today", "The next 7 days", "This month, with a calendar grid"],
+                "enumNames": ["Today", "Next 7 days", "This month"],
                 "default": "month"
             }
         }
     },
     ui_schema={
         "ical_sources": {
+            "ui:widget": "calendar-list",
             "ui:addLabel": "Add a calendar",
-            "items": {
-                 "url": {"ui:placeholder": "https://calendar.google.com/..."}
-            }
-        }
+            "ui:emptyText": "No calendars yet. Paste a calendar's iCal link to start.",
+        },
+        "link_help": {
+            "ui:widget": "guide",
+            "ui:options": {
+                "openWhenEmpty": "ical_sources",
+                "steps": [
+                    "Google: Settings, pick the calendar, then copy “Secret address in iCal format”.",
+                    "Apple: in Calendar, share the calendar as Public Calendar and copy its link.",
+                    "Outlook: Settings, Calendar, Shared calendars, Publish, then copy the ICS link.",
+                ],
+            },
+        },
+        "view_mode": {
+            "ui:enumHelp": {
+                "day": "Today's events.",
+                "week": "The week ahead, day by day.",
+                "month": "The month with a calendar grid, then the events.",
+            },
+        },
     }
 )
 def format_calendar_receipt(

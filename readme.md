@@ -7,7 +7,7 @@
 * **No screens:** output is physical thermal paper.
 * **No subscriptions:** user-owned API keys or local algorithms.
 * **Quality materials:** walnut, brass, and archival-grade paper.
-* **Universal channels:** fully configurable channels (Adventure, Astronomy, Calendar, Email, History, Journal Prompt, Maze, News, Print Endpoint, QR Code, Quotes, RSS, Sudoku, System Monitor, Text / Note, Weather, Webhook)
+* **Universal channels:** fully configurable channels (Adventure, Astronomy, Calendar, Crossword, Daily Quote, Email, Image, Journal Prompt, Maze, News & blogs, NewsAPI headlines, On This Day, Print Endpoint, QR Code, Slack, Sudoku, System Monitor, Note, Weather, Webhook, Word of the Day, Word Search)
 
 For more information and build photos, visit [travismiller.design/paper-console](https://travismiller.design/paper-console).
 
@@ -211,7 +211,9 @@ Configuration is handled entirely via the **Web UI** at `http://pc-1.local` (or 
 
 Each module is an independent instance with its own configuration. See [Architecture & Modules](#4-architecture--modules) for detailed information.
 
-Available modules: **News API**, **RSS Feeds**, **Weather**, **Email Inbox**, **Sudoku**, **Maze**, **Adventure**, **Astronomy**, **Calendar**, **Webhook**, **Print Endpoint**, **QR Code**, **Text / Note**, **Quotes**, **Journal Prompt**, **History**, **System Monitor**, **Word of the Day**
+Available modules: **Adventure**, **Astronomy**, **Calendar**, **Crossword**, **Daily Quote**, **Email**, **Image**, **Journal Prompt**, **Maze**, **News & blogs**, **NewsAPI headlines**, **On This Day**, **Print Endpoint**, **QR Code**, **Slack**, **Sudoku**, **System Monitor**, **Note**, **Weather**, **Webhook**, **Word of the Day**, **Word Search**
+
+The module editor shows a live receipt preview as you change settings. It comes from `POST /api/modules/preview`, which runs the module through the real print pipeline into a captured bitmap (PNG). The preview never prints, never goes online (modules that fetch show their last saved fetch) and never saves anything. Interactive modules (Adventure) have no preview.
 
 ### Settings Storage
 * **Settings File:** `config.json` (auto-saved, gitignored)
@@ -388,19 +390,19 @@ paper-console/
 
 ### Module Details
 
-**News API:** NewsAPI top headlines; requires API key.
+**NewsAPI headlines:** NewsAPI top headlines; requires a free API key.
 
-**RSS Feeds:** Custom RSS URLs; fetches and prints article blocks with optional QR.
+**News & blogs:** Built-in sources plus your own RSS/Atom URLs; fetches and prints article blocks with optional QR.
 
 **Weather:** Open-Meteo; uses global location from settings.
 
-**Email Inbox:** IMAP; configurable poll interval; prints unread messages.
+**Email:** IMAP; configurable poll interval; prints unread messages.
 
 **Sudoku:** Easy / Medium / Hard; generated puzzle printed as bitmap grid.
 
 **Maze:** Easy / Medium / Hard; printable maze (bitmap) with start/end markers.
 
-**Adventure:** Interactive choose-your-own-adventure stories; uses dial + button (prints story nodes, exits to normal channel use when done). Pick one story in settings or let the player choose from a menu on the device. Stories are plain-text files in `app/data/adventures/` (format documented in `app/adventure_stories.py`); `testing/test_adventure.py` checks every story for dead ends, typos and unreachable endings. **Restart from the beginning** in the module settings erases saved progress.
+**Adventure:** Interactive choose-your-own-adventure stories; uses dial + button (prints story nodes, exits to normal channel use when done). Pick one story in settings or let the player choose from a menu on the device. Stories are plain-text files in `app/data/adventures/` (format documented in `app/adventure_stories.py`); `testing/test_adventure.py` checks every story for dead ends, typos and unreachable endings. Each story in the module settings shows how far you are and has a **Restart** button; restarting keeps the endings you've found.
 
 **Astronomy:** Sunrise/sunset, moon phase, sun path graphic; uses global location.
 
@@ -410,13 +412,13 @@ paper-console/
 
 **QR Code:** URLs, WiFi, contact, phone, SMS, email, plain text.
 
-**Text / Note:** Rich text (TipTap JSON): headings, lists, bold/italic, horizontal rules.
+**Note:** Rich text (TipTap JSON): headings, lists, bold/italic, horizontal rules.
 
-**Quotes:** Offline DB of thousands of quotes (including Wikiquote, CC BY-SA); random quote per print.
+**Daily Quote:** Offline DB of thousands of quotes (including Wikiquote, CC BY-SA); random quote per print.
 
 **Journal Prompt:** Offline library of 1,000+ prompts; random prompt per print.
 
-**History:** Offline “on this day” events from Wikipedia (CC BY-SA), favouring its curated anniversaries; optional event count in config. Data sources and rebuild scripts: `docs/data-sources.md`.
+**On This Day:** Offline “on this day” events from Wikipedia (CC BY-SA), favouring its curated anniversaries; optional event count in config. Data sources and rebuild scripts: `docs/data-sources.md`.
 
 **System Monitor:** Hostname, IP, WiFi, disk/memory bars, uptime, load, CPU temp (where available).
 
@@ -569,7 +571,7 @@ Legend: `[X]` = Used, `[ ]` = Empty. The header is 2 pins wide.
 
 ### Module-Specific Issues
 * **NewsAPI Returns 0 Articles:** Check if API key is valid and on free tier
-* **RSS Feeds Not Working:** Ensure RSS feed URLs are valid and accessible
+* **News & blogs Not Working:** Ensure RSS feed URLs are valid and accessible
 * **Email Auth Failed:** Use a **Google App Password**, not your main password. Ensure 2FA is enabled
 * **Calendar Not Showing Events:** Verify iCal URL is correct. Check that events exist in the date range
 * **Weather Wrong:** Check `config.json` Lat/Long via UI location search feature

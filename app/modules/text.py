@@ -10,17 +10,18 @@ DEFAULT_CONTENT_DOC = {"type": "doc", "content": [{"type": "paragraph"}]}
 
 @register_module(
     type_id="text",
-    label="Text / Note",
+    label="Note",
     description="A note or checklist you write here",
-    icon="note",
+    icon="note-pencil",
     offline=True,
     category="utilities",
     config_schema={
         "type": "object",
+        "description": "A note or checklist you write here.",
         "properties": {
             "content_doc": {
                 "type": "object",
-                "title": "Content",
+                "title": "Note",
                 "default": DEFAULT_CONTENT_DOC,
             }
         },
@@ -28,7 +29,7 @@ DEFAULT_CONTENT_DOC = {"type": "doc", "content": [{"type": "paragraph"}]}
     ui_schema={
         "content_doc": {
             "ui:widget": "richtext",
-            "ui:placeholder": "Enter text to print...",
+            "ui:placeholder": "Write a note, a list or a checklist…",
         }
     },
 )

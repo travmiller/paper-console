@@ -509,37 +509,32 @@ def _story_options() -> Dict[str, Any]:
     stories = list_stories()
     return {
         "enum": [CHOOSE] + [s.id for s in stories],
-        "enumNames": ["Choose on the device"] + [s.title for s in stories],
+        "enumNames": ["Let the player choose"] + [s.title for s in stories],
     }
 
 
 @register_module(
     type_id="adventure",
-    label="Adventure Game",
+    label="Adventure",
     description="Choose-your-own-adventure stories. Make choices with the dial, confirm with the button.",
-    icon="book",
+    icon="book-open",
     offline=True,
     interactive=True,
     category="games",
     config_schema={
         "type": "object",
+        "description": "Choose-your-own-adventure stories. Make choices with the dial, confirm with the button.",
         "properties": {
             "story": {
                 "type": "string",
                 "title": "Story",
-                "description": "Pick one story, or let the player choose from a menu on the device.",
                 "default": CHOOSE,
                 **_story_options(),
-            },
-            "progress": {
-                "type": "null",
-                "title": "Progress",
-                "description": "Restart a story from its first scene. Endings you've found are kept.",
             },
         },
     },
     ui_schema={
-        "progress": {"ui:widget": "adventure-progress"},
+        "story": {"ui:widget": "adventure-stories"},
     },
 )
 def format_adventure_receipt(

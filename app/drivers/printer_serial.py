@@ -453,12 +453,11 @@ class PrinterDriver:
             return None
 
     def _load_font_family(self) -> dict:
-        """Load IBM Plex Mono font family with multiple weights.
+        """Load the IBM Plex Sans family the receipts print in, at several weights.
 
-        IBM Plex Mono is a monospace font designed for technical and display purposes.
-        Place font files in: web/public/fonts/IBM_Plex_Mono/
-        Required files: IBMPlexMono-Medium.ttf (used as base), IBMPlexMono-SemiBold.ttf, IBMPlexMono-Bold.ttf
-        Uses Medium as base weight, SemiBold and Bold for headings.
+        Font files live in web/public/fonts/IBM_Plex_Sans/static/ (copied to web/dist).
+        Medium is the base weight; IBM Plex Sans Regular prints one-dot strokes at 203 dpi
+        that read as faded, so it isn't used. SemiBold and Bold are for headings.
         """
         # Get the project root directory (parent of app/)
         app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -466,23 +465,20 @@ class PrinterDriver:
 
         fonts = {}
 
-        # Font variants we want to load
-        # IBM Plex Mono has: Regular, Medium, SemiBold, Bold, Italic
-        # Using Medium as base weight, SemiBold and Bold for headings
         font_variants = {
-            "regular": "IBMPlexMono-Medium.ttf",  # Medium as base weight
-            "bold": "IBMPlexMono-Bold.ttf",  # Bold for headings
-            "medium": "IBMPlexMono-Medium.ttf",
-            "light": "IBMPlexMono-Regular.ttf",  # Captions: a step lighter than body text
-            "semibold": "IBMPlexMono-SemiBold.ttf",  # SemiBold for headings
-            "italic": "IBMPlexMono-MediumItalic.ttf",  # Italic for emphasis
+            "regular": "IBMPlexSans-Medium.ttf",  # Medium as base weight
+            "bold": "IBMPlexSans-Bold.ttf",  # Bold for headings
+            "medium": "IBMPlexSans-Medium.ttf",
+            "light": "IBMPlexSans-Medium.ttf",  # Captions: Medium too; Regular prints faded at 203 dpi
+            "semibold": "IBMPlexSans-SemiBold.ttf",  # SemiBold for headings
+            "italic": "IBMPlexSans-MediumItalic.ttf",  # Italic for emphasis
         }
 
         # Base paths to search
         base_paths = [
-            os.path.join(project_root, "web/public/fonts/IBM_Plex_Mono"),
-            os.path.join(project_root, "web/dist/fonts/IBM_Plex_Mono"),
-            os.path.join(project_root, "fonts/IBM_Plex_Mono"),  # Alternative location
+            os.path.join(project_root, "web/public/fonts/IBM_Plex_Sans/static"),
+            os.path.join(project_root, "web/dist/fonts/IBM_Plex_Sans/static"),
+            os.path.join(project_root, "fonts/IBM_Plex_Sans"),  # Alternative location
         ]
 
         # Load each variant at different sizes
@@ -522,28 +518,28 @@ class PrinterDriver:
                     fonts["semibold_lg"] = fonts.get("medium_lg", fonts["medium"])
                     fonts["semibold_sm"] = fonts.get("medium_sm", fonts["medium"])
 
-        # Fallback to system fonts if IBM Plex Mono not found
+        # Fallback to system fonts if IBM Plex Sans not found
         if "regular" not in fonts:
-            # Try common system font locations for IBM Plex Mono
+            # Try common system font locations for IBM Plex Sans
             # Prefer Medium as base weight
             system_font_paths = [
                 # Linux - try Medium first
-                "/usr/share/fonts/truetype/ibm-plex/IBMPlexMono-Medium.ttf",
-                "/usr/share/fonts/TTF/IBMPlexMono-Medium.ttf",
-                "~/.fonts/IBMPlexMono-Medium.ttf",
+                "/usr/share/fonts/truetype/ibm-plex/IBMPlexSans-Medium.ttf",
+                "/usr/share/fonts/TTF/IBMPlexSans-Medium.ttf",
+                "~/.fonts/IBMPlexSans-Medium.ttf",
                 # Windows - try Medium first
-                "C:/Windows/Fonts/IBMPlexMono-Medium.ttf",
+                "C:/Windows/Fonts/IBMPlexSans-Medium.ttf",
                 # Fallback to Regular if Medium not found
-                "/usr/share/fonts/truetype/ibm-plex/IBMPlexMono-Regular.ttf",
-                "/usr/share/fonts/TTF/IBMPlexMono-Regular.ttf",
-                "~/.fonts/IBMPlexMono-Regular.ttf",
-                "C:/Windows/Fonts/IBMPlexMono-Regular.ttf",
-                "C:/Windows/Fonts/ibmplexmono.ttf",
+                "/usr/share/fonts/truetype/ibm-plex/IBMPlexSans-Regular.ttf",
+                "/usr/share/fonts/TTF/IBMPlexSans-Regular.ttf",
+                "~/.fonts/IBMPlexSans-Regular.ttf",
+                "C:/Windows/Fonts/IBMPlexSans-Regular.ttf",
+                "C:/Windows/Fonts/ibmplexsans.ttf",
                 # macOS
-                "~/Library/Fonts/IBMPlexMono-Medium.ttf",
-                "/Library/Fonts/IBMPlexMono-Medium.ttf",
-                "~/Library/Fonts/IBMPlexMono-Regular.ttf",
-                "/Library/Fonts/IBMPlexMono-Regular.ttf",
+                "~/Library/Fonts/IBMPlexSans-Medium.ttf",
+                "/Library/Fonts/IBMPlexSans-Medium.ttf",
+                "~/Library/Fonts/IBMPlexSans-Regular.ttf",
+                "/Library/Fonts/IBMPlexSans-Regular.ttf",
             ]
             for path in system_font_paths:
                 expanded_path = os.path.expanduser(path)
@@ -579,13 +575,13 @@ class PrinterDriver:
                     except Exception:
                         continue
 
-            # If still not found, try generic monospace fonts
+            # If still not found, try generic sans fonts
             if "regular" not in fonts:
                 fallback_paths = [
-                    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-                    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
-                    "C:/Windows/Fonts/consola.ttf",
-                    "C:/Windows/Fonts/cour.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                    "C:/Windows/Fonts/segoeui.ttf",
+                    "C:/Windows/Fonts/arial.ttf",
                 ]
             for path in fallback_paths:
                 if os.path.exists(path):
@@ -846,6 +842,7 @@ class PrinterDriver:
     # column (bullet, checkbox or number) is at least this wide.
     LIST_INDENT_DOTS = 18
     LIST_MARKER_DOTS = 24
+    LIST_NUMBER_GAP = 8
     CHECKBOX_DOTS = 14
 
     def _render_op_list_item(self, draw: ImageDraw.Draw, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
@@ -863,7 +860,15 @@ class PrinterDriver:
         if marker == "number":
             label = self._sanitize_text(str(op_data.get("label", "")))
             if font and label:
-                marker_width = max(marker_width, int(font.getlength(label + " ")))
+                # Room for two digits, so 9 and 10 share a column; numbers are right-aligned
+                # in it, in bold, with a clear gap before the text.
+                number_font = self._get_font("bold") or font
+                widest = "00" + label.lstrip("0123456789")
+                marker_width = max(
+                    marker_width,
+                    int(number_font.getlength(widest)) + self.LIST_NUMBER_GAP,
+                    int(number_font.getlength(label)) + self.LIST_NUMBER_GAP,
+                )
         text_x = left + marker_width
         # _wrap_text_by_width keeps 4 dots for margins; give the text the rest.
         wrap_width = self.PRINTER_WIDTH_DOTS - text_x + 2
@@ -885,7 +890,9 @@ class PrinterDriver:
                         width=3,
                     )
             elif marker == "number":
-                draw.text((left, y), label, font=font, fill=0)
+                number_font = self._get_font("bold") or font
+                right = text_x - self.LIST_NUMBER_GAP
+                draw.text((round(right - number_font.getlength(label)), y), label, font=number_font, fill=0)
             else:
                 r = 3
                 cx = left + 5

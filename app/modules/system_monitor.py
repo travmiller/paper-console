@@ -66,7 +66,7 @@ def _throttle_warnings() -> list:
     type_id="system_monitor",
     label="System Monitor",
     description="PC-1's network, storage, memory and temperature",
-    icon="desktop",
+    icon="cpu",
     offline=True,
     category="utilities",
     config_schema={

@@ -438,43 +438,41 @@ def _print_job_content(printer: PrinterDriver, job: Dict[str, Any], config: Prin
     category="utilities",
     config_schema={
         "type": "object",
-        "description": "Print incoming requests immediately when this module is on the active dial channel.",
+        "description": "Lets apps, scripts and AI agents send things to print.",
         "properties": {
-            "print_when_channel_active": {
-                "type": "boolean",
-                "title": "Restrict to active channel",
-                "description": "Only print when the dial is on this module's channel.",
-                "default": True,
-            },
+            "address": {"type": "null", "title": "Address"},
             "endpoint_path": {
                 "type": "string",
-                "title": "Endpoint path",
-                "description": "Optional unique URL suffix for this webhook. Leave blank to generate one from the module name. Final route is /hook/<endpoint_path>.",
+                "title": "Address ending",
+                "description": "Letters, numbers and hyphens. Blank makes one from the module's name.",
             },
             "token": {
                 "type": "string",
-                "title": "Bearer token",
-                "description": "Optional. If set, send it as Authorization: Bearer <token>. Leave blank to accept unauthenticated requests.",
+                "title": "Token",
+                "description": "Senders include it as a Bearer token. Leave blank to accept anyone on your Wi-Fi.",
             },
             "accept_text": {
                 "type": "boolean",
-                "title": "Print plain text",
+                "title": "Plain text and Markdown",
                 "default": True,
             },
             "accept_images": {
                 "type": "boolean",
-                "title": "Print images",
+                "title": "Pictures",
+                "description": "PNG or JPEG",
                 "default": True,
             },
             "accept_json": {
                 "type": "boolean",
-                "title": "Print JSON jobs",
+                "title": "JSON print jobs",
+                "description": "A title, then text and pictures",
                 "default": True,
             },
-            "advanced_metadata": {
-                "type": "null",
-                "title": "Advanced",
-                "description": "Optional request details to include on the printed receipt.",
+            "print_when_channel_active": {
+                "type": "boolean",
+                "title": "Only when the dial is on this channel",
+                "description": "Off: it prints whatever channel is showing.",
+                "default": True,
             },
             "print_sender_ip": {
                 "type": "boolean",
@@ -493,28 +491,38 @@ def _print_job_content(printer: PrinterDriver, job: Dict[str, Any], config: Prin
             },
             "max_image_height_dots": {
                 "type": "integer",
-                "title": "Tallest image (dots)",
+                "title": "Tallest image",
+                "description": "Taller pictures shrink to fit.",
                 "default": INCOMING_WEBHOOK_DEFAULT_MAX_HEIGHT_DOTS,
                 "minimum": 64,
                 "maximum": 8192,
             },
-            "delivery_help": {"type": "null", "title": ""},
+            "delivery_help": {"type": "null", "title": "How to send something"},
         },
     },
     ui_schema={
-        "token": {"ui:widget": "password"},
-        "endpoint_path": {"ui:placeholder": "front-door-camera"},
-        "advanced_metadata": {
-            "ui:widget": "advanced-section",
-            "ui:options": {
-                "fields": [
-                    "print_sender_ip",
-                    "print_content_type",
-                    "print_user_agent",
-                ]
-            },
+        "address": {"ui:widget": "endpoint-address"},
+        "endpoint_path": {"ui:placeholder": "front-door"},
+        "token": {
+            "ui:widget": "password",
+            "ui:optional": True,
+            "ui:options": {"copy": True, "regenerate": True},
         },
-        "delivery_help": {"ui:widget": "print-webhook-help"},
+        "accept_text": {"ui:section": "What prints", "ui:checklist": True},
+        "accept_images": {"ui:checklist": True},
+        "accept_json": {"ui:checklist": True},
+        "print_sender_ip": {
+            "ui:more": True,
+            "ui:checklist": "Footer details",
+            "ui:checklistHelp": "Details about each request, printed at the bottom of its receipt.",
+        },
+        "print_content_type": {"ui:more": True, "ui:checklist": "Footer details"},
+        "print_user_agent": {"ui:more": True, "ui:checklist": "Footer details"},
+        "max_image_height_dots": {"ui:more": True, "ui:unit": "dots"},
+        "delivery_help": {
+            "ui:widget": "print-webhook-help",
+            "ui:options": {"openUntilSaved": True},
+        },
     },
 )
 def format_print_webhook_receipt(

@@ -14,18 +14,23 @@ from app.config import ChannelConfig, ModuleInstance, PrintWebhookConfig
 from app.modules import print_webhook
 
 # Fallback when the printer driver has no font metrics (mock printer).
-DEFAULT_BODY_COLUMNS = 35
+DEFAULT_BODY_COLUMNS = 44
 # Ask before printing more than this much paper in one receipt.
 LONG_RECEIPT_CM = 30
 MAX_REQUEST_MB = print_webhook.INCOMING_WEBHOOK_MAX_REQUEST_BYTES // (1024 * 1024)
 
 
+_SAMPLE = "The quick brown fox jumps over the lazy dog, then naps in the sun."
+
+
 def body_columns(printer) -> int:
-    """Characters per line of body text, measured from the driver's font."""
+    """Characters per line of body text, measured from the driver's font.
+
+    The font is proportional, so this uses the average width of an English sentence."""
     try:
         font = printer._get_font("regular")
         width = printer.PRINTER_WIDTH_DOTS - 4
-        return max(10, int(width // font.getlength("M")))
+        return max(10, int(width // (font.getlength(_SAMPLE) / len(_SAMPLE))))
     except Exception:  # noqa: BLE001
         return DEFAULT_BODY_COLUMNS
 

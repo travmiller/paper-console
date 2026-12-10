@@ -67,7 +67,7 @@ def get_random_prompt() -> str:
     type_id="journal_prompts",
     label="Journal Prompt",
     description="A writing prompt from 1,000+ ideas, no internet needed",
-    icon="book",
+    icon="notebook",
     offline=True,
     category="content",
     config_schema={

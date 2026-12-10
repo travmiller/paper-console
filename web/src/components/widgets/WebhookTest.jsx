@@ -1,111 +1,63 @@
 import React, { useState } from 'react';
-import GCheckIcon from '../../assets/GCheckIcon';
-import WarningIcon from '../../assets/WarningIcon';
+import Icon from '../editor/icons';
 import { adminAuthFetch } from '../../lib/adminAuthFetch';
 
-/**
- * A button widget that tests a webhook configuration and shows the response.
- * Used in SchemaForm with ui:widget: "webhook-test".
- */
+/** "Try it": fetch the address now and show what would print, right under the button. */
 const WebhookTest = ({ formData = {} }) => {
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState(null);
 
-  const handleTest = async () => {
+  const run = async () => {
     setTesting(true);
     setResult(null);
-
     try {
       const response = await adminAuthFetch('/api/webhook/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
       });
-      const data = await response.json();
-      setResult(data);
-    } catch (err) {
-      setResult({ success: false, error: err.message });
+      setResult(await response.json());
+    } catch (error) {
+      setResult({ success: false, error: error.message });
     } finally {
       setTesting(false);
     }
   };
 
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={handleTest}
-        disabled={testing || !formData.url}
-        className="text-sm px-3 py-1.5 border-2 border-gray-300 rounded-lg hover:border-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-      >
-        {testing ? (
-          <span className="flex items-center gap-2">
-            <span className="w-3 h-3 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
-            Testing...
-          </span>
-        ) : (
-          'Test Webhook'
-        )}
+    <div className='f'>
+      <button type='button' className='ed-btn' onClick={run} disabled={testing || !formData.url}>
+        <Icon name='arrows-clockwise' />
+        {testing ? 'Trying…' : 'Try it'}
       </button>
-
-      {result && (
-        <div className={`p-3 rounded-lg text-sm border-2 ${
-          result.success 
-            ? 'bg-gray-50 border-gray-300' 
-            : 'bg-white border-black border-dashed'
-        }`}>
-          {result.success ? (
-            <>
-              <div className="flex items-center gap-2 text-black font-bold mb-2">
-                <GCheckIcon className="w-4 h-4" />
-                <span>Success</span>
-                {result.status_code && (
-                  <span className="text-xs text-gray-500 font-normal">(HTTP {result.status_code})</span>
-                )}
-              </div>
-              {result.json_path && (
-                <div className="text-xs text-gray-500 mb-1">
-                  Extracted from: <code className="bg-gray-200 px-1 rounded">{result.json_path}</code>
-                </div>
-              )}
-              {result.content_type === 'image' && result.preview_data_url ? (
-                <div className="bg-white border border-gray-200 rounded p-2">
-                  <img
-                    src={result.preview_data_url}
-                    alt="Webhook response preview"
-                    className="block max-w-full max-h-48 mx-auto object-contain"
-                  />
-                  <div className="mt-2 text-center text-xs text-gray-500">
-                    {result.content}
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-white border border-gray-200 rounded p-2 font-mono text-xs whitespace-pre-wrap break-words max-h-32 overflow-y-auto">
-                  {result.content}
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="flex items-center gap-2 text-black font-bold mb-2">
-                <WarningIcon className="w-4 h-4" />
-                <span>Error</span>
-              </div>
-              <div className="text-gray-600 text-xs">
-                {result.error}
-              </div>
-              {result.raw_response && (
-                <details className="mt-2">
-                  <summary className="text-xs text-gray-500 cursor-pointer">Show raw response</summary>
-                  <div className="bg-gray-100 border border-gray-200 rounded p-2 font-mono text-xs whitespace-pre-wrap break-words max-h-32 overflow-y-auto mt-1">
-                    {result.raw_response}
-                  </div>
-                </details>
-              )}
-            </>
-          )}
-        </div>
-      )}
+      {result ? (
+        result.success ? (
+          <div className='res' aria-live='polite'>
+            <small>
+              What would print{result.json_path ? `, from ${result.json_path}` : ''}
+              {result.status_code ? ` · HTTP ${result.status_code}` : ''}
+            </small>
+            {result.content_type === 'image' && result.preview_data_url ? (
+              <img src={result.preview_data_url} alt='The picture that would print' />
+            ) : (
+              <pre>{result.content}</pre>
+            )}
+          </div>
+        ) : (
+          <div className='res bad' aria-live='polite'>
+            <small>That didn’t work</small>
+            <pre>{result.error}</pre>
+            {result.raw_response ? (
+              <details>
+                <summary className='f-h' style={{ cursor: 'pointer', margin: '6px 0 0' }}>
+                  What came back
+                </summary>
+                <pre>{result.raw_response}</pre>
+              </details>
+            ) : null}
+          </div>
+        )
+      ) : null}
     </div>
   );
 };

@@ -1,68 +1,87 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useModuleTypes } from '../hooks/useModuleTypes';
-import { commonClasses } from '../design-tokens';
-import CloseButton from './CloseButton';
-import WiFiIcon from '../assets/WiFiIcon';
+import { groupModuleTypes, MODULE_TAGLINES } from '../lib/moduleCatalog';
+import Icon from './editor/icons';
+import './editor/editor.css';
 
+/** Create a module: grouped rows with the receipt's icon, its name and what it prints. */
 const AddModuleModal = ({ channelPosition, onClose, onCreateModule, onAssignModule, onOpenEdit, isUnassigned = false }) => {
-  const modalMouseDownTarget = useRef(null);
+  const backdropDown = useRef(false);
   const { moduleTypes } = useModuleTypes();
+  const [creating, setCreating] = useState(null);
+  const open = channelPosition !== null || isUnassigned;
 
-  // Show modal if channelPosition is a number (assigned to channel) or if it's explicitly for unassigned
-  if (channelPosition === null && !isUnassigned) return null;
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => event.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const create = async (type) => {
+    if (creating) return;
+    setCreating(type.id);
+    try {
+      const newModule = await onCreateModule(type.id);
+      if (newModule) {
+        if (channelPosition) await onAssignModule(channelPosition, newModule.id);
+        onClose();
+        onOpenEdit(newModule.id, newModule);
+      }
+    } finally {
+      setCreating(null);
+    }
+  };
 
   return (
     <div
-      className={commonClasses.modalBackdrop}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
-          modalMouseDownTarget.current = 'backdrop';
-        }
+      className='ed ed-backdrop'
+      onMouseDown={(event) => {
+        backdropDown.current = event.target === event.currentTarget;
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && modalMouseDownTarget.current === 'backdrop') {
-          onClose();
-        }
-        modalMouseDownTarget.current = null;
-      }}>
-      <div className={commonClasses.modalContent} onClick={(e) => e.stopPropagation()}>
-        <div className='flex justify-between items-center mb-6'>
-          <h3 className='text-xl font-bold text-black '>
-            {channelPosition ? `Add Module to Channel ${channelPosition}` : 'Create Module'}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && backdropDown.current) onClose();
+        backdropDown.current = false;
+      }}
+    >
+      <div className='ed-panel' role='dialog' aria-modal='true' aria-labelledby='add-module-title'>
+        <header className='ed-head' style={{ alignItems: 'center' }}>
+          <h3 id='add-module-title' className='ed-title'>
+            {channelPosition ? `Add a module to channel ${channelPosition}` : 'Create a module'}
           </h3>
-          <CloseButton onClick={onClose} />
-        </div>
-
-        <div className='grid grid-cols-2 md:grid-cols-3 gap-3'>
-          {[...moduleTypes].sort((a, b) => {
-            // Offline modules first (offline: true), then online modules (offline: false)
-            if (a.offline && !b.offline) return -1;
-            if (!a.offline && b.offline) return 1;
-            // Within each group, alphabetize by label
-            return a.label.localeCompare(b.label);
-          }).map((type) => (
-            <button
-              key={type.id}
-              type='button'
-              onClick={async () => {
-                const newModule = await onCreateModule(type.id);
-                if (newModule) {
-                  if (channelPosition) {
-                    await onAssignModule(channelPosition, newModule.id);
-                  }
-                  onClose();
-                  onOpenEdit(newModule.id, newModule);
-                }
-              }}
-              className={`flex flex-col items-center p-4 bg-white border-2 border-gray-300 hover:border-black rounded-lg transition-colors text-center group cursor-pointer hover-shimmer`}>
-              <div className="flex items-baseline justify-center gap-1.5">
-                {!type.offline && (
-                  <WiFiIcon className="w-3 h-3 flex-shrink-0" style={{ transform: 'translateY(0.125rem)', color: 'var(--color-text-muted)' }} />
-                )}
-                <span className={`font-bold text-black group-hover:text-black `}>{type.label}</span>
-              </div>
-            </button>
-          ))}
+          <button type='button' className='ed-x' onClick={onClose} aria-label='Close'>
+            <Icon name='x' />
+          </button>
+        </header>
+        <div className='ed-scroll'>
+          <div className='ed-body'>
+            {groupModuleTypes(moduleTypes).map((group) => (
+              <section key={group.title} className='cgrp'>
+                <h4 className='sec'>{group.title}</h4>
+                <div className='cgrid'>
+                  {group.types.map((type) => (
+                    <button key={type.id} type='button' className='crow' disabled={Boolean(creating)} onClick={() => create(type)}>
+                      <span className='ci'>
+                        <Icon name={type.icon} />
+                      </span>
+                      <span className='t'>
+                        <b>{type.label}</b>
+                        <small>{creating === type.id ? 'Adding…' : MODULE_TAGLINES[type.id] || type.description}</small>
+                      </span>
+                      {!type.offline ? <span className='net'>Needs internet</span> : null}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
       </div>
     </div>

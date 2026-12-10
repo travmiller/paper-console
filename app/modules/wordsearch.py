@@ -319,7 +319,7 @@ def _word_columns(width: int, words):
         for row, word in enumerate(items):
             y = row * 28
             draw.rectangle([x, y + 5, x + 15, y + 20], outline=rd.BLACK, width=2)
-            rd.text(draw, (x + 24, y + 19), word, fnt, anchor="ls")
+            rd.text(draw, (x + 24, y + 19), word, fnt, anchor="ls", tracking=1)
     return image
 
 
@@ -334,10 +334,16 @@ def _word_columns(width: int, words):
         "type": "object",
         "description": "A themed word search. The word list prints under the grid. No internet needed.",
         "properties": {
+            "difficulty": {
+                "type": "string",
+                "title": "Difficulty",
+                "enum": ["Easy", "Hard"],
+                "default": "Easy"
+            },
             "theme": {
                 "type": "string",
                 "title": "Theme",
-                "description": "Every puzzle's words share a theme, printed as its title.",
+                "description": "Printed as the puzzle's title.",
                 "default": RANDOM_THEME,
                 **_theme_options(),
             },
@@ -348,14 +354,9 @@ def _word_columns(width: int, words):
                 "minimum": MIN_NUM_WORDS,
                 "maximum": MAX_NUM_WORDS
             },
-            "difficulty": {
-                "type": "string",
-                "title": "Difficulty",
-                "enum": ["Easy", "Hard"],
-                "default": "Easy"
-            }
         }
-    }
+    },
+    ui_schema={"theme": {"ui:widget": "select"}},
 )
 def execute_wordsearch(printer, config: Dict[str, Any], module_name: str = None):
     """Word search module implementation."""

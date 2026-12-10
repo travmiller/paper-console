@@ -1,1002 +1,674 @@
-import React from 'react';
-import { commonClasses } from '../design-tokens';
-import LocationSearch from './widgets/LocationSearch';
+/*
+  Draws a module's settings from its JSON Schema (config_schema) and UI hints (ui_schema).
+
+  The rules, so every module reads the same way:
+  - Choices: 2–4 short options are a segmented control; more, or long names, a menu.
+    ui:enumHelp explains just the chosen option under it.
+  - On/off behaviour is a toggle. Booleans that say what prints are grouped into one
+    checklist card with ui:checklist ("What prints", or true for no label).
+  - Whole numbers with a small range are a stepper; anything else is a box (ui:unit after it).
+  - ui:section starts a titled group. ui:more puts a field under one "More options" row,
+    which opens by itself when something inside isn't at its default.
+  - ui:optional adds "(optional)" to the label. Help can hold [links](https://…).
+  - Errors show once a field has been left, or after trying to close.
+
+  Other hints: ui:widget, ui:showWhen, ui:helpWhen, ui:placeholder, ui:addLabel, ui:emptyText,
+  ui:options.labels (short option names), ui:enumIcons (chips).
+*/
+import React, { useMemo, useState } from 'react';
+import Icon from './editor/icons';
+import {
+  Checklist,
+  CopyButton,
+  Disclosure,
+  Field,
+  NoSettings,
+  RichText,
+  Section,
+  Segmented,
+  Stepper,
+  Toggle,
+} from './editor/controls';
+import LocationField from './widgets/LocationField';
 import KeyValueList from './widgets/KeyValueList';
 import PresetSelect from './widgets/PresetSelect';
 import WebhookTest from './widgets/WebhookTest';
-import ActionButton from './widgets/ActionButton';
-import AdventureProgress from './widgets/AdventureProgress';
+import AdventureStories from './widgets/AdventureStories';
+import CalendarList from './widgets/CalendarList';
 import RichTextEditor from './widgets/RichTextEditor';
 import ImageWidget from './widgets/ImageWidget';
-import SlackHelp from './widgets/SlackHelp';
-import { generatePrintWebhookToken, normalizePrintWebhookEndpointPath } from '../utils';
+import { SlackGuide, SlackTest } from './widgets/SlackHelp';
+import { EndpointAddress, PrintWebhookGuide } from './widgets/PrintWebhookHelp';
+import { generatePrintWebhookToken } from '../utils';
+import { FormContext, useForm } from './editor/formContext';
 
-const copyToClipboard = async (text) => {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
+const SEGMENT_MAX_OPTIONS = 4;
+const SEGMENT_MAX_LABEL = 14;
+const STEPPER_MAX_RANGE = 50;
 
-  if (typeof document === 'undefined') {
-    throw new Error('Clipboard is unavailable');
-  }
-
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  textarea.style.pointerEvents = 'none';
-  document.body.appendChild(textarea);
-  textarea.focus();
-  textarea.select();
-
-  try {
-    const copied = document.execCommand('copy');
-    if (!copied) {
-      throw new Error('document.execCommand("copy") returned false');
-    }
-  } finally {
-    document.body.removeChild(textarea);
-  }
+const optionsFor = (schema, ui = {}) => {
+  const labels = ui['ui:options']?.labels || schema.enumNames || [];
+  return (schema.enum || []).map((value, index) => ({ value, label: labels[index] ?? String(value) }));
 };
 
-const resolveFieldDescription = ({ description, fieldPath, rootValue }) => {
-  if (!description) return description;
-
-  if (fieldPath === 'endpoint_path' && description.includes('/hook/<endpoint_path>')) {
-    const endpointPath =
-      normalizePrintWebhookEndpointPath(rootValue?.endpoint_path) || 'your-endpoint';
-    return description.replace('/hook/<endpoint_path>', `/hook/${endpointPath}`);
-  }
-
-  return description;
+const choiceWidget = (schema, ui = {}) => {
+  const widget = ui['ui:widget'];
+  if (widget === 'select' || widget === 'segmented' || widget === 'chips') return widget;
+  const options = optionsFor(schema, ui);
+  const short = options.every((option) => String(option.label).length <= SEGMENT_MAX_LABEL);
+  return options.length <= SEGMENT_MAX_OPTIONS && short ? 'segmented' : 'select';
 };
 
-const PrintWebhookHelp = ({ rootValue = {} }) => {
-  const [copiedLabel, setCopiedLabel] = React.useState('');
-  const endpointPath =
-    normalizePrintWebhookEndpointPath(rootValue.endpoint_path) || 'your-endpoint';
-  const token = rootValue.token || '';
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://pc-1.local';
-  const endpointUrl = `${origin}/hook/${endpointPath}`;
-  const authHeader = token
-    ? `-H 'Authorization: Bearer YOUR_TOKEN_HERE' \\\n`
-    : '';
-  const authNote = token
-    ? "Auth enabled: send the bearer token in the Authorization header."
-    : "Auth disabled: leave out the Authorization header.";
-  const jsonExample = `curl -X POST '${endpointUrl}' \\
-${authHeader}-H 'Content-Type: application/json' \\
--d '{
-  "title": "Front Door",
-  "subtitle": "Motion detected",
-  "items": [
-    { "type": "text", "text": "Someone is at the front door." },
-    { "type": "image_url", "url": "https://example.com/snapshot.jpg" }
-  ]
-}'`;
-  const markdownExample = `curl -X POST '${endpointUrl}?wait=true' \\
-${authHeader}-H 'Content-Type: text/markdown' \\
---data-binary '# Shop day
-- [ ] Glue up the case sides
-- [ ] Order more paper'`;
-  const textExample = `curl -X POST '${endpointUrl}' \\
-${authHeader}-H 'Content-Type: text/plain' \\
---data 'Package delivered at the front door.'`;
-  const imageExample = `curl -X POST '${endpointUrl}' \\
-${authHeader}-H 'Content-Type: image/png' \\
---data-binary @snapshot.png`;
-
-  const copyText = async (label, text) => {
-    try {
-      await copyToClipboard(text);
-      setCopiedLabel(label);
-      window.setTimeout(() => {
-        setCopiedLabel((current) => (current === label ? '' : current));
-      }, 1200);
-    } catch (error) {
-      console.error('Failed to copy print endpoint example:', error);
-    }
-  };
-
-  return (
-    <div className="mb-4 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 space-y-3">
-      <div>
-        <div className="text-sm font-bold text-black">How to send to this print endpoint</div>
-        <p className="text-xs text-gray-600 mt-1">
-          POST to <code className="bg-white px-1 py-0.5 rounded">{endpointUrl}</code>
-        </p>
-        <p className="text-xs text-gray-600 mt-1">{authNote}</p>
-        <p className="text-xs text-gray-600 mt-1">
-          Add <code className="bg-white px-1 py-0.5 rounded">?wait=true</code> to get the result after the receipt prints.
-          AI agents can read the{' '}
-          <a href={`${origin}/agents.txt`} target="_blank" rel="noreferrer" className="underline">
-            agent guide
-          </a>{' '}
-          to print here on their own.
-        </p>
-        {token ? (
-          <p className="text-xs text-gray-600 mt-1">
-            Header format: <code className="bg-white px-1 py-0.5 rounded">Authorization: Bearer YOUR_TOKEN_HERE</code>
-          </p>
-        ) : null}
-      </div>
-
-      <div className="space-y-3">
-        {[
-          { label: 'Markdown', value: markdownExample },
-          { label: 'JSON Print Job', value: jsonExample },
-          { label: 'Plain Text', value: textExample },
-          { label: 'Raw Image', value: imageExample },
-        ].map((example) => (
-          <div key={example.label} className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold text-black uppercase tracking-wide">{example.label}</div>
-              <button
-                type="button"
-                onClick={() => copyText(example.label, example.value)}
-                className={commonClasses.buttonGhost}
-              >
-                {copiedLabel === example.label ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-            <pre className="overflow-x-auto rounded border border-gray-200 bg-white p-3 text-[11px] leading-5 text-gray-700 whitespace-pre-wrap">
-              {example.value}
-            </pre>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+const isVisible = (ui = {}, value = {}) => {
+  if (ui['ui:widget'] === 'hidden') return false;
+  const showWhen = ui['ui:showWhen'];
+  if (!showWhen) return true;
+  const allowed = Array.isArray(showWhen.values)
+    ? showWhen.values
+    : Object.prototype.hasOwnProperty.call(showWhen, 'value')
+      ? [showWhen.value]
+      : [];
+  return allowed.includes(value?.[showWhen.field]);
 };
 
-const AdvancedSection = ({
-  title = 'Advanced',
-  description = '',
-  fields = [],
-  parentSchema,
-  parentUiSchema = {},
-  parentValue,
-  parentPath,
-  parentRequired = [],
-  rootValue,
-  onRootChange,
-  moduleId,
-  moduleType,
-  onActionComplete,
-  validationErrors = {},
-  showValidation = false,
-  onUserInteraction = () => {},
-}) => {
-  const validFields = fields.filter((field) => parentSchema?.properties?.[field]);
-  if (validFields.length === 0) {
-    return null;
-  }
+const isEmptyValue = (value) =>
+  value === undefined ||
+  value === null ||
+  value === '' ||
+  (Array.isArray(value) && value.length === 0) ||
+  (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0);
 
-  return (
-    <details className="mb-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-      <summary className="cursor-pointer select-none list-none">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-sm font-bold text-black">{title}</div>
-          <div className="text-xs text-gray-400 uppercase tracking-wide">Show</div>
-        </div>
-        {description ? (
-          <p className="mt-1 pr-8 text-xs leading-4 text-gray-500">{description}</p>
-        ) : null}
-      </summary>
-      <div className="mt-4">
-        {validFields.map((field) => {
-          const fieldSchema = parentSchema.properties[field];
-          const fieldUiSchema = parentUiSchema?.[field] || {};
-          const fieldValue = parentValue?.[field];
-
-          return (
-            <SchemaField
-              key={field}
-              schema={fieldSchema}
-              uiSchema={fieldUiSchema}
-              value={fieldValue}
-              onChange={(val) => {
-                onUserInteraction();
-                onRootChange({
-                  ...rootValue,
-                  [field]: val,
-                });
-              }}
-              path={[...parentPath, field]}
-              label={fieldSchema.title || field}
-              required={parentRequired.includes(field)}
-              rootValue={rootValue}
-              onRootChange={onRootChange}
-              moduleId={moduleId}
-              moduleType={moduleType}
-              onActionComplete={onActionComplete}
-              validationErrors={validationErrors}
-              showValidation={showValidation}
-              onUserInteraction={onUserInteraction}
-            />
-          );
-        })}
-      </div>
-    </details>
-  );
+const differsFromDefault = (schema, value) => {
+  if (isEmptyValue(value)) return false;
+  if (schema.default === undefined) return true;
+  return JSON.stringify(value) !== JSON.stringify(schema.default);
 };
 
-const FieldHeading = ({
-  title,
-  required = false,
-  compact = false,
-  description = '',
-  action = null,
-}) => {
-  if (!title && !description && !action) {
-    return null;
-  }
+const valueOrDefault = (schema, value) => (value === undefined ? schema.default : value);
 
-  return (
-    <div className={compact ? 'mb-1.5 space-y-0' : 'mb-2 space-y-0'}>
-      {(title || action) ? (
-        <div className="flex justify-between items-center gap-2">
-          {title ? (
-            <label
-              className={`${compact ? commonClasses.labelSmall : commonClasses.label} leading-tight`}
-            >
-              {title} {required && <span className="text-red-500 ml-1" title="Required">*</span>}
-            </label>
-          ) : <div />}
-          {action}
-        </div>
-      ) : null}
-      {description ? (
-        <p className="text-xs leading-4 text-gray-500">{description}</p>
-      ) : null}
-    </div>
-  );
+/** One line for the More options summary: "Headers: 1", "Sign-in: None". */
+const summarize = (schema, ui, value) => {
+  const label = ui['ui:summary'] || schema.title;
+  const current = valueOrDefault(schema, value);
+  let text;
+  if (schema.enum) {
+    text = optionsFor(schema, ui).find((option) => option.value === current)?.label ?? 'none';
+  } else if (schema.type === 'boolean') {
+    text = current ? 'on' : 'off';
+  } else if (schema.type === 'object') {
+    const count = current ? Object.keys(current).length : 0;
+    text = count ? String(count) : 'none';
+  } else if (Array.isArray(current)) {
+    text = current.length ? String(current.length) : 'none';
+  } else if (schema.type === 'integer' || schema.type === 'number') {
+    text = current === undefined ? 'none' : `${current}${ui['ui:unit'] ? ` ${ui['ui:unit']}` : ''}`;
+  } else {
+    text = current ? String(current) : 'none';
+  }
+  return `${label}: ${text}`;
 };
 
 /**
- * A lightweight JSON Schema form renderer.
- * Supports: string, number, boolean, object, array.
- * Supports ui:widget: "textarea", "location-search".
+ * Lay the visible fields out as blocks: sections, single fields, checklist groups and the
+ * one More options group.
  */
+const layoutBlocks = (schema, uiSchema, value) => {
+  const main = [];
+  const more = { kind: 'more', blocks: [] };
+  Object.entries(schema.properties || {}).forEach(([key, propSchema]) => {
+    const ui = uiSchema?.[key] || {};
+    if (!isVisible(ui, value)) return;
+    if (propSchema.type === 'null' && !ui['ui:widget']) return;
+
+    let target = main;
+    if (ui['ui:more']) {
+      if (!main.includes(more)) main.push(more);
+      target = more.blocks;
+    }
+    if (ui['ui:section']) target.push({ kind: 'section', title: ui['ui:section'], key: `sec-${key}` });
+
+    const group = ui['ui:checklist'];
+    if (group && propSchema.type === 'boolean') {
+      const previous = target[target.length - 1];
+      if (previous?.kind === 'checklist' && previous.group === group) {
+        previous.keys.push(key);
+      } else {
+        target.push({ kind: 'checklist', group, keys: [key], help: ui['ui:checklistHelp'], key: `ck-${key}` });
+      }
+      return;
+    }
+    target.push({ kind: 'field', key });
+  });
+  return main;
+};
+
 const SchemaForm = ({
   schema,
   uiSchema = {},
   formData = {},
   onChange,
-  suppressRootDescription = false,
   moduleId,
   moduleType,
-  onActionComplete,
+  moduleName = '',
+  isNew = false,
   validationErrors = {},
   showValidation = false,
   onUserInteraction = () => {},
 }) => {
+  const [touched, setTouched] = useState({});
+
+  const context = useMemo(
+    () => ({
+      root: formData,
+      setRoot: (patch) => {
+        onUserInteraction();
+        onChange({ ...formData, ...patch });
+      },
+      moduleId,
+      moduleType,
+      moduleName,
+      isNew,
+      errorFor: (path) => (showValidation || touched[path] ? validationErrors[path] || '' : ''),
+      touch: (path) => setTouched((current) => (current[path] ? current : { ...current, [path]: true })),
+      interact: onUserInteraction,
+    }),
+    [formData, onChange, moduleId, moduleType, moduleName, isNew, validationErrors, showValidation, touched, onUserInteraction],
+  );
+
   if (!schema) return null;
 
   return (
-    <div>
-      <SchemaField 
-        schema={schema} 
-        uiSchema={uiSchema} 
-        value={formData} 
-        onChange={(val) => onChange(val)} 
-        path={[]} 
-        suppressRootDescription={suppressRootDescription}
-        rootValue={formData}
-        onRootChange={onChange}
-        moduleId={moduleId}
-        moduleType={moduleType}
-        onActionComplete={onActionComplete}
-        validationErrors={validationErrors}
-        showValidation={showValidation}
-        onUserInteraction={onUserInteraction}
+    <FormContext.Provider value={context}>
+      <ObjectFields schema={schema} uiSchema={uiSchema} value={formData} />
+    </FormContext.Provider>
+  );
+};
+
+const ObjectFields = ({ schema, uiSchema, value }) => {
+  const form = useForm();
+  const blocks = layoutBlocks(schema, uiSchema, value);
+  const hasSettings = blocks.length > 0;
+
+  if (!hasSettings) return <NoSettings />;
+
+  return blocks.map((block) => <Block key={block.key || block.kind} block={block} schema={schema} uiSchema={uiSchema} value={value} form={form} />);
+};
+
+const Block = ({ block, schema, uiSchema, value, form }) => {
+  if (block.kind === 'section') return <Section title={block.title} />;
+
+  if (block.kind === 'checklist') {
+    const items = block.keys.map((key) => {
+      const propSchema = schema.properties[key];
+      return {
+        key,
+        label: propSchema.title || key,
+        help: propSchema.description,
+        checked: Boolean(valueOrDefault(propSchema, value?.[key])),
+      };
+    });
+    const error = block.keys.map((key) => form.errorFor(key)).find(Boolean);
+    const label = block.group === true ? '' : block.group;
+    return (
+      <Field label={label} help={block.help} error={error} as='fieldset'>
+        <Checklist
+          label={label || 'What prints'}
+          items={items}
+          error={error}
+          onToggle={(key) => {
+            block.keys.forEach((k) => form.touch(k));
+            form.setRoot({ [key]: !items.find((item) => item.key === key).checked });
+          }}
+        />
+      </Field>
+    );
+  }
+
+  if (block.kind === 'more') {
+    const fieldKeys = block.blocks.flatMap((inner) => inner.keys || (inner.key && inner.kind === 'field' ? [inner.key] : []));
+    const summary = block.blocks
+      .map((inner) => {
+        if (inner.kind === 'checklist') {
+          const on = inner.keys.filter((key) => valueOrDefault(schema.properties[key], value?.[key]));
+          return `${inner.group}: ${on.length ? on.map((key) => schema.properties[key].title).join(', ') : 'none'}`;
+        }
+        if (inner.kind === 'field') {
+          return summarize(schema.properties[inner.key], uiSchema?.[inner.key] || {}, value?.[inner.key]);
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .join(' · ');
+    const changed = fieldKeys.some((key) => differsFromDefault(schema.properties[key], value?.[key]));
+    const hasError = fieldKeys.some((key) => form.errorFor(key));
+    return (
+      <Disclosure key={hasError ? 'more-error' : 'more'} title='More options' summary={summary} defaultOpen={changed || hasError}>
+        {block.blocks.map((inner) => (
+          <Block key={inner.key || inner.kind} block={inner} schema={schema} uiSchema={uiSchema} value={value} form={form} />
+        ))}
+      </Disclosure>
+    );
+  }
+
+  const key = block.key;
+  return (
+    <SchemaField
+      name={key}
+      schema={schema.properties[key]}
+      ui={uiSchema?.[key] || {}}
+      value={value?.[key]}
+      onChange={(next) => form.setRoot({ [key]: next })}
+      optional={Boolean(uiSchema?.[key]?.['ui:optional'])}
+    />
+  );
+};
+
+const helpFor = (schema, ui, root) => {
+  const when = ui['ui:helpWhen'];
+  if (when) {
+    const help = when.help?.[root?.[when.field] ?? ''];
+    if (help !== undefined) return help;
+  }
+  return schema.description;
+};
+
+const SchemaField = ({ name, schema, ui, value, onChange, optional }) => {
+  const form = useForm();
+  const widget = ui['ui:widget'];
+  const label = schema.title || name;
+  const help = helpFor(schema, ui, form.root);
+  const error = form.errorFor(name);
+  const inputId = `f-${name}`;
+  const placeholder = ui['ui:placeholder'];
+  const leave = () => form.touch(name);
+
+  // Fields that only draw something (no value of their own)
+  switch (widget) {
+    case 'endpoint-address':
+      return <EndpointAddress label={label} />;
+    case 'print-webhook-help':
+      return <PrintWebhookGuide title={label} openAtFirst={form.isNew} />;
+    case 'slack-help':
+      return <SlackGuide title={label} />;
+    case 'slack-test':
+      return <SlackTest />;
+    case 'webhook-test':
+      return <WebhookTest formData={form.root} />;
+    case 'guide':
+      return <Guide title={label} options={ui['ui:options'] || {}} />;
+    default:
+      break;
+  }
+
+  switch (widget) {
+    case 'location':
+      return (
+        <LocationField
+          label={label}
+          value={value}
+          inheritOnly={Boolean(ui['ui:options']?.inheritOnly)}
+          onChange={(next) => {
+            onChange(next);
+          }}
+        />
+      );
+    case 'adventure-stories':
+      return <AdventureStories label={label} schema={schema} value={valueOrDefault(schema, value)} onChange={onChange} />;
+    case 'calendar-list':
+      return (
+        <Field label={label} help={help} error={error}>
+          <CalendarList value={value} onChange={onChange} addLabel={ui['ui:addLabel']} emptyText={ui['ui:emptyText']} />
+        </Field>
+      );
+    case 'key-value-list':
+      return (
+        <Field label={label} help={help} error={error}>
+          <KeyValueList key={form.root?.preset || ''} value={value} onChange={onChange} addLabel={ui['ui:addLabel']} />
+        </Field>
+      );
+    case 'preset-select':
+      return (
+        <Field label={label} help={help} htmlFor={inputId}>
+          <PresetSelect
+            id={inputId}
+            value={value}
+            presets={ui['ui:options']?.presets || {}}
+            onChange={(presetKey, presetValues) => form.setRoot({ [name]: presetKey, ...presetValues })}
+          />
+        </Field>
+      );
+    case 'image':
+      return (
+        <Field label={label} help={help} error={error}>
+          <ImageWidget value={value} onChange={onChange} uiSchema={ui} />
+        </Field>
+      );
+    case 'richtext':
+      return (
+        <Field label={label} help={help}>
+          <RichTextEditor value={value} onChange={onChange} placeholder={placeholder} />
+        </Field>
+      );
+    default:
+      break;
+  }
+
+  // Lists
+  if (schema.type === 'array') {
+    if (widget === 'checkboxes' && Array.isArray(schema.items?.enum)) {
+      const options = optionsFor(schema.items, ui.items || {});
+      const selected = Array.isArray(value) ? value : [];
+      return (
+        <Field label={label} help={help} error={error} as='fieldset'>
+          <Checklist
+            label={label}
+            error={error}
+            items={options.map((option) => ({ key: option.value, label: option.label, checked: selected.includes(option.value) }))}
+            onToggle={(key) => {
+              leave();
+              onChange(
+                selected.includes(key)
+                  ? selected.filter((item) => item !== key)
+                  : options.map((option) => option.value).filter((item) => item === key || selected.includes(item)),
+              );
+            }}
+          />
+        </Field>
+      );
+    }
+    return (
+      <Field label={label} help={help} error={error}>
+        <StringList
+          value={value}
+          onChange={onChange}
+          addLabel={ui['ui:addLabel']}
+          emptyText={ui['ui:emptyText']}
+          placeholder={ui.items?.['ui:placeholder']}
+          maxItems={schema.maxItems}
+          name={name}
+        />
+      </Field>
+    );
+  }
+
+  // Choices
+  if (schema.enum) {
+    const options = optionsFor(schema, ui);
+    const current = valueOrDefault(schema, value);
+    const kind = choiceWidget(schema, ui);
+    const optionHelp = ui['ui:enumHelp']?.[current];
+    if (kind === 'segmented') {
+      return (
+        <Field label={label} help={help} error={error}>
+          <Segmented label={label} options={options} value={current} onChange={onChange} />
+          {optionHelp ? <p className='seg-h'><RichText text={optionHelp} /></p> : null}
+        </Field>
+      );
+    }
+    if (kind === 'chips') {
+      const icons = ui['ui:enumIcons'] || {};
+      return (
+        <Field label={label} help={help} error={error}>
+          <div className='chips' role='radiogroup' aria-label={label}>
+            {options.map((option) => (
+              <button
+                key={option.value}
+                type='button'
+                role='radio'
+                aria-checked={option.value === current}
+                className={option.value === current ? 'on' : ''}
+                onClick={() => onChange(option.value)}
+              >
+                <Icon name={icons[option.value]} />
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </Field>
+      );
+    }
+    const known = options.some((option) => option.value === current);
+    return (
+      <Field label={label} help={help} error={error} htmlFor={inputId}>
+        {({ errorId }) => (
+          <>
+          <div className={`inp sel${error ? ' err' : ''}`}>
+            <select id={inputId} value={current ?? ''} onChange={(event) => onChange(event.target.value)} aria-describedby={errorId} aria-invalid={Boolean(error)}>
+              {!known ? <option value={current ?? ''}>{current ? String(current) : 'Choose…'}</option> : null}
+              {options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <Icon name='caret-down' className='ic car' />
+          </div>
+          {optionHelp ? <p className='seg-h'><RichText text={optionHelp} /></p> : null}
+          </>
+        )}
+      </Field>
+    );
+  }
+
+  if (schema.type === 'boolean') {
+    return <Toggle label={label} help={help} checked={Boolean(valueOrDefault(schema, value))} onChange={(next) => { leave(); onChange(next); }} />;
+  }
+
+  if (schema.type === 'integer' || schema.type === 'number') {
+    const hasRange = typeof schema.minimum === 'number' && typeof schema.maximum === 'number';
+    if (widget !== 'number' && !ui['ui:unit'] && hasRange && schema.type === 'integer' && schema.maximum - schema.minimum <= STEPPER_MAX_RANGE) {
+      return (
+        <Field label={label} help={help} error={error}>
+          <Stepper label={label} value={valueOrDefault(schema, value)} min={schema.minimum} max={schema.maximum} onChange={onChange} />
+        </Field>
+      );
+    }
+    return <NumberField name={name} schema={schema} ui={ui} label={label} help={help} error={error} value={value} onChange={onChange} optional={optional} onLeave={leave} />;
+  }
+
+  if (schema.type === 'object') {
+    // Nested objects without a widget: draw their fields in place.
+    return <ObjectFields schema={schema} uiSchema={ui} value={value || {}} />;
+  }
+
+  // Text
+  if (widget === 'password') {
+    return (
+      <Field label={label} optional={optional} help={help} error={error} htmlFor={inputId}>
+        {({ errorId }) => (
+          <SecretInput
+            id={inputId}
+            value={value ?? ''}
+            placeholder={placeholder}
+            error={error}
+            errorId={errorId}
+            copy={Boolean(ui['ui:options']?.copy)}
+            regenerate={Boolean(ui['ui:options']?.regenerate)}
+            onChange={onChange}
+            onBlur={leave}
+          />
+        )}
+      </Field>
+    );
+  }
+
+  const multiline = widget === 'textarea';
+  return (
+    <Field label={label} optional={optional} help={help} error={error} htmlFor={inputId}>
+      {({ errorId }) => (
+        <div className={`inp${error ? ' err' : ''}`}>
+          {multiline ? (
+            <textarea
+              id={inputId}
+              value={value ?? ''}
+              placeholder={placeholder}
+              rows={ui['ui:options']?.rows || 4}
+              onChange={(event) => onChange(event.target.value)}
+              onBlur={leave}
+              aria-invalid={Boolean(error)}
+              aria-describedby={errorId}
+            />
+          ) : (
+            <input
+              id={inputId}
+              type='text'
+              value={value ?? ''}
+              placeholder={placeholder}
+              onChange={(event) => onChange(event.target.value)}
+              onBlur={leave}
+              aria-invalid={Boolean(error)}
+              aria-describedby={errorId}
+              autoComplete='off'
+              spellCheck={false}
+            />
+          )}
+        </div>
+      )}
+    </Field>
+  );
+};
+
+const NumberField = ({ name, schema, ui, label, help, error, value, onChange, optional, onLeave }) => {
+  const [draft, setDraft] = useState(null);
+  const shown = draft ?? (valueOrDefault(schema, value) ?? '');
+  const inputId = `f-${name}`;
+  const commit = () => {
+    onLeave();
+    if (draft === null) return;
+    const parsed = schema.type === 'integer' ? parseInt(draft, 10) : parseFloat(draft);
+    setDraft(null);
+    if (!Number.isFinite(parsed)) {
+      onChange(undefined);
+      return;
+    }
+    let next = parsed;
+    if (typeof schema.minimum === 'number') next = Math.max(schema.minimum, next);
+    if (typeof schema.maximum === 'number') next = Math.min(schema.maximum, next);
+    onChange(next);
+  };
+  return (
+    <Field label={label} optional={optional} help={help} error={error} htmlFor={inputId}>
+      {({ errorId }) => (
+        <div className={`inp unit${error ? ' err' : ''}`}>
+          <input
+            id={inputId}
+            type='text'
+            inputMode='numeric'
+            value={shown}
+            onChange={(event) => setDraft(event.target.value.replace(/[^\d.-]/g, ''))}
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur();
+            }}
+            aria-invalid={Boolean(error)}
+            aria-describedby={errorId}
+          />
+          {ui['ui:unit'] ? <span className='unit-tag'>{ui['ui:unit']}</span> : null}
+        </div>
+      )}
+    </Field>
+  );
+};
+
+/** A password or token: an eye inside the box; Copy and New only where you copy it out. */
+const SecretInput = ({ id, value, placeholder, error, errorId, copy = false, regenerate = false, onChange, onBlur }) => {
+  const [revealed, setRevealed] = useState(false);
+  const box = (
+    <div className={`inp${error ? ' err' : ''}`}>
+      <input
+        id={id}
+        type={revealed ? 'text' : 'password'}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
+        aria-invalid={Boolean(error)}
+        aria-describedby={errorId}
+        autoComplete='off'
+        spellCheck={false}
       />
+      <button type='button' className='eye' onClick={() => setRevealed((current) => !current)} aria-label={revealed ? 'Hide' : 'Show'} title={revealed ? 'Hide' : 'Show'}>
+        <Icon name={revealed ? 'eye-slash' : 'eye'} />
+      </button>
+    </div>
+  );
+  if (!copy && !regenerate) return box;
+  return (
+    <div className='f-row'>
+      {box}
+      {copy ? <CopyButton text={value} /> : null}
+      {regenerate ? (
+        <button type='button' className='ed-btn sm' onClick={() => onChange(generatePrintWebhookToken())} title='Make a new token. Senders using the old one stop working.'>
+          <Icon name='arrows-clockwise' />
+          New
+        </button>
+      ) : null}
     </div>
   );
 };
 
-const SchemaField = ({
-  schema,
-  uiSchema,
-  value,
-  onChange,
-  path,
-  suppressRootDescription = false,
-  label,
-  required,
-  compact,
-  rootValue,
-  onRootChange,
-  moduleId,
-  moduleType,
-  onActionComplete,
-  validationErrors = {},
-  showValidation = false,
-  onUserInteraction = () => {},
-}) => {
-    const type = schema.type;
-    const title = schema.title || label;
-    const fieldPath = path.join('.');
-    const description = resolveFieldDescription({
-        description: schema.description,
-        fieldPath,
-        rootValue,
-    });
-    const fieldError = showValidation && fieldPath ? validationErrors[fieldPath] : '';
-    const hasError = Boolean(fieldError);
-    const errorId = hasError
-      ? `schema-error-${fieldPath.replace(/[^a-zA-Z0-9_-]/g, '-')}`
-      : undefined;
-    const isNumberField = type === 'number' || type === 'integer';
-    const numericRangeText = isNumberField && (typeof schema.minimum === 'number' || typeof schema.maximum === 'number')
-        ? [
-            typeof schema.minimum === 'number' ? `Min ${schema.minimum}` : null,
-            typeof schema.maximum === 'number' ? `Max ${schema.maximum}` : null,
-        ].filter(Boolean).join(', ')
-        : '';
-    const parseNumberValue = (rawValue) => {
-        if (rawValue === '') return undefined;
-
-        const parsed = type === 'integer'
-            ? parseInt(rawValue, 10)
-            : parseFloat(rawValue);
-
-        if (!Number.isFinite(parsed)) return undefined;
-
-        let nextValue = parsed;
-        if (typeof schema.minimum === 'number') {
-            nextValue = Math.max(schema.minimum, nextValue);
-        }
-        if (typeof schema.maximum === 'number') {
-            nextValue = Math.min(schema.maximum, nextValue);
-        }
-        return nextValue;
-    };
-    
-    // Handle UI Options
-    const uiOptions = uiSchema?.['ui:options'] || {};
-    const widget = uiSchema?.['ui:widget'];
-
-    // 4. CUSTOM WIDGETS
-    if (widget === 'location-search') {
-        return (
-            <div className="mb-6">
-                <FieldHeading title={title} description={description} />
-                <LocationSearch
-                    value={value}
-                    onChange={(next) => {
-                        onUserInteraction();
-                        onChange(next);
-                    }}
-                />
-                {hasError && <p id={errorId} className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{fieldError}</p>}
-            </div>
-        );
-    }
-
-    if (widget === 'hidden') {
-        return null;
-    }
-    
-    if (widget === 'key-value-list') {
-        return (
-            <div className="mb-6">
-                <FieldHeading title={title} description={description} />
-                <KeyValueList
-                    value={value}
-                    addLabel={uiSchema?.['ui:addLabel']}
-                    onChange={(next) => {
-                        onUserInteraction();
-                        onChange(next);
-                    }}
-                />
-                {hasError && <p id={errorId} className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{fieldError}</p>}
-            </div>
-        );
-    }
-    
-    if (widget === 'preset-select') {
-        const presets = uiOptions.presets || {};
-        return (
-            <div className="mb-6">
-                <FieldHeading title={title} description={description} />
-                <PresetSelect 
-                    value={value} 
-                    onChange={(next) => {
-                        onUserInteraction();
-                        onChange(next);
-                    }} 
-                    presets={presets}
-                    onPresetSelect={(presetValues) => {
-                        // Merge preset values with root form data
-                        if (onRootChange && rootValue) {
-                            onUserInteraction();
-                            onRootChange({ ...rootValue, ...presetValues });
-                        }
-                    }}
-                />
-                {hasError && <p id={errorId} className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{fieldError}</p>}
-            </div>
-        );
-    }
-    
-    if (widget === 'webhook-test') {
-        return (
-            <div className="mb-6">
-                <WebhookTest formData={rootValue} />
-            </div>
-        );
-    }
-    
-    if (widget === 'adventure-progress') {
-        return (
-            <div className="mb-6">
-                <FieldHeading title={title} description={description} />
-                <AdventureProgress moduleId={moduleId} />
-            </div>
-        );
-    }
-
-    if (widget === 'action-button') {
-        return (
-            <div className="mb-6">
-                <FieldHeading title={title} description={description} />
-                <ActionButton
-                    schema={schema}
-                    uiSchema={uiSchema}
-                    moduleId={moduleId}
-                    onActionComplete={onActionComplete}
-                />
-            </div>
-        );
-    }
-    
-    if (widget === 'image') {
-      return (
-        <div className='mb-6'>
-          <FieldHeading title={title} description={description} />
-          <ImageWidget
-            value={value}
-            onChange={(next) => {
-              onUserInteraction();
-              onChange(next);
-            }}
-            schema={schema}
-            uiSchema={uiSchema}
-          />
-          {hasError && (
-            <p id={errorId} className='text-xs mt-1' style={{ color: 'var(--color-error)' }}>
-              {fieldError}
-            </p>
-          )}
-        </div>
-      );
-    }
-
-    if (widget === 'print-webhook-help') {
-        return <PrintWebhookHelp rootValue={rootValue} />;
-    }
-
-    if (widget === 'slack-help') {
-        return <SlackHelp rootValue={rootValue} />;
-    }
-
-    if (widget === 'richtext') {
-        return (
-            <div className="mb-6">
-                <FieldHeading title={title} description={description} />
-                <RichTextEditor
-                    value={value}
-                    onChange={(next) => {
-                        onUserInteraction();
-                        onChange(next);
-                    }}
-                />
-            </div>
-        );
-    }
-
-    // 1. OBJECTS
-    if (type === 'object') {
-        const isInline = uiOptions.layout === 'inline' || uiOptions.layout === 'compact';
-        const showObjectDescription = !(suppressRootDescription && path.length === 0);
-        const advancedSectionFields = new Set();
-
-        Object.entries(schema.properties || {}).forEach(([key]) => {
-            const propUiSchema = uiSchema?.[key] || {};
-            if (propUiSchema['ui:widget'] !== 'advanced-section') {
-                return;
-            }
-
-            const sectionFields = propUiSchema['ui:options']?.fields || [];
-            sectionFields.forEach((field) => {
-                if (field !== key) {
-                    advancedSectionFields.add(field);
-                }
-            });
-        });
-        
-        return (
-            <div className={isInline ? "flex flex-wrap gap-x-4 gap-y-2 items-end" : ""}>
-                {(title || (description && showObjectDescription)) && !isInline ? (
-                    <div className="mb-4 space-y-0">
-                        {title ? (
-                            <h3 className="font-bold text-sm leading-tight text-gray-700 uppercase tracking-wider">
-                                {title}
-                            </h3>
-                        ) : null}
-                        {description && showObjectDescription ? (
-                            <p className="text-xs leading-4 text-gray-500">{description}</p>
-                        ) : null}
-                    </div>
-                ) : null}
-                
-                {Object.entries(schema.properties || {}).map(([key, propSchema]) => {
-                    const propUiSchema = uiSchema?.[key] || {};
-                    const propValue = value?.[key];
-                    const isCompactItem = isInline || propUiSchema['ui:options']?.compact;
-                    const propWidget = propUiSchema['ui:widget'];
-                    
-                    // Support conditional visibility with ui:showWhen
-                    const showWhen = propUiSchema['ui:showWhen'];
-                    if (showWhen) {
-                        const siblingValue = value?.[showWhen.field];
-                        const allowedValues = Array.isArray(showWhen.values)
-                            ? showWhen.values
-                            : (Object.prototype.hasOwnProperty.call(showWhen, 'value') ? [showWhen.value] : []);
-                        if (!allowedValues.includes(siblingValue)) {
-                            return null; // Hide this field
-                        }
-                    }
-
-                    if (advancedSectionFields.has(key) && propWidget !== 'advanced-section') {
-                        return null;
-                    }
-
-                    if (propWidget === 'advanced-section') {
-                        return (
-                            <AdvancedSection
-                                key={key}
-                                title={propSchema.title || key}
-                                description={propSchema.description || ''}
-                                fields={propUiSchema['ui:options']?.fields || []}
-                                parentSchema={schema}
-                                parentUiSchema={uiSchema}
-                                parentValue={value}
-                                parentPath={path}
-                                parentRequired={schema.required || []}
-                                rootValue={rootValue}
-                                onRootChange={onRootChange}
-                                moduleId={moduleId}
-                                moduleType={moduleType}
-                                onActionComplete={onActionComplete}
-                                validationErrors={validationErrors}
-                                showValidation={showValidation}
-                                onUserInteraction={onUserInteraction}
-                            />
-                        );
-                    }
-                    
-                    return (
-                        <div key={key} className={isInline ? "flex-1 min-w-[120px]" : ""}>
-                            <SchemaField 
-                                schema={propSchema}
-                                uiSchema={propUiSchema}
-                                value={propValue}
-                                onChange={(val) => {
-                                    const newValue = { ...value, [key]: val };
-                                    onChange(newValue);
-                                }}
-                                path={[...path, key]}
-                                suppressRootDescription={suppressRootDescription}
-                                label={propSchema.title || key}
-                                required={schema.required && schema.required.includes(key)}
-                                compact={isCompactItem}
-                                rootValue={rootValue}
-                                onRootChange={onRootChange}
-                                moduleId={moduleId}
-                                moduleType={moduleType}
-                                onActionComplete={onActionComplete}
-                                validationErrors={validationErrors}
-                                showValidation={showValidation}
-                                onUserInteraction={onUserInteraction}
-                            />
-                        </div>
-                    );
-                })}
-            </div>
-        );
-    }
-
-    // 2. ARRAYS
-    // A fixed list of choices (items.enum) shown as checkboxes, saved in list order.
-    if (type === 'array' && uiSchema?.['ui:widget'] === 'checkboxes' && Array.isArray(schema.items?.enum)) {
-        const options = schema.items.enum;
-        const names = schema.items.enumNames || options;
-        const selected = Array.isArray(value) ? value : [];
-        const toggle = (option) => {
-            const next = selected.includes(option)
-                ? selected.filter((item) => item !== option)
-                : options.filter((item) => item === option || selected.includes(item));
-            onUserInteraction();
-            onChange(next);
-        };
-
-        return (
-            <div className="mb-6">
-                <FieldHeading title={title} description={description} />
-                <div className="border border-gray-200 rounded-lg bg-white divide-y divide-gray-100">
-                    {options.map((option, index) => (
-                        <label
-                            key={option}
-                            className="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none"
-                        >
-                            <input
-                                type="checkbox"
-                                checked={selected.includes(option)}
-                                onChange={() => toggle(option)}
-                                className="w-4 h-4 text-black rounded border-2 border-gray-300 focus:ring-0 focus:ring-offset-0"
-                                style={{ accentColor: 'black' }}
-                            />
-                            <span className="text-sm text-black">{names[index] ?? option}</span>
-                        </label>
-                    ))}
+/** A list of plain values (feed links): one row each, remove at the end of the row. */
+const StringList = ({ value, onChange, addLabel = 'Add', emptyText, placeholder, maxItems, name }) => {
+  const form = useForm();
+  const items = Array.isArray(value) ? value : [];
+  const full = Boolean(maxItems) && items.length >= maxItems;
+  return (
+    <>
+      {items.length ? (
+        <div className='rowlist'>
+          {items.map((item, index) => {
+            const error = form.errorFor(`${name}.${index}`);
+            return (
+              <div key={index} className={`lrow${error ? ' err' : ''}`}>
+                <div className='body'>
+                  <input
+                    type='text'
+                    value={item ?? ''}
+                    placeholder={placeholder}
+                    aria-label={`${addLabel.replace(/^Add an? /i, '')} ${index + 1}`}
+                    onChange={(event) => onChange(items.map((current, i) => (i === index ? event.target.value : current)))}
+                    autoComplete='off'
+                    spellCheck={false}
+                  />
                 </div>
-                {hasError && <p id={errorId} className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{fieldError}</p>}
-            </div>
-        );
-    }
-
-    if (type === 'array') {
-        const items = value || [];
-        const itemSchema = schema.items;
-        const itemUiSchema = uiSchema?.items || {};
-
-        const handleAdd = () => {
-            const emptyItem = createEmptyValue(itemSchema);
-            onUserInteraction();
-            onChange([...items, emptyItem]);
-        };
-
-        const handleRemove = (index) => {
-            const newItems = [...items];
-            newItems.splice(index, 1);
-            onUserInteraction();
-            onChange(newItems);
-        };
-
-        const handleChangeItem = (index, val) => {
-            const newItems = [...items];
-            newItems[index] = val;
-            onUserInteraction();
-            onChange(newItems);
-        };
-
-        return (
-            <div className="mb-6 space-y-3">
-                {(title || description) ? (
-                    <div className="space-y-0">
-                        <div className="flex justify-between items-center">
-                            {title ? (
-                                <label className={`${commonClasses.label} leading-tight`}>
-                                    {title}
-                                </label>
-                            ) : null}
-                        </div>
-                        {description ? (
-                            <p className="text-xs leading-4 text-gray-500">{description}</p>
-                        ) : null}
-                    </div>
-                ) : null}
-                
-                <div className="space-y-2">
-                    {items.map((item, index) => (
-                        <div key={index} className="flex gap-2 items-center p-3 border border-gray-200 rounded-lg bg-white relative group">
-                             {/* Item Number Indicator */}
-                             <div className="flex-shrink-0 w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-xs font-mono font-bold text-gray-500">
-                                {index + 1}
-                             </div>
-                             
-                             <div className="flex-1">
-                                <SchemaField 
-                                    schema={itemSchema}
-                                    uiSchema={itemUiSchema}
-                                    value={item}
-                                    onChange={(val) => handleChangeItem(index, val)}
-                                    path={[...path, index]}
-                                    moduleId={moduleId}
-                                    moduleType={moduleType}
-                                    validationErrors={validationErrors}
-                                    showValidation={showValidation}
-                                    onUserInteraction={onUserInteraction}
-                                />
-                             </div>
-                             <button 
-                                type="button" 
-                                onClick={() => handleRemove(index)}
-                                className="text-gray-400 hover:text-red-500 transition-colors p-1"
-                                title="Remove Item"
-                                aria-label={`Remove item ${index + 1}`}
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256">
-                                    <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
-                                </svg>
-                             </button>
-                        </div>
-                    ))}
-                </div>
-                
-                {(!schema.maxItems || items.length < schema.maxItems) && (
-                    <button 
-                        type="button"
-                        onClick={handleAdd}
-                        className="w-full px-2 py-3 bg-transparent border-2 border-dashed border-gray-300 hover:border-black rounded-lg text-gray-400 hover:text-black transition-all text-xs font-bold tracking-wider cursor-pointer"
-                    >
-                        + {uiSchema?.['ui:addLabel'] || 'Add Item'}
-                    </button>
-                )}
-                {schema.maxItems && items.length >= schema.maxItems && (
-                    <div className="text-center text-xs text-gray-400 py-2">
-                        Maximum limit of {schema.maxItems} reached
-                    </div>
-                )}
-            </div>
-        );
-    }
-    
-    // 3. BOOLEANS
-    if (type === 'boolean') {
-        return (
-            <div className={compact ? 'mb-0' : 'mb-6'}>
-                <div className={`flex items-start gap-3 ${compact ? 'py-0' : 'py-0.5'}`}>
-                <input 
-                    type="checkbox"
-                    checked={Boolean(value ?? schema.default)}
-                    onChange={(e) => {
-                        onUserInteraction();
-                        onChange(e.target.checked);
-                    }}
-                    className="w-4 h-4 text-black rounded border-2 border-gray-300 focus:ring-0 focus:ring-offset-0"
-                    style={{ accentColor: 'black' }}
-                />
-                <div
-                  className="cursor-pointer select-none"
-                  onClick={() => {
-                    onUserInteraction();
-                    onChange(!(value ?? schema.default));
-                  }}>
-                    {title ? (
-                        <div className={`text-sm text-black ${compact ? 'font-medium' : ''}`}>
-                            {title}
-                        </div>
-                    ) : null}
-                    {description ? (
-                        <p className="text-xs leading-4 text-gray-500 mt-0">{description}</p>
-                    ) : null}
-                </div>
-            </div>
-            {hasError && <p id={errorId} className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{fieldError}</p>}
-            </div>
-        );
-    }
-
-    // 5. STRINGS & NUMBERS
-    const headerText = [description, numericRangeText].filter(Boolean).join(' ');
-    const randomExampleAction = uiSchema?.['ui:randomExample'] ? (
-        <button
-            type="button"
-            onClick={() => {
-                const examples = uiSchema['ui:randomExample'];
-                if (Array.isArray(examples) && examples.length > 0) {
-                    const available = examples.filter(ex => ex !== value);
-                    if (available.length === 0) {
-                        const random = examples[Math.floor(Math.random() * examples.length)];
-                        onChange(random);
-                    } else {
-                        const random = available[Math.floor(Math.random() * available.length)];
-                        onChange(random);
-                    }
-                }
-            }}
-            className="text-xs text-gray-400 hover:text-black hover:underline cursor-pointer transition-colors"
-            title="Insert random example"
-        >
-            Generate Example
-        </button>
-    ) : null;
-
-    return (
-        <div className={compact ? "mb-0" : "mb-6"}>
-            <FieldHeading
-                title={title}
-                required={required}
-                compact={compact}
-                description={!compact ? headerText : ''}
-                action={randomExampleAction}
-            />
-            {schema.enum ? (
-                <select
-                    value={value ?? schema.default ?? ''}
-                    onChange={(e) => {
-                        onUserInteraction();
-                        onChange(e.target.value);
-                    }}
-                    className={`${compact ? commonClasses.inputSmall : commonClasses.input} ${hasError ? 'border-red-500' : ''}`}
-                    style={hasError ? { borderColor: 'var(--color-error)' } : undefined}
-                    aria-invalid={hasError}
-                    aria-describedby={errorId}
-                >
-                    {!required && <option value="">Select...</option>}
-                    {schema.enum.map((option, index) => (
-                        <option key={option} value={option}>
-                            {schema.enumNames?.[index] ?? option}
-                        </option>
-                    ))}
-                </select>
-            ) : widget === 'textarea' ? (
-                 <textarea
-                    value={value ?? schema.default ?? ''}
-                    onChange={(e) => {
-                        onUserInteraction();
-                        onChange(e.target.value);
-                    }}
-                    className={`${compact ? commonClasses.inputSmall : commonClasses.input} min-h-[100px] text-sm ${hasError ? 'border-red-500' : ''}`}
-                    style={hasError ? { borderColor: 'var(--color-error)' } : undefined}
-                    placeholder={uiSchema?.['ui:placeholder']}
-                    rows={uiOptions.rows || 3}
-                    aria-invalid={hasError}
-                    aria-describedby={errorId}
-                />
-            ) : widget === 'password' ? (
-                <PasswordInput
-                    compact={compact}
-                    hasError={hasError}
-                    value={value ?? schema.default ?? ''}
-                    allowRegenerate={moduleType === 'print_webhook' && fieldPath === 'token'}
-                    onChange={(nextValue) => {
-                        onUserInteraction();
-                        onChange(nextValue);
-                    }}
-                    placeholder={uiSchema?.['ui:placeholder']}
-                    errorId={errorId}
-                />
-            ) : (
-                <input
-                    type={isNumberField ? 'number' : 'text'}
-                    min={isNumberField ? schema.minimum : undefined}
-                    max={isNumberField ? schema.maximum : undefined}
-                    step={isNumberField ? (type === 'integer' ? 1 : (schema.multipleOf || 'any')) : undefined}
-                    value={value ?? schema.default ?? ''}
-                    onChange={(e) => {
-                        onUserInteraction();
-                        const val = e.target.value;
-                        if (!isNumberField) {
-                            onChange(val);
-                            return;
-                        }
-                        if (val === '') {
-                            onChange(undefined);
-                            return;
-                        }
-                        const parsed = type === 'integer' ? parseInt(val, 10) : parseFloat(val);
-                        onChange(Number.isFinite(parsed) ? parsed : undefined);
-                    }}
-                    onBlur={(e) => {
-                        if (!isNumberField) return;
-                        const nextValue = parseNumberValue(e.target.value);
-                        if (nextValue !== value) {
-                            onUserInteraction();
-                            onChange(nextValue);
-                        }
-                    }}
-                    className={`${compact ? commonClasses.inputSmall : commonClasses.input} ${hasError ? 'border-red-500' : ''}`}
-                    style={hasError ? { borderColor: 'var(--color-error)' } : undefined}
-                    placeholder={uiSchema?.['ui:placeholder']}
-                    aria-invalid={hasError}
-                    aria-describedby={errorId}
-                />
-            )}
-             {hasError && <p id={errorId} className="text-xs mt-1" style={{ color: 'var(--color-error)' }}>{fieldError}</p>}
-        </div>
-    );
-};
-
-const PasswordInput = ({
-    compact,
-    hasError,
-    value,
-    allowRegenerate = false,
-    onChange,
-    placeholder,
-    errorId,
-}) => {
-    const [revealed, setRevealed] = React.useState(false);
-    const [copied, setCopied] = React.useState(false);
-
-    const inputClass = compact ? commonClasses.inputSmall : commonClasses.input;
-
-    const handleCopy = async () => {
-        if (typeof navigator === 'undefined' || !navigator.clipboard || !value) {
-            return;
-        }
-        try {
-            await navigator.clipboard.writeText(value);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1200);
-        } catch (error) {
-            console.error('Failed to copy secret field:', error);
-        }
-    };
-
-    const handleRegenerate = () => {
-        onChange(generatePrintWebhookToken());
-    };
-
-    return (
-        <div className="flex flex-wrap gap-2 items-stretch">
-            <input
-                type={revealed ? 'text' : 'password'}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                className={`${inputClass} ${hasError ? 'border-red-500' : ''}`}
-                style={hasError ? { borderColor: 'var(--color-error)' } : undefined}
-                placeholder={placeholder}
-                aria-invalid={hasError}
-                aria-describedby={errorId}
-            />
-            <button
-                type="button"
-                onClick={() => setRevealed((current) => !current)}
-                className={commonClasses.buttonGhost}
-            >
-                {revealed ? 'Hide' : 'Show'}
-            </button>
-            {allowRegenerate ? (
-                <button
-                    type="button"
-                    onClick={handleRegenerate}
-                    className={commonClasses.buttonGhost}
-                    title="Generate a new bearer token"
-                >
-                    Regenerate
+                <button type='button' className='rm' aria-label='Remove' title='Remove' onClick={() => onChange(items.filter((_, i) => i !== index))}>
+                  <Icon name='x' />
                 </button>
-            ) : null}
-            <button
-                type="button"
-                onClick={handleCopy}
-                className={commonClasses.buttonGhost}
-                disabled={!value}
-                title={value ? 'Copy value' : 'Nothing to copy'}
-            >
-                {copied ? 'Copied' : 'Copy'}
-            </button>
+              </div>
+            );
+          })}
         </div>
-    );
+      ) : emptyText ? (
+        <div className='empty'>{emptyText}</div>
+      ) : null}
+      {full ? (
+        <p className='limit'>That's the most this list can hold.</p>
+      ) : (
+        <button type='button' className='add' onClick={() => onChange([...items, ''])}>
+          <Icon name='plus' />
+          {addLabel}
+        </button>
+      )}
+    </>
+  );
 };
 
-// Helper: Create empty value based on schema type
-const createEmptyValue = (schema) => {
-    if (schema.default !== undefined) return schema.default;
-    
-    switch (schema.type) {
-        case 'string': return '';
-        case 'number': 
-        case 'integer': return 0;
-        case 'boolean': return false;
-        case 'array': return [];
-        case 'object': {
-            const obj = {};
-            if (schema.properties) {
-                Object.keys(schema.properties).forEach(key => {
-                    obj[key] = createEmptyValue(schema.properties[key]);
-                });
-            }
-            return obj;
-        }
-        default: return null;
-    }
+/** A how-to that opens in place; open at first while what it explains isn't set up. */
+const Guide = ({ title, options }) => {
+  const form = useForm();
+  const openWhenEmpty = options.openWhenEmpty;
+  const defaultOpen = openWhenEmpty ? isEmptyValue(form.root?.[openWhenEmpty]) : Boolean(options.open);
+  return (
+    <Disclosure title={title} defaultOpen={defaultOpen}>
+      <ol className='steps'>
+        {(options.steps || []).map((step) => (
+          <li key={step}>
+            <RichText text={step} />
+          </li>
+        ))}
+      </ol>
+    </Disclosure>
+  );
 };
 
 export default SchemaForm;

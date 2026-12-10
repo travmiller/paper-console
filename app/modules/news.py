@@ -12,6 +12,28 @@ from app.receipt import print_divider, print_headline, print_numbered, print_qr_
 # Offline, reprint the last headlines for up to three days, marked with when they were fetched.
 LAST_GOOD_MAX_AGE = timedelta(days=3)
 
+# Countries NewsAPI's top headlines cover, by name.
+NEWSAPI_COUNTRIES = {
+    "ae": "United Arab Emirates", "ar": "Argentina", "at": "Austria", "au": "Australia",
+    "be": "Belgium", "bg": "Bulgaria", "br": "Brazil", "ca": "Canada", "ch": "Switzerland",
+    "cn": "China", "co": "Colombia", "cu": "Cuba", "cz": "Czechia", "de": "Germany",
+    "eg": "Egypt", "fr": "France", "gb": "United Kingdom", "gr": "Greece", "hk": "Hong Kong",
+    "hu": "Hungary", "id": "Indonesia", "ie": "Ireland", "il": "Israel", "in": "India",
+    "it": "Italy", "jp": "Japan", "kr": "South Korea", "lt": "Lithuania", "lv": "Latvia",
+    "ma": "Morocco", "mx": "Mexico", "my": "Malaysia", "ng": "Nigeria", "nl": "Netherlands",
+    "no": "Norway", "nz": "New Zealand", "ph": "Philippines", "pl": "Poland", "pt": "Portugal",
+    "ro": "Romania", "rs": "Serbia", "ru": "Russia", "sa": "Saudi Arabia", "se": "Sweden",
+    "sg": "Singapore", "si": "Slovenia", "sk": "Slovakia", "th": "Thailand", "tr": "Turkey",
+    "tw": "Taiwan", "ua": "Ukraine", "us": "United States", "ve": "Venezuela",
+    "za": "South Africa",
+}
+
+
+def _country_options() -> Dict[str, Any]:
+    codes = sorted(NEWSAPI_COUNTRIES, key=NEWSAPI_COUNTRIES.get)
+    return {"enum": codes, "enumNames": [NEWSAPI_COUNTRIES[c] for c in codes]}
+
+
 
 def clean_url(url: str) -> str:
     """Clean URL by removing query parameters and fragments.
@@ -82,29 +104,29 @@ from app.utils import wrap_text
 
 @register_module(
     type_id="news",
-    label="News API",
-    description="Top headlines from NewsAPI (needs an API key). RSS Feeds has news with no key.",
+    label="NewsAPI headlines",
+    description="Top headlines from NewsAPI (needs an API key). News & blogs has news with no key.",
     icon="newspaper",
     offline=False,
     category="content",
     config_schema={
         "type": "object",
+        "description": "Top headlines from NewsAPI. Needs a free key. For news without one, use News & blogs.",
         "properties": {
             "news_api_key": {
-                "type": "string", 
-                "title": "NewsAPI key",
-                "description": "Get a free API key at https://newsapi.org/"
+                "type": "string",
+                "title": "API key",
+                "description": "Get a free key at [newsapi.org](https://newsapi.org/register).",
             },
             "country": {
                 "type": "string",
-                "title": "Country code",
-                "description": "Two-letter ISO country code (example: us, gb, ca)",
-                "default": "us"
+                "title": "Country",
+                "default": "us",
+                **_country_options(),
             },
             "page_size": {
                 "type": "integer",
                 "title": "Stories per print",
-                "description": "How many top headlines to print.",
                 "default": 3,
                 "minimum": 1,
                 "maximum": 10
@@ -113,8 +135,8 @@ from app.utils import wrap_text
         "required": ["news_api_key"]
     },
     ui_schema={
-        "news_api_key": {"ui:widget": "password"},
-        "country": {"ui:placeholder": "us"},
+        "news_api_key": {"ui:widget": "password", "ui:placeholder": "Paste your key"},
+        "country": {"ui:widget": "select"},
     }
 )
 def format_news_receipt(
@@ -141,7 +163,7 @@ def format_news_receipt(
         print_notice(
             printer,
             "Add a NewsAPI key to get started.",
-            "Or try RSS Feeds: news from BBC, NPR and more, no key needed.",
+            "Or try News & blogs: news from BBC, NPR and more, no key needed.",
         )
     elif not news_data:
         print_notice(

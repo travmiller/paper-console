@@ -78,22 +78,27 @@ def online_word() -> Optional[Dict[str, str]]:
     type_id="wotd",
     label="Word of the Day",
     description="A word, its meaning, an example and where it comes from. Uses Merriam-Webster when online.",
-    icon="book",
+    icon="book-open-text",
     offline=True,
     category="content",
     config_schema={
         "type": "object",
+        "description": "A word, its meaning, an example and where it comes from.",
         "properties": {
             "source": {
                 "type": "string",
                 "title": "Source",
-                "description": "Online uses Merriam-Webster's word, or a built-in word when there's no internet. The 1,000+ built-in words, each with its origin story, last nearly three years without repeating.",
                 "enum": [ONLINE, BUILT_IN],
-                "enumNames": [
-                    "Online, with built-in backup",
-                    "Built-in words only",
-                ],
+                "enumNames": ["Online", "Built-in only"],
                 "default": ONLINE,
+            },
+        },
+    },
+    ui_schema={
+        "source": {
+            "ui:enumHelp": {
+                ONLINE: "Merriam-Webster's word of the day, or a built-in word when there's no internet.",
+                BUILT_IN: "1,000+ words with their origin stories. Nearly three years before one repeats.",
             },
         },
     },

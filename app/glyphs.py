@@ -1,6 +1,6 @@
 """Keep the characters the receipt font can draw.
 
-Receipts are bitmaps drawn in IBM Plex Mono, so any character the font has prints as
+Receipts are bitmaps drawn in IBM Plex Sans, so any character the font has prints as
 itself: degrees, dashes, curly quotes, arrows, accented Latin, Cyrillic. Characters
 the font lacks would print as an empty box, so they get a plain stand-in from
 ``FALLBACKS``, then their Unicode decomposition (``ﬁ`` -> ``fi``), or are left out.
@@ -9,6 +9,7 @@ the font lacks would print as an empty box, so they get a plain stand-in from
 from __future__ import annotations
 
 import os
+import re
 import unicodedata
 from functools import lru_cache
 
@@ -16,14 +17,14 @@ from PIL import ImageFont
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DEFAULT_FONT_PATHS = [
-    os.path.join(_PROJECT_ROOT, "web/public/fonts/IBM_Plex_Mono/IBMPlexMono-Medium.ttf"),
-    os.path.join(_PROJECT_ROOT, "web/dist/fonts/IBM_Plex_Mono/IBMPlexMono-Medium.ttf"),
+    os.path.join(_PROJECT_ROOT, "web/public/fonts/IBM_Plex_Sans/static/IBMPlexSans-Medium.ttf"),
+    os.path.join(_PROJECT_ROOT, "web/dist/fonts/IBM_Plex_Sans/static/IBMPlexSans-Medium.ttf"),
 ]
 
 # Characters dropped outright: invisible formatting marks.
 _INVISIBLE = {"\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u00ad"}
 
-# Stand-ins for characters Plex Mono doesn't have, used only when the glyph is missing.
+# Stand-ins for characters Plex Sans doesn't have, used only when the glyph is missing.
 FALLBACKS = {
     "\u2605": "*",  # ★
     "\u2606": "*",  # ☆
@@ -139,12 +140,46 @@ def _printable_char(char: str, font, depth: int = 0) -> str:
     return ""
 
 
+_OPENS_AFTER = set(" \t\n([{<\u2014\u2013-/")
+# Words that start with an apostrophe for a dropped letter: rock 'n' roll, 'til, 'em.
+_ELISION = re.compile(r"(n'|(em|til|tis|twas|cause|round|bout)\b)", re.I)
+
+
+def smart_quotes(text: str) -> str:
+    """Turn straight quotes into typographic ones: it's -> it’s, "hi" -> “hi”.
+
+    Receipts print in a proportional typeface, where straight quotes look like
+    typewriter marks. A quote opens after a space, a bracket or a dash, or at the
+    start; otherwise it closes. An apostrophe before two digits ('90s) or a shortened
+    word ('n', 'til, 'em) closes."""
+    if "'" not in text and '"' not in text:
+        return text
+    out = []
+    for index, char in enumerate(text):
+        if char not in "'\"":
+            out.append(char)
+            continue
+        before = text[index - 1] if index else " "
+        opens = before in _OPENS_AFTER
+        if char == "'":
+            if opens and (text[index + 1:index + 3].isdigit() or _ELISION.match(text, index + 1)):
+                opens = False  # '90s, rock 'n' roll
+            out.append("\u2018" if opens else "\u2019")
+        else:
+            out.append("\u201c" if opens else "\u201d")
+    return "".join(out)
+
+
 def printable_text(text: str, font=None) -> str:
-    """Return ``text`` with every character the font can't draw replaced or removed."""
+    """Return ``text`` with every character the font can't draw replaced or removed.
+
+    Straight quotes become curly ones, except in a monospaced font (code)."""
     if not text:
         return ""
     font = font or _default_font()
     text = text.replace("\r\n", "\n").replace("\r", "\n")
+    if "Mono" not in str(getattr(font, "path", "")):
+        text = smart_quotes(text)
     if text.isascii():
         return "".join(c if (0x20 <= ord(c) <= 0x7E or c == "\n") else ("" if c != "\t" else " ") for c in text)
     return "".join(_printable_char(c, font) for c in unicodedata.normalize("NFC", text))

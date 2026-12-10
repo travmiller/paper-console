@@ -28,40 +28,40 @@ STATUS_LABELS = {
     category="utilities",
     config_schema={
         "type": "object",
-        "description": (
-            "Connect a Slack workspace. Messages sent to your bot are printed "
-            "as they arrive, even when this module is not on the active channel."
-        ),
+        "description": "Prints Slack DMs, links and pictures sent to your bot, even when the dial is on another channel.",
         "properties": {
+            "setup_help": {"type": "null", "title": "How to connect Slack"},
             "bot_token": {
                 "type": "string",
-                "title": "Bot user OAuth token",
-                "description": "Starts with xoxb-. Found under OAuth & Permissions.",
+                "title": "Bot token",
+                "description": "Under OAuth & Permissions.",
             },
             "app_token": {
                 "type": "string",
-                "title": "App-level token",
-                "description": "Starts with xapp-. Created under Basic Information with the connections:write scope.",
+                "title": "App token",
+                "description": "Under Basic Information, with connections:write.",
             },
+            "connection_test": {"type": "null", "title": ""},
             "auto_print_messages": {
                 "type": "boolean",
                 "title": "Print incoming messages",
-                "description": "Print DMs sent to the bot as they arrive.",
+                "description": "DMs to the bot print as they arrive.",
                 "default": True,
             },
             "allowed_user_ids": {
                 "type": "string",
-                "title": "Allowed Slack user IDs",
-                "description": "Optional comma-separated Slack member IDs (e.g. U0123ABC). Leave blank to allow everyone in the workspace.",
+                "title": "Only these people",
+                "description": "Slack member IDs, separated by commas. Blank means everyone in the workspace.",
             },
-            "setup_help": {"type": "null", "title": ""},
         },
     },
     ui_schema={
-        "bot_token": {"ui:widget": "password", "ui:placeholder": "xoxb-..."},
-        "app_token": {"ui:widget": "password", "ui:placeholder": "xapp-..."},
-        "allowed_user_ids": {"ui:placeholder": "U0123ABC, U0456DEF"},
         "setup_help": {"ui:widget": "slack-help"},
+        "bot_token": {"ui:section": "Tokens", "ui:widget": "password", "ui:placeholder": "xoxb-…"},
+        "app_token": {"ui:widget": "password", "ui:placeholder": "xapp-…"},
+        "connection_test": {"ui:widget": "slack-test"},
+        "auto_print_messages": {"ui:section": "Printing"},
+        "allowed_user_ids": {"ui:optional": True, "ui:placeholder": "U0123ABC, U0456DEF"},
     },
 )
 def format_slack_receipt(

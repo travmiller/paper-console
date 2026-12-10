@@ -1,8 +1,9 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import pytz
 import math
 from astral import LocationInfo
-from astral.sun import sun, zenith_and_azimuth
+from astral.moon import elevation as moon_elevation, moonrise, moonset
+from astral.sun import dawn, dusk, sun, zenith_and_azimuth
 from typing import Dict, Any, List, Tuple
 from PIL import Image, ImageDraw
 
@@ -210,15 +211,9 @@ def _duration(seconds: float) -> str:
 
 
 def sun_day(now: datetime, city: LocationInfo, tz) -> Dict[str, Any]:
-    """The day the Sun section shows: today until sunset, then tomorrow."""
-    today = sun(city.observer, date=now, tzinfo=tz)
-    state = "day"
-    s = today
-    if now >= today["sunset"]:
-        state = "night"
-        s = sun(city.observer, date=now + timedelta(days=1), tzinfo=tz)
-    elif now < today["sunrise"]:
-        state = "night"
+    """Today's sun: its path from sunrise to sunset, and whether it's up now."""
+    s = sun(city.observer, date=now, tzinfo=tz)
+    state = "day" if s["sunrise"] <= now < s["sunset"] else "night"
     path = []
     current = s["sunrise"]
     while current <= s["sunset"]:
@@ -229,7 +224,6 @@ def sun_day(now: datetime, city: LocationInfo, tz) -> Dict[str, Any]:
     path.append((s["sunset"], 90.0 - zenith))
     return {
         "state": state,
-        "tomorrow": s is not today,
         "sunrise": s["sunrise"],
         "sunset": s["sunset"],
         "noon": s["noon"],
@@ -241,8 +235,7 @@ def sun_day(now: datetime, city: LocationInfo, tz) -> Dict[str, Any]:
 def draw_sun_chart(day: Dict[str, Any], width: int) -> Image.Image:
     """The sun's arc over the horizon, sunrise at the left and sunset at the right.
 
-    By day a ring marks the sun now: the arc is solid behind it and dashed ahead.
-    At night the whole arc is dashed, with a small arrow where the sun will rise.
+    A ring marks the sun now: the arc is solid behind it and dashed ahead.
     """
     image, draw = rd.canvas(width, SUN_CHART_HEIGHT)
     horizon = SUN_HORIZON_Y
@@ -262,23 +255,18 @@ def draw_sun_chart(day: Dict[str, Any], width: int) -> Image.Image:
 
     points = [point(when, alt) for when, alt in day["path"]]
     now = day["now"]
-    if day["state"] == "day":
-        done = [p for (when, _), p in zip(day["path"], points) if when <= now]
-        ahead = [p for (when, _), p in zip(day["path"], points) if when > now]
-        here = point(now, _altitude_at(day, now))
-        _draw_smooth_path(image, [here] + ahead, width=2, dash=(4, 4))
-        _draw_smooth_path(image, done + [here], width=3)
-        x, y = here
-        draw.ellipse([x - 7, y - 7, x + 7, y + 7], fill=rd.WHITE, outline=rd.BLACK, width=3)
-        label_font = rd.font("bold", 15)
-        label_x = min(max(0, x - 15), width - rd.width_of("NOW", label_font))
-        # Under the ring when the sun is high, so it stays clear of the noon label.
-        label_y = y + 24 if y < 40 else y - 14
-        rd.text(draw, (label_x, label_y), "NOW", label_font, anchor="ls")
-    else:
-        _draw_smooth_path(image, points, width=2, dash=(4, 4))
-        x = left
-        draw.line([(x - 6, horizon - 6), (x, horizon - 12), (x + 6, horizon - 6)], fill=rd.BLACK, width=3)
+    done = [p for (when, _), p in zip(day["path"], points) if when <= now]
+    ahead = [p for (when, _), p in zip(day["path"], points) if when > now]
+    here = point(now, _altitude_at(day, now))
+    _draw_smooth_path(image, [here] + ahead, width=2, dash=(4, 4))
+    _draw_smooth_path(image, done + [here], width=3)
+    x, y = here
+    draw.ellipse([x - 7, y - 7, x + 7, y + 7], fill=rd.WHITE, outline=rd.BLACK, width=3)
+    label_font = rd.font("bold", 15)
+    label_x = min(max(0, x - 15), width - rd.width_of("NOW", label_font))
+    # Under the ring when the sun is high, so it stays clear of the noon label.
+    label_y = y + 24 if y < 40 else y - 14
+    rd.text(draw, (label_x, label_y), "NOW", label_font, anchor="ls")
 
     noon_font = rd.font("medium", 15)
     rd.text(draw, (width // 2, 12), f"noon {_short_time(day['noon'])}", noon_font, anchor="ms")
@@ -298,21 +286,238 @@ def draw_sun_times(day: Dict[str, Any], width: int) -> Image.Image:
     """Sunrise, day length and sunset in three columns, big times over small labels."""
     big = rd.font("bold", 24)
     small = rd.font("regular", 18)
-    note = rd.font("bold", 15)
     columns = [
         (_short_time(day["sunrise"]), "sunrise", 0, "ls"),
         (_duration((day["sunset"] - day["sunrise"]).total_seconds()), "daylight", width // 2, "ms"),
         (_short_time(day["sunset"]), "sunset", width, "rs"),
     ]
-    until = ""
-    if day["state"] == "night":
-        until = f"in {_duration((day['sunrise'] - day['now']).total_seconds())}"
-    image, draw = rd.canvas(width, 52 + (20 if until else 0))
+    image, draw = rd.canvas(width, 52)
     for value, label, x, anchor in columns:
         rd.text(draw, (x, 24), value, big, anchor=anchor)
         rd.text(draw, (x, 46), label, small, anchor=anchor)
-    if until:
-        rd.text(draw, (0, 66), until, note, anchor="ls")
+    return image
+
+
+# --------------------------------------------------------------------------- night
+
+def sun_night(now: datetime, city: LocationInfo, tz) -> Dict[str, Any]:
+    """Tonight, from sunset to sunrise: when it gets fully dark and when it gets light.
+
+    ``dark`` and ``light`` are None on summer nights far enough north that it never
+    gets fully dark."""
+    today = now.astimezone(tz).date()
+    evening = today if now >= sun(city.observer, date=today, tzinfo=tz)["sunset"] else today - timedelta(days=1)
+    morning = evening + timedelta(days=1)
+
+    def twilight(event, day):
+        try:
+            return event(city.observer, date=day, depression=18, tzinfo=tz)
+        except ValueError:
+            return None
+
+    dark, light = twilight(dusk, evening), twilight(dawn, morning)
+    if dark is None or light is None:
+        dark = light = None
+    return {
+        "now": now,
+        "sunset": sun(city.observer, date=evening, tzinfo=tz)["sunset"],
+        "sunrise": sun(city.observer, date=morning, tzinfo=tz)["sunrise"],
+        "dark": dark,
+        "light": light,
+    }
+
+
+NIGHT_DIAL_SIZE = 168
+NIGHT_DIAL_RADIUS = 76
+
+
+def _dial_angle(when: datetime) -> float:
+    """Degrees for PIL: midnight at the bottom, noon at the top, clockwise."""
+    return 90 + (when.hour + when.minute / 60) * 15
+
+
+def _fill_sector(image: Image.Image, box, start: datetime, end: datetime, pattern: str) -> None:
+    """Shade a slice of the dial: "lines" (night) prints as solid shade, "dots" (twilight) lighter."""
+    a, b = _dial_angle(start), _dial_angle(end)
+    if b <= a:
+        b += 360
+    mask = Image.new("1", image.size, 0)
+    ImageDraw.Draw(mask).pieslice(box, a, b, fill=1)
+    shade = Image.new("1", image.size, 1)
+    draw = ImageDraw.Draw(shade)
+    for y in range(0, image.height, 4):
+        if pattern == "lines":
+            draw.rectangle([0, y, image.width, y + 1], fill=0)
+        else:
+            for x in range((y // 4) % 2 * 2, image.width, 4):
+                draw.rectangle([x, y, x + 1, y], fill=0)
+    image.paste(shade, (0, 0), mask)
+
+
+def draw_night_dial(night: Dict[str, Any], width: int) -> Image.Image:
+    """A 24-hour dial with the night shaded and a hand at now; beside it the time
+    until sunrise and when it gets dark and light."""
+    size, radius = NIGHT_DIAL_SIZE, NIGHT_DIAL_RADIUS
+    cx = cy = size // 2
+    image, draw = rd.canvas(width, size)
+    box = [cx - radius, cy - radius, cx + radius, cy + radius]
+    sunset, sunrise, dark, light = night["sunset"], night["sunrise"], night["dark"], night["light"]
+    if dark:
+        _fill_sector(image, box, dark, light, "lines")
+        _fill_sector(image, box, sunset, dark, "dots")
+        _fill_sector(image, box, light, sunrise, "dots")
+    else:
+        _fill_sector(image, box, sunset, sunrise, "dots")
+    draw.ellipse(box, outline=rd.BLACK, width=3)
+    for hour in range(24):
+        a = math.radians(90 + hour * 15)
+        inner = radius - (9 if hour % 6 == 0 else 5)
+        draw.line(
+            [(cx + inner * math.cos(a), cy + inner * math.sin(a)), (cx + radius * math.cos(a), cy + radius * math.sin(a))],
+            fill=rd.BLACK, width=2,
+        )
+    for when in (sunset, sunrise):  # small white suns on the rim
+        a = math.radians(_dial_angle(when))
+        x, y = cx + radius * math.cos(a), cy + radius * math.sin(a)
+        draw.ellipse([x - 6, y - 6, x + 6, y + 6], fill=rd.WHITE, outline=rd.BLACK, width=2)
+    a = math.radians(_dial_angle(night["now"]))
+    tip = (cx + (radius - 14) * math.cos(a), cy + (radius - 14) * math.sin(a))
+    draw.line([(cx, cy), tip], fill=rd.WHITE, width=10)  # a white edge keeps the hand clear of the shading
+    draw.line([(cx, cy), tip], fill=rd.BLACK, width=4)
+    draw.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=rd.BLACK)
+    draw.ellipse([tip[0] - 6, tip[1] - 6, tip[0] + 6, tip[1] + 6], fill=rd.WHITE, outline=rd.BLACK, width=3)
+    rd.text(draw, (cx, cy - radius + 24), "NOON", rd.font("bold", 13), anchor="ms", tracking=1)
+
+    text_x = size + 14
+    small, value_font = rd.font("regular", 18), rd.font("bold", 18)
+    rd.text(draw, (text_x, 34), _duration((sunrise - night["now"]).total_seconds()), rd.font("bold", 30), anchor="ls")
+    rd.text(draw, (text_x, 56), "until sunrise", small, anchor="ls")
+    rows = [(dark, "dark"), (light, "first light"), (sunrise, "sunrise")] if dark else [(sunset, "sunset"), (sunrise, "sunrise")]
+    y = 96
+    for when, label in rows:
+        rd.text(draw, (text_x, y), format_time(when), value_font, anchor="ls")
+        rd.text(draw, (width, y), label, small, anchor="rs")
+        y += 24
+    if not dark:
+        rd.text(draw, (text_x, y), "Never fully dark", small, anchor="ls")
+    return image
+
+
+def moon_note(now: datetime, city: LocationInfo, tz, until: datetime = None) -> str:
+    """When the moon rises or sets next. ``until`` is sunrise at night, so a moon
+    that stays down reads as a dark night for stars."""
+    events = []
+    start = now.astimezone(tz).date() - timedelta(days=1)
+    for offset in range(3):
+        day = start + timedelta(days=offset)
+        for kind, find in (("rise", moonrise), ("set", moonset)):
+            try:
+                when = find(city.observer, day, tz)
+            except ValueError:
+                continue
+            if when and when > now:
+                events.append((when, kind))
+    events.sort()
+    if moon_elevation(city.observer, now.astimezone(pytz.utc)) > 0:
+        sets = next((when for when, kind in events if kind == "set"), None)
+        if sets is None or (until and sets > until):
+            return "Up now, all night"
+        return f"Up now, sets {format_time(sets)}"
+    rises = next((when for when, kind in events if kind == "rise"), None)
+    if rises is None or (until and rises > until):
+        return "Down all night: good for stars"
+    return f"Rises {format_time(rises)}"
+
+
+# --------------------------------------------------------------------------- coming up
+
+METEOR_SHOWERS = [  # (month, day of the peak night), name, meteors an hour at best
+    ((1, 3), "Quadrantid", 80), ((4, 22), "Lyrid", 18), ((5, 6), "Eta Aquariid", 50),
+    ((8, 12), "Perseid", 100), ((10, 21), "Orionid", 20), ((11, 17), "Leonid", 15),
+    ((12, 13), "Geminid", 120),
+]
+FULL_MOON_NAMES = ["Wolf", "Snow", "Worm", "Pink", "Flower", "Strawberry", "Buck", "Sturgeon", "Harvest",
+                   "Hunter's", "Beaver", "Cold"]
+COMING_UP_DAYS = 75
+COMING_UP_MAX = 4
+
+
+def _sun_longitude(when: datetime) -> float:
+    """The sun's ecliptic longitude in degrees, to about a hundredth of a degree."""
+    n = (when - datetime(2000, 1, 1, 12, tzinfo=pytz.utc)).total_seconds() / 86400
+    mean = 280.460 + 0.9856474 * n
+    anomaly = math.radians(357.528 + 0.9856003 * n)
+    return (mean + 1.915 * math.sin(anomaly) + 0.020 * math.sin(2 * anomaly)) % 360
+
+
+def season_start(year: int, longitude: int) -> datetime:
+    """The March equinox (0), June solstice (90), September equinox (180) or December solstice (270), in UTC."""
+    month = {0: 3, 90: 6, 180: 9, 270: 12}[longitude]
+    low = datetime(year, month, 16, tzinfo=pytz.utc)
+    high = low + timedelta(days=10)
+
+    def past(when):
+        return ((_sun_longitude(when) - longitude + 180) % 360) - 180 >= 0
+
+    while high - low > timedelta(minutes=10):
+        middle = low + (high - low) / 2
+        if past(middle):
+            high = middle
+        else:
+            low = middle
+    return high
+
+
+def _daylight_text(city: LocationInfo, day: date, tz) -> str:
+    try:
+        s = sun(city.observer, date=day, tzinfo=tz)
+    except ValueError:
+        return ""
+    return f" {rd.keep_together(_duration((s['sunset'] - s['sunrise']).total_seconds()))} of daylight."
+
+
+def sky_events(now: datetime, city: LocationInfo, tz) -> List[Tuple[date, str]]:
+    """Meteor showers, full moons, solstices and equinoxes in the next few weeks, soonest first."""
+    today = now.astimezone(tz).date()
+    last = today + timedelta(days=COMING_UP_DAYS)
+    north = city.observer.latitude >= 0
+    events = []
+    for year in (today.year, today.year + 1):
+        for (month, day), name, rate in METEOR_SHOWERS:
+            peak = date(year, month, day)
+            if not today <= peak <= last:
+                continue
+            lit = moon_info(tz.localize(datetime(year, month, day, 23)))["illumination"]
+            sky = "dark sky" if lit < 35 else "moonlit, so fewer" if lit > 70 else "some moonlight"
+            events.append((peak, f"{name} meteors peak: up to {rate} an hour, {sky}."))
+        for longitude in (0, 90, 180, 270):
+            day = season_start(year, longitude).astimezone(tz).date()
+            if not today <= day <= last:
+                continue
+            if longitude in (0, 180):
+                season = "Spring" if (longitude == 0) == north else "Autumn"
+                events.append((day, f"{season} equinox. Day and night are about equal."))
+            else:
+                summer = (longitude == 90) == north
+                kind = "Summer solstice. Longest day:" if summer else "Winter solstice. Shortest day:"
+                events.append((day, kind + _daylight_text(city, day, tz)))
+    k = moon_info(now)["lunation"]
+    for step in range(4):
+        full = _moon_event_utc(k + step + 0.5).astimezone(tz).date()
+        if today <= full <= last:
+            name = f"Full {FULL_MOON_NAMES[full.month - 1]} Moon." if north else "Full moon."
+            events.append((full, name))
+    return sorted(set(events))[:COMING_UP_MAX]
+
+
+def draw_event_row(width: int, label: str, text: str) -> Image.Image:
+    """A date in small bold capitals, the event beside it."""
+    bold, body = rd.font("bold", 16), rd.font("medium", 18)
+    lines = rd.wrap(rd.clean(text, body), body, width - 84)
+    image, draw = rd.canvas(width, 24 * len(lines))
+    rd.text(draw, (0, 18), label, bold, anchor="ls", tracking=1)
+    for row, line in enumerate(lines):
+        rd.text(draw, (84, 18 + row * 24), line, body, anchor="ls")
     return image
 
 
@@ -326,8 +531,10 @@ def draw_moon_today(data: Dict[str, Any], width: int) -> Image.Image:
     lines = [
         (data["phase"].capitalize(), bold),
         (f"{data['illumination']}% lit, {'growing' if data['fraction'] < 0.5 else 'shrinking'}", body),
+        (data.get("note", ""), body),
         (data["next_full_text"], plain),
     ]
+    lines = [(value, fnt) for value, fnt in lines if value]
     text_x = size + 16
     wrapped = []
     for value, fnt in lines:
@@ -360,34 +567,51 @@ def draw_moon_phases(phases: List[Tuple[str, datetime]], width: int) -> Image.Im
 @register_module(
     type_id="astronomy",
     label="Astronomy",
-    description="The sun's path, sunrise and sunset, and the moon",
+    description="The sun's path, sunrise and sunset, the moon and what's coming up in the sky",
     icon="moon-stars",
     offline=True,
     category="content",
     config_schema={
         "type": "object",
-        "description": "The sun's path across the sky with sunrise and sunset, then the moon tonight and this month's phases. Uses the location in General Settings.",
+        "description": "The sun's path across the sky with sunrise and sunset (a night clock after dark), the moon tonight and this month's phases, then meteor showers, full moons and solstices coming up.",
         "properties": {
+            "location": {
+                "type": "null",
+                "title": "Location",
+            },
             "show_sun": {
                 "type": "boolean",
                 "title": "Sun",
-                "description": "The sun's path, sunrise, daylight and sunset.",
+                "description": "The sun's path, sunrise, daylight and sunset. After dark, a clock of the night instead",
                 "default": True,
             },
             "show_moon": {
                 "type": "boolean",
                 "title": "Moon",
-                "description": "Tonight's moon and this month's phases.",
+                "description": "Tonight's moon and this month's phases",
+                "default": True,
+            },
+            "show_events": {
+                "type": "boolean",
+                "title": "Coming up",
+                "description": "Meteor showers, full moons, solstices and equinoxes in the next few weeks",
                 "default": True,
             },
         },
     },
+    ui_schema={
+        "location": {"ui:widget": "location", "ui:options": {"inheritOnly": True}},
+        "show_sun": {"ui:checklist": "What prints"},
+        "show_moon": {"ui:checklist": "What prints"},
+        "show_events": {"ui:checklist": "What prints"},
+    },
 )
 def format_astronomy_receipt(printer, config: Dict[str, Any] = None, module_name: str = None):
-    """Print the sun's day and the moon."""
+    """Print the sun's day (or a clock of the night after dark), the moon and what's coming up in the sky."""
     config = config or {}
     show_sun = config.get("show_sun", True) is not False
     show_moon = config.get("show_moon", True) is not False
+    show_events = config.get("show_events", True) is not False
 
     tz = pytz.timezone(app.config.settings.timezone)
     now = app.config.current_datetime()
@@ -397,13 +621,22 @@ def format_astronomy_receipt(printer, config: Dict[str, Any] = None, module_name
 
     print_top(printer, module_name or "ASTRONOMY", icon="moon-stars")
 
-    if not show_sun and not show_moon:
-        print_notice(printer, "Nothing to show.", "Turn on Sun or Moon in this module's settings.", icon="gear")
+    if not (show_sun or show_moon or show_events):
+        print_notice(printer, "Nothing to show.", "Turn on Sun, Moon or Coming up in this module's settings.", icon="gear")
         return
 
-    if show_sun:
-        day = sun_day(now, city, tz)
-        print_section(printer, "Sun tomorrow" if day["tomorrow"] else "Sun")
+    day = sun_day(now, city, tz)
+    night = sun_night(now, city, tz) if day["state"] == "night" else None
+    if show_sun and night:
+        print_section(printer, "Tonight")
+        print_drawn(
+            printer,
+            lambda width: draw_night_dial(night, width),
+            space_after=10,
+            text=f"Sunrise {format_time(night['sunrise'])}, in {_duration((night['sunrise'] - now).total_seconds())}",
+        )
+    elif show_sun:
+        print_section(printer, "Sun")
         print_drawn(printer, lambda width: draw_sun_chart(day, width), space_after=6)
         print_drawn(
             printer,
@@ -425,6 +658,7 @@ def format_astronomy_receipt(printer, config: Dict[str, Any] = None, module_name
             "phase": get_moon_phase_text(moon["fraction"]),
             "illumination": moon["illumination"],
             "next_full_text": next_full,
+            "note": moon_note(now, city, tz, until=night["sunrise"] if night else None),
         }
         phases = lunation_phases(moon["lunation"], now.tzinfo)
         print_section(printer, "Moon")
@@ -435,3 +669,16 @@ def format_astronomy_receipt(printer, config: Dict[str, Any] = None, module_name
             text=f"{moon_today['phase']}, {moon_today['illumination']}% lit. {next_full}",
         )
         print_drawn(printer, lambda width: draw_moon_phases(phases, width))
+
+    events = sky_events(now, city, tz) if show_events else []
+    if events:
+        print_section(printer, "Coming up")
+        today = now.astimezone(tz).date()
+        for when, text in events:
+            label = "TODAY" if when == today else f"{when.strftime('%b').upper()} {when.day}"
+            print_drawn(
+                printer,
+                lambda width, label=label, text=text: draw_event_row(width, label, text),
+                space_after=8,
+                text=f"{label} {text}",
+            )

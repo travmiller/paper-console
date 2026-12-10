@@ -123,6 +123,11 @@
 
   --color-success: #16a34a;
 
+  /* Warnings ("Needs setup", problems to fix) */
+  --color-warn-bg: #FFF3DC;
+  --color-warn-line: #E8C47A;
+  --color-warn-ink: #7A5200;
+
   --color-bg-base: #F5F2EA;
   --color-bg-card: #FFFCF5;
   --color-bg-nested: #FFFCF5;
@@ -197,6 +202,10 @@
   --color-error-10: rgba(224, 91, 82, 0.12);
 
   --color-success: #4CAF6E;
+
+  --color-warn-bg: rgba(224, 162, 74, 0.12);
+  --color-warn-line: #6B5226;
+  --color-warn-ink: #E6B566;
 
   --color-bg-base: #131210;
   --color-bg-card: #1C1A17;
@@ -388,10 +397,10 @@ select:focus-visible {
   .hover\:bg-fun-schedule:hover { background-color: var(--fun-schedule) !important; }
   
   /* Data display font - use IBM Plex Mono for inputs, textareas, and data */
+  /* Mono for what you type; menus (select) are for picking, so they stay Sans */
   .font-data,
   input,
   textarea,
-  select,
   pre,
   code {
     font-family: "IBM Plex Mono", monospace !important;

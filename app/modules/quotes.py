@@ -56,7 +56,7 @@ def get_random_quote() -> Dict[str, str]:
     category="content",
     config_schema={
         "type": "object",
-        "description": "A quote from 2,000+ favourites. Recent quotes don't repeat. No internet needed.",
+        "description": "A quote from 2,000+ hand-picked favourites. Recent quotes don't repeat. No internet needed.",
         "properties": {},
     },
 )

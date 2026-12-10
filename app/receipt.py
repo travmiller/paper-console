@@ -3,12 +3,17 @@
 Modules build receipts from these helpers instead of placing text by hand, so every
 receipt has the same top, section titles, rows and lists.
 
-Type scale (IBM Plex Mono):
-    24 px bold     receipt title, in the receipt top (``print_top``)
+Type scale (IBM Plex Sans; Plex Mono only for code in Markdown):
+    24 px bold     receipt title in capitals, tracked 1, in the receipt top (``print_top``);
+                   the date beside it is 16 px semibold capitals, tracked 1
     40 px bold     a big figure, with words beside it (``print_big_figure``)
-    18 px bold     section titles in capitals (``print_section``) and emphasis
+    18 px bold     section titles in capitals (``print_section``)
+    18 px bold     emphasis: item titles, headlines in lists
+    20 px bold     values in label/value rows, beside an 18 px medium label
+    16 px medium   a detail beside bold text on one line (an email address after the name)
     18 px medium   body text (``print_body``)
-    18 px regular  secondary lines: sources, hints, captions (``print_caption``)
+    18 px regular  secondary lines: sources, hints, captions (``print_caption``); prints
+                   in Medium too, since Regular strokes are one dot and look faded
     15 px          labels inside drawings only (forecast columns, grid numbers);
                    too small for anything read as running text
 
@@ -42,13 +47,28 @@ _SPACING = {"small": "SPACING_SMALL", "medium": "SPACING_MEDIUM", "large": "SPAC
 # Receipt top
 TOP_TITLE_SIZE = 24
 TOP_TITLE_LINE = 28
+TOP_TITLE_TRACKING = 1
 TOP_TITLE_MAX_LINES = 3
 TOP_ICON_SIZE = 26
-TOP_DATE_SIZE = 18
-TOP_DATE_LINE = 20
+TOP_SPACE_AFTER = 18  # space between the top and the first thing under it
+TOP_DATE_SIZE = 16
+TOP_DATE_LINE = 19
+TOP_DATE_TRACKING = 1
 
 BODY_SIZE = 18
 BODY_LINE = 24
+
+# Two treatments side by side should differ clearly, not just in weight: a row's
+# value is bold and a size up from its label, a byline's detail a size down.
+ROW_VALUE_SIZE = 20
+DETAIL_SIZE = 16
+
+# Section titles: bold capitals at body size (Travis picked this over small
+# letter-spaced capitals, 2026-12-09).
+SECTION_SIZE = 18
+SECTION_TRACKING = 0
+# Labels in capitals elsewhere (a calendar's day names, a word list) take this much.
+CAPS_TRACKING = 1
 
 # Space around the shared parts, matching the signed-off mockups.
 SECTION_SPACE_ABOVE = 16
@@ -140,14 +160,17 @@ def _starts_print(printer) -> bool:
 
 def _render_top(width: int, title: str, icon: Optional[str], date_lines: Sequence[str]):
     title_font = rd.font("bold", TOP_TITLE_SIZE)
-    date_font = rd.font("medium", TOP_DATE_SIZE)
+    date_font = rd.font("semibold", TOP_DATE_SIZE)
     date_lines = [rd.clean(line, date_font) for line in date_lines]
-    date_width = max((rd.width_of(line, date_font) for line in date_lines), default=0)
+    date_width = max((rd.width_of(line, date_font, TOP_DATE_TRACKING) for line in date_lines), default=0)
 
     icon_room = TOP_ICON_SIZE + 8 if icon and rd.icon(icon, TOP_ICON_SIZE) is not None else 0
-    title_width = max(80, width - icon_room - date_width - 10)
+    title_width = max(80, width - icon_room - date_width - 12)
     title_text = rd.clean(title.upper(), title_font)
-    lines = rd.clamp(rd.wrap(title_text, title_font, title_width), TOP_TITLE_MAX_LINES, title_font, title_width)
+    lines = rd.clamp(
+        rd.wrap(title_text, title_font, title_width, TOP_TITLE_TRACKING),
+        TOP_TITLE_MAX_LINES, title_font, title_width, TOP_TITLE_TRACKING,
+    )
 
     title_height = len(lines) * TOP_TITLE_LINE
     date_height = len(date_lines) * TOP_DATE_LINE
@@ -159,13 +182,13 @@ def _render_top(width: int, title: str, icon: Optional[str], date_lines: Sequenc
     # Title and date share a bottom line; the icon sits beside the title's last line.
     y = head - title_height
     for line in lines:
-        rd.text(draw, (icon_room, y + TOP_TITLE_LINE - 4), line, title_font, anchor="ls")
+        rd.text(draw, (icon_room, y + TOP_TITLE_LINE - 4), line, title_font, anchor="ls", tracking=TOP_TITLE_TRACKING)
         y += TOP_TITLE_LINE
     if icon_room:
         rd.paste_icon(image, icon, TOP_ICON_SIZE, 0, head - TOP_ICON_SIZE - 2)
     y = head - date_height
     for line in date_lines:
-        rd.text(draw, (width, y + TOP_DATE_LINE - 4), line, date_font, anchor="rs")
+        rd.text(draw, (width, y + TOP_DATE_LINE - 4), line, date_font, anchor="rs", tracking=TOP_DATE_TRACKING)
         y += TOP_DATE_LINE
     rd.rule(draw, 0, width, rule_top)
     rd.rule(draw, 0, width, rule_top + 4)
@@ -202,7 +225,7 @@ def print_top(
     print_drawn(
         printer,
         lambda width: _render_top(width, title or "", icon, date_lines),
-        space_after=12,
+        space_after=TOP_SPACE_AFTER,
         kind=_TOP_KIND,
         text="\n".join([(title or "").upper(), " ".join(date_lines)]),
     )
@@ -228,12 +251,12 @@ def print_caption(printer, text: str) -> None:
 
 
 def _render_section(width: int, title: str):
-    fnt = rd.font("bold", BODY_SIZE)
+    fnt = rd.font("bold", SECTION_SIZE)
     label = rd.clean(title.upper(), fnt)
-    label = rd.clamp(rd.wrap(label, fnt, width - 24), 1, fnt, width - 24)[0]
+    label = rd.clamp(rd.wrap(label, fnt, width - 24, SECTION_TRACKING), 1, fnt, width - 24, SECTION_TRACKING)[0]
     image, draw = rd.canvas(width, BODY_LINE)
-    rd.text(draw, (0, 18), label, fnt, anchor="ls")
-    start = rd.width_of(label, fnt) + 8
+    rd.text(draw, (0, 18), label, fnt, anchor="ls", tracking=SECTION_TRACKING)
+    start = rd.width_of(label, fnt, SECTION_TRACKING) + 8
     if start < width:
         rd.rule(draw, start, width, BODY_LINE // 2 - 1)
     return image
@@ -263,7 +286,7 @@ def print_divider(printer) -> None:
 
 def _render_row(width: int, label: str, value: str):
     label_font = rd.font("regular", BODY_SIZE)
-    value_font = rd.font("bold", BODY_SIZE)
+    value_font = rd.font("bold", ROW_VALUE_SIZE)
     label = rd.clean(label, label_font)
     value = rd.clean(value, value_font)
     label_width = rd.width_of(label, label_font)
@@ -297,9 +320,11 @@ def print_rows(printer, rows: Iterable[Tuple[str, str]]) -> None:
 
 # --------------------------------------------------------------------------- lists
 
-# A line in a numbered item: (text, style). Styles: "bold", "body", "caption",
-# "underline" (bold and underlined, for an email subject).
-Line = Tuple[str, str]
+# A line in a numbered item: (text, style), or (text, style, detail) in a numbered
+# item, where the detail follows the text in a smaller medium weight (an email address
+# after the sender's name). Styles: "bold", "body", "caption", "underline" (bold and
+# underlined, for an email subject).
+Line = Tuple[str, ...]
 
 _LINE_FONTS = {
     "bold": ("bold", BODY_SIZE),
@@ -318,31 +343,56 @@ def _badge(draw, x: int, y: int, label: str, size: int = BADGE_SIZE, font_size: 
     rd.text(draw, (x + size // 2, y + size // 2), label, fnt, fill=rd.WHITE, anchor="mm")
 
 
+DETAIL_GAP = 8
+GAP_SIZE = 6  # a ("", "gap") line adds this much space between lines
+
+
 def _render_numbered(width: int, label: str, lines: Sequence[Line], aside: str, max_lines: int):
     text_x = BADGE_COLUMN
     text_width = width - text_x
-    drawn = []  # (text, style, x_end)
+    drawn = []  # (text, style, font, detail or "")
     aside_font = rd.font("regular", BODY_SIZE)
+    detail_font = rd.font("medium", DETAIL_SIZE)
     aside = rd.clean(aside or "", aside_font)
-    for index, (value, style) in enumerate(lines):
+    aside_room = text_width - rd.width_of(aside, aside_font) - 10 if aside else text_width
+    for index, line_spec in enumerate(lines):
+        value, style = line_spec[0], line_spec[1]
+        if style == "gap":
+            drawn.append(("", "gap", None, ""))
+            continue
+        detail = rd.clean(line_spec[2], detail_font) if len(line_spec) > 2 and line_spec[2] else ""
         weight, size = _LINE_FONTS.get(style, _LINE_FONTS["body"])
         fnt = rd.font(weight, size)
-        room = text_width
-        if index == 0 and aside:
-            room = text_width - rd.width_of(aside, aside_font) - 10
+        room = aside_room if index == 0 else text_width
         wrapped = rd.wrap(rd.clean(value, fnt), fnt, room)
         if max_lines and style in ("body", "caption"):
             wrapped = rd.clamp(wrapped, max_lines, fnt, room)
         for line in wrapped:
-            drawn.append((line, style, fnt))
-    height = max(BADGE_SIZE, len(drawn) * BODY_LINE)
+            drawn.append((line, style, fnt, ""))
+        if detail:
+            # The detail goes after the text on its last line if it fits, else on its own line.
+            last_room = aside_room if len(drawn) == 1 else text_width
+            last, last_style, last_font, _ = drawn[-1]
+            if rd.width_of(last, last_font) + DETAIL_GAP + rd.width_of(detail, detail_font) <= last_room:
+                drawn[-1] = (last, last_style, last_font, detail)
+            else:
+                for piece in rd.wrap(detail, detail_font, text_width):
+                    drawn.append((piece, "detail", detail_font, ""))
+    height = max(BADGE_SIZE, sum(GAP_SIZE if style == "gap" else BODY_LINE for _, style, _, _ in drawn))
     image, draw = rd.canvas(width, height)
     _badge(draw, 0, 0, label)
-    for row, (line, style, fnt) in enumerate(drawn):
-        baseline = 18 + row * BODY_LINE
+    top = 0
+    for line, style, fnt, detail in drawn:
+        if style == "gap":
+            top += GAP_SIZE
+            continue
+        baseline = top + 18
+        top += BODY_LINE
         rd.text(draw, (text_x, baseline), line, fnt, anchor="ls")
         if style == "underline" and line:
             rd.rule(draw, text_x, text_x + rd.width_of(line, fnt), baseline + 3)
+        if detail:
+            rd.text(draw, (text_x + rd.width_of(line, fnt) + DETAIL_GAP, baseline), detail, detail_font, anchor="ls")
     if aside:
         rd.text(draw, (width, 18), aside, aside_font, anchor="rs")
     return image
@@ -359,7 +409,7 @@ def print_numbered(
     """A numbered item: a white number on a black square, the item beside it.
 
     ``lines`` is a headline, or a list of ``(text, style)`` lines, styles "bold",
-    "body", "caption" or "underline". ``aside`` sits at the right of the first line,
+    "body", "caption" or "underline"; ``("", "gap")`` adds a little space. ``aside`` sits at the right of the first line,
     such as a time.
     """
     if isinstance(lines, str):
@@ -367,7 +417,11 @@ def print_numbered(
     print_drawn(
         printer,
         lambda width: _render_numbered(width, str(number), list(lines), aside, max_body_lines),
-        text="\n".join([f"{number}. {lines[0][0]}"] + [line for line, _ in lines[1:]] + ([aside] if aside else [])),
+        text="\n".join(
+            [f"{number}. {' '.join(p for p in (lines[0][0], *lines[0][2:]) if p)}"]
+            + [" ".join(p for p in (line[0], *line[2:]) if p) for line in lines[1:] if line[1] != "gap"]
+            + ([aside] if aside else [])
+        ),
     )
 
 
@@ -442,17 +496,25 @@ def _render_qr_beside(width: int, data: str, lines: Sequence[Line], size: int, e
     room = width - text_x
     drawn = []
     for value, style in lines:
+        if style == "gap":
+            drawn.append(("", None))
+            continue
         weight, font_size = _LINE_FONTS.get(style, _LINE_FONTS["body"])
         fnt = rd.font(weight, font_size)
         wrapped = rd.wrap(rd.clean(value, fnt), fnt, room)
         if style in ("body", "caption"):
             wrapped = rd.clamp(wrapped, QR_TEXT_MAX_LINES, fnt, room)
         drawn.extend((line, fnt) for line in wrapped)
-    height = max(code.height, len(drawn) * BODY_LINE)
+    height = max(code.height, sum(BODY_LINE if fnt else GAP_SIZE for _, fnt in drawn))
     image, draw = rd.canvas(width, height)
     image.paste(code, (0, 0))
-    for row, (line, fnt) in enumerate(drawn):
-        rd.text(draw, (text_x, 18 + row * BODY_LINE), line, fnt, anchor="ls")
+    top = 0
+    for line, fnt in drawn:
+        if fnt is None:
+            top += GAP_SIZE
+            continue
+        rd.text(draw, (text_x, top + 18), line, fnt, anchor="ls")
+        top += BODY_LINE
     return image
 
 
@@ -465,7 +527,7 @@ def print_qr_beside(
     print_drawn(
         printer,
         lambda width: _render_qr_beside(width, data, list(lines), size, error_correction),
-        text="\n".join(line for line, _ in lines),
+        text="\n".join(line for line, style in lines if style != "gap"),
     )
 
 

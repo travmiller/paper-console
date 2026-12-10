@@ -4325,6 +4325,38 @@ async def create_module(module: ModuleInstance, background_tasks: BackgroundTask
     return {"message": "Module created", "module": module}
 
 
+@app.post("/api/modules/preview", dependencies=[Depends(require_admin_access)])
+async def preview_module(module: ModuleInstance):
+    """Render a module's receipt as a PNG without printing or saving anything.
+
+    The editor sends the settings as they are now (saved or not). Online modules use their
+    last good result, so a preview never waits on the internet.
+    """
+    from starlette.concurrency import run_in_threadpool
+    import app.preview as receipt_preview
+
+    module_def = get_module_def(module.type)
+    if not module_def:
+        raise HTTPException(status_code=404, detail="Unknown module type")
+    if module_def.interactive:
+        raise HTTPException(status_code=422, detail="Interactive modules can't be previewed")
+
+    module = module.model_copy(deep=True)
+    module.id = module.id or "preview"
+    _normalize_text_module_config(module)
+
+    def _render():
+        return receipt_preview.render_png(
+            lambda capture: execute_module(module, target=capture),
+            max_lines=getattr(settings, "max_print_lines", 200),
+        )
+
+    png = await run_in_threadpool(_render)
+    if not png:
+        return Response(status_code=204)
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/modules/{module_id}", dependencies=[Depends(require_admin_access)])
 async def get_module(module_id: str):
     """Get a specific module instance."""
@@ -4630,8 +4662,15 @@ async def update_module_schedule(
 # --- EVENT ROUTER ---
 
 
-def execute_module(module: ModuleInstance, *, scheduled: bool = False) -> bool:
-    """Print one module's receipt. Returns True if successful, False if failed."""
+def execute_module(
+    module: ModuleInstance, *, scheduled: bool = False, target=None
+) -> bool:
+    """Print one module's receipt. Returns True if successful, False if failed.
+
+    ``target`` is the printer to draw on; it defaults to the real one (previews pass a
+    capture printer).
+    """
+    out = target if target is not None else printer
     module_type = module.type
     config = module.config or {}
     module_name = module.name or module_type.upper()
@@ -4645,24 +4684,24 @@ def execute_module(module: ModuleInstance, *, scheduled: bool = False) -> bool:
         # These require config to be parsed into specific types before calling
         if module_type == "webhook":
             action_config = WebhookConfig(**config)
-            webhook.run_webhook(action_config, printer, module_name)
+            webhook.run_webhook(action_config, out, module_name)
             return True
 
         elif module_type == "text":
             text_config = TextConfig(**config)
-            text.format_text_receipt(printer, text_config, module_name)
+            text.format_text_receipt(out, text_config, module_name)
             return True
 
         elif module_type == "calendar":
             cal_config = CalendarConfig(**config)
-            calendar.format_calendar_receipt(printer, cal_config, module_name)
+            calendar.format_calendar_receipt(out, cal_config, module_name)
             return True
 
         elif module_type == "email":
             # Email has special handling - fetch emails first, then format
             emails = email_client.fetch_emails(config)
             email_client.format_email_receipt(
-                printer, messages=emails, config=config, module_name=module_name
+                out, messages=emails, config=config, module_name=module_name
             )
             return True
 
@@ -4684,18 +4723,18 @@ def execute_module(module: ModuleInstance, *, scheduled: bool = False) -> bool:
                 execute_kwargs["scheduled"] = scheduled
             if execute_kwargs:
                 module_def.execute_fn(
-                    printer,
+                    out,
                     config,
                     module_name,
                     **execute_kwargs,
                 )
             else:
-                module_def.execute_fn(printer, config, module_name)
+                module_def.execute_fn(out, config, module_name)
             return True
         else:
             # Unknown module type
-            receipt.print_top(printer, module_name or "Module")
-            print_notice(printer, "PC-1 doesn't know this kind of module.", "Check its settings, or update PC-1.")
+            receipt.print_top(out, module_name or "Module")
+            print_notice(out, "PC-1 doesn't know this kind of module.", "Check its settings, or update PC-1.")
             return False
 
     except Exception as e:
@@ -4703,7 +4742,7 @@ def execute_module(module: ModuleInstance, *, scheduled: bool = False) -> bool:
         logging.error(f"Error executing module '{module_type}': {e}")
         # Print a friendly error message. The module may have printed its top
         # already, so the notice names it instead of printing another top.
-        print_notice(printer, f"Couldn't print {module_name or 'this'}.", "Check its settings, or try again later.")
+        print_notice(out, f"Couldn't print {module_name or 'this'}.", "Check its settings, or try again later.")
         return False
 
 

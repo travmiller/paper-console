@@ -78,7 +78,7 @@ def _resolve_reference_date(config: Dict[str, Any] | None) -> date:
     category="content",
     config_schema={
         "type": "object",
-        "description": "Events that happened on today's date in past years. No internet needed.",
+        "description": "Cheerful moments from history on today's date: firsts, inventions, premieres and discoveries. No internet needed.",
         "properties": {
             "count": {
                 "type": "integer",

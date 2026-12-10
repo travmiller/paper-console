@@ -384,28 +384,30 @@ def fetch_emails(config: Dict[str, Any] = None) -> List[Dict[str, str]]:
 # --- FORMATTER ---
 @register_module(
     type_id="email",
-    label="Email Inbox",
+    label="Email",
     description="Prints your unread emails",
-    icon="envelope",
+    icon="envelope-simple",
     offline=False,
     category="content",
     config_schema={
         "type": "object",
+        "description": "Prints your unread emails, from Gmail, Outlook, Yahoo, iCloud or any IMAP server.",
         "properties": {
             "email_service": {
-                "type": "string", 
-                "title": "Email provider",
+                "type": "string",
+                "title": "Provider",
                 "default": "Gmail",
-                "enum": ["Gmail", "Outlook", "Yahoo", "iCloud", "Custom"]
+                "enum": ["Gmail", "Outlook", "Yahoo", "iCloud", "Custom"],
+                "enumNames": ["Gmail", "Outlook", "Yahoo", "iCloud", "Other (IMAP)"],
             },
             "email_user": {"type": "string", "title": "Email address"},
             "email_password": {
                 "type": "string",
                 "title": "App password",
-                "description": "Gmail, Outlook, Yahoo and iCloud need an app password, not your usual one. Make one in your account's security settings.",
+                "description": "Not your usual password. Make an app password in your account's security settings.",
             },
-            "email_host": {"type": "string", "title": "IMAP host", "default": "imap.gmail.com"},
-            "email_port": {"type": "integer", "title": "IMAP port", "default": 993},
+            "email_host": {"type": "string", "title": "IMAP server", "default": "imap.gmail.com"},
+            "email_port": {"type": "integer", "title": "Port", "default": 993},
             "email_use_ssl": {"type": "boolean", "title": "Use SSL", "default": True},
             "auto_print_new": {
                 "type": "boolean",
@@ -417,18 +419,33 @@ def fetch_emails(config: Dict[str, Any] = None) -> List[Dict[str, str]]:
         "required": ["email_user", "email_password"]
     },
     ui_schema={
+        "email_service": {"ui:section": "Account", "ui:widget": "select"},
         "email_user": {"ui:placeholder": "you@example.com"},
-        "email_password": {"ui:widget": "password"},
+        "email_password": {
+            "ui:widget": "password",
+            "ui:helpWhen": {
+                "field": "email_service",
+                "help": {
+                    "Gmail": "Not your usual password. [Make a Gmail app password](https://myaccount.google.com/apppasswords).",
+                    "Outlook": "Not your usual password. [Make an Outlook app password](https://account.live.com/proofs/AppPassword).",
+                    "Yahoo": "Not your usual password. [Make a Yahoo app password](https://login.yahoo.com/account/security/app-passwords).",
+                    "iCloud": "Not your usual password. [Make an iCloud app password](https://account.apple.com/account/manage).",
+                    "Custom": "The password for this mailbox. Some servers need an app password.",
+                },
+            },
+        },
         "email_host": {
             "ui:placeholder": "imap.example.com",
             "ui:showWhen": {"field": "email_service", "value": "Custom"}
         },
         "email_port": {
+            "ui:widget": "number",
             "ui:showWhen": {"field": "email_service", "value": "Custom"}
         },
         "email_use_ssl": {
             "ui:showWhen": {"field": "email_service", "value": "Custom"}
-        }
+        },
+        "auto_print_new": {"ui:section": "Printing"},
     }
 )
 def format_email_receipt(
@@ -473,14 +490,15 @@ def format_email_receipt(
         sender_name, sender_addr = parseaddr(raw_sender)
         sender_name = clean_text(sender_name)
         sender_addr = clean_text(sender_addr)
-        # A name reads better than an address on a narrow receipt.
+        # The name leads; the address follows it in smaller type when there is a name.
         sender = sender_name or sender_addr or format_sender(raw_sender) or "Unknown"
+        sender_detail = sender_addr if sender_name and sender_addr else ""
         subject = clean_text(msg.get("subject", "")) or "(No subject)"
         body = sanitize_email_body_for_print(msg.get("body", ""), max_lines=6, max_chars=420)
 
         if i > 1:
             print_divider(printer)
-        lines = [(sender, "bold"), (subject, "underline")]
+        lines = [(sender, "bold", sender_detail), ("", "gap"), (subject, "underline")]
         if body:
             lines.append((body, "caption"))
         print_numbered(printer, i, lines, aside=_sent_label(msg.get("date", "")), max_body_lines=4)

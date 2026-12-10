@@ -74,12 +74,13 @@ def _generate_email(email: str, subject: str = "", body: str = "") -> str:
     category="utilities",
     config_schema={
         "type": "object",
+        "description": "A QR code for a link, your Wi-Fi, a contact card and more.",
         "properties": {
             "qr_type": {
                 "type": "string",
                 "title": "What the code holds",
-                "enum": ["text", "url", "wifi", "email", "sms", "phone", "contact"],
-                "enumNames": ["Text", "Link", "Wi-Fi network", "Email address", "Text message", "Phone call", "Contact card"],
+                "enum": ["url", "text", "wifi", "contact", "email", "phone", "sms"],
+                "enumNames": ["Link", "Text", "Wi-Fi", "Contact", "Email", "Call", "Message"],
                 "default": "text"
             },
 
@@ -88,7 +89,7 @@ def _generate_email(email: str, subject: str = "", body: str = "") -> str:
             "email_address": {"type": "string", "title": "Email address"},
             "sms_phone": {"type": "string", "title": "Phone number"},
             "phone_number": {"type": "string", "title": "Phone number"},
-            
+
             # WiFi Specifics
             "wifi_ssid": {"type": "string", "title": "Network name"},
             "wifi_password": {"type": "string", "title": "Password"},
@@ -99,7 +100,7 @@ def _generate_email(email: str, subject: str = "", body: str = "") -> str:
                 "enumNames": ["WPA, WPA2 or WPA3 (most networks)", "WEP (older networks)", "No password"],
                 "default": "WPA",
             },
-            
+
             # Contact Specifics
             "contact_name": {"type": "string", "title": "First name"},
             "contact_last_name": {"type": "string", "title": "Last name"},
@@ -108,10 +109,19 @@ def _generate_email(email: str, subject: str = "", body: str = "") -> str:
         }
     },
     ui_schema={
+        "qr_type": {
+            "ui:widget": "chips",
+            "ui:enumIcons": {
+                "url": "link", "text": "text-t", "wifi": "wifi-high", "contact": "address-book",
+                "email": "at", "phone": "phone", "sms": "chat-text",
+            },
+        },
         "text_content": {
+            "ui:widget": "textarea",
             "ui:showWhen": {"field": "qr_type", "value": "text"}
         },
         "url_content": {
+            "ui:placeholder": "https://",
             "ui:showWhen": {"field": "qr_type", "value": "url"}
         },
         "email_address": {
@@ -131,6 +141,7 @@ def _generate_email(email: str, subject: str = "", body: str = "") -> str:
             "ui:showWhen": {"field": "qr_type", "value": "wifi"}
         },
         "wifi_security": {
+            "ui:widget": "select",
             "ui:showWhen": {"field": "qr_type", "value": "wifi"}
         },
         "contact_name": {

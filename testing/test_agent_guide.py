@@ -65,9 +65,9 @@ def test_guide_says_how_to_add_an_endpoint_when_there_is_none():
 def test_body_columns_comes_from_the_driver_font():
     from render_all_prints import CapturePrinter
 
-    # 384 dots of IBM Plex Mono at the body size.
-    assert 30 <= body_columns(CapturePrinter()) <= 40
-    assert body_columns(object()) == 35
+    # 384 dots of IBM Plex Sans at the body size.
+    assert 38 <= body_columns(CapturePrinter()) <= 50
+    assert body_columns(object()) == 44
 
 
 def test_agents_txt_route_uses_the_request_host(monkeypatch):

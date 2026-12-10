@@ -48,6 +48,7 @@ function App() {
   const [showAddModuleModal, setShowAddModuleModal] = useState(null); // channel position or null
   const [showCreateUnassignedModal, setShowCreateUnassignedModal] = useState(false); // true/false for unassigned module creation
   const [showEditModuleModal, setShowEditModuleModal] = useState(null); // module ID or null
+  const [lastCreatedModuleId, setLastCreatedModuleId] = useState(null); // opens guides on a module's first edit
   const [editingModule, setEditingModule] = useState(null); // Local copy of module being edited
   const [showScheduleModal, setShowScheduleModal] = useState(null); // channel position or null
   const [showModuleScheduleModal, setShowModuleScheduleModal] = useState(null); // module id or null
@@ -76,6 +77,17 @@ function App() {
   };
 
   // Check WiFi status on mount
+  // Module editors link to General settings (e.g. Astronomy's location).
+  useEffect(() => {
+    // The editor saves and closes itself; this just switches tabs.
+    const openGeneral = () => {
+      setActiveTab('general');
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('pc1:open-general-settings', openGeneral);
+    return () => window.removeEventListener('pc1:open-general-settings', openGeneral);
+  }, []);
+
   useEffect(() => {
     let isFirstLoad = true;
 
@@ -432,6 +444,7 @@ function App() {
 
       const data = await response.json();
       setModules((prev) => ({ ...prev, [data.module.id]: data.module }));
+      setLastCreatedModuleId(data.module.id);
       setStatus({ type: 'success', message: 'Module created successfully!' });
       setTimeout(() => setStatus({ type: '', message: '' }), 3000);
       return data.module;
@@ -972,9 +985,11 @@ function App() {
           onClose={() => {
             setShowEditModuleModal(null);
             setEditingModule(null);
+            setLastCreatedModuleId(null);
           }}
           onSave={updateModule}
           onDelete={deleteModule}
+          isNew={showEditModuleModal !== null && showEditModuleModal === lastCreatedModuleId}
         />
 
         <ScheduleModal

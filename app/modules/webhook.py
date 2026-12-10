@@ -11,6 +11,7 @@ from app.receipt_notices import print_notice
 from urllib.parse import urlsplit
 
 from app.receipt import print_caption, print_divider, print_headline, print_rows, print_top, space
+from app.receipt_markdown import print_code
 
 logger = logging.getLogger(__name__)
 
@@ -143,6 +144,7 @@ def request_webhook_response(action: WebhookConfig):
 
 HEADLINE_KEYS = ("message", "title", "headline", "text", "summary")
 MAX_ROWS = 20
+MAX_CODE_LINES = 40  # raw JSON printed as code stops here
 
 
 def _label(key: str) -> str:
@@ -216,7 +218,8 @@ def _print_reply(printer: PrinterDriver, data) -> None:
         if len(data) > 5:
             print_caption(printer, f"+{len(data) - 5} more")
     else:
-        printer.print_body(json.dumps(data, indent=2))
+        # Nested data prints as it came, in a code box, so its quotes and indents stay put.
+        print_code(printer, json.dumps(data, indent=2, ensure_ascii=False), max_lines=MAX_CODE_LINES)
 
 
 def _json_path_value(data, path: str):
@@ -240,37 +243,39 @@ def _source_line(action: WebhookConfig) -> str:
     type_id="webhook",
     label="Webhook",
     description="Fetches a web address or API and prints the answer",
-    icon="plugs",
+    icon="webhooks-logo",
     offline=False,
     category="utilities",
     config_schema={
         "type": "object",
+        "description": "Fetches a web address or API and prints the answer.",
         "properties": {
              "preset": {
                  "type": "string",
-                 "title": "Preset",
+                 "title": "Start from",
+                 "description": "Fills in the fields below. Change anything after.",
                  "enum": ["custom", "dad_jokes", "chuck_norris", "cat_facts", "sample_image"],
                  "default": "custom"
              },
              "url": {"type": "string", "title": "URL"},
              "method": {"type": "string", "title": "Method", "enum": ["GET", "POST"], "default": "GET"},
+             "body": {"type": "string", "title": "Body (JSON)"},
+             "json_path": {
+                 "type": "string",
+                 "title": "Value to print",
+                 "description": "For JSON answers, the path to one value, such as data.message. Blank prints the whole answer.",
+             },
              "headers": {
                  "type": "object",
                  "title": "Headers",
                  "description": "Extra HTTP headers to send, such as an API key.",
                  "default": {}
              },
-             "body": {"type": "string", "title": "Body (JSON)"},
-             "json_path": {
-                 "type": "string",
-                 "title": "Value to print",
-                 "description": "For JSON answers: the path to one value, such as data.message. Leave blank to print the whole answer.",
-             },
              "auth_type": {
                  "type": "string",
                  "title": "Sign-in",
                  "enum": ["none", "basic", "digest"],
-                 "enumNames": ["None", "Basic (username and password)", "Digest"],
+                 "enumNames": ["None", "Basic", "Digest"],
                  "default": "none"
              },
              "auth_username": {"type": "string", "title": "Username"},
@@ -281,19 +286,29 @@ def _source_line(action: WebhookConfig) -> str:
     },
     ui_schema={
         "preset": {"ui:widget": "preset-select", "ui:options": {"presets": WEBHOOK_PRESETS}},
-        "url": {"ui:placeholder": "https://example.com/api"},
-        "headers": {"ui:widget": "key-value-list", "ui:addLabel": "Add a header"},
+        "url": {"ui:section": "Request", "ui:placeholder": "https://example.com/api"},
         "body": {
             "ui:widget": "textarea",
             "ui:placeholder": "{\"message\":\"hello\"}",
             "ui:showWhen": {"field": "method", "value": "POST"}
         },
-        "json_path": {"ui:placeholder": "data.message"},
+        "json_path": {"ui:optional": True, "ui:placeholder": "data.message"},
+        "headers": {"ui:more": True, "ui:widget": "key-value-list", "ui:addLabel": "Add a header"},
+        "auth_type": {
+            "ui:more": True,
+            "ui:enumHelp": {
+                "none": "",
+                "basic": "A username and password, sent with each request.",
+                "digest": "A username and password, for servers that ask for digest sign-in.",
+            },
+        },
         "auth_username": {
+            "ui:more": True,
             "ui:placeholder": "admin",
             "ui:showWhen": {"field": "auth_type", "values": ["basic", "digest"]}
         },
         "auth_password": {
+            "ui:more": True,
             "ui:widget": "password",
             "ui:showWhen": {"field": "auth_type", "values": ["basic", "digest"]}
         },

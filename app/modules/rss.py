@@ -234,18 +234,18 @@ def _print_digest(printer, stories) -> None:
 
 @register_module(
     type_id="rss",
-    label="RSS Feeds",
+    label="News & blogs",
     description="Stories from news sites and blogs, no API key needed",
     icon="rss",
     offline=False,
     category="content",
     config_schema={
         "type": "object",
+        "description": "Stories from news sites and blogs. No account or API key needed.",
         "properties": {
             "sources": {
                 "type": "array",
                 "title": "News sources",
-                "description": "Tick as many as you like. No account or API key needed.",
                 "items": {
                     "type": "string",
                     "enum": list(RSS_PRESETS),
@@ -256,7 +256,7 @@ def _print_digest(printer, stories) -> None:
             "rss_feeds": {
                 "type": "array",
                 "title": "Your own feeds",
-                "description": "Paste the RSS or Atom feed URL of any site or blog.",
+                "description": "The RSS or Atom link of any site or blog.",
                 "items": {"type": "string"},
             },
             "num_articles": {
@@ -270,9 +270,8 @@ def _print_digest(printer, stories) -> None:
             "qr_codes": {
                 "type": "string",
                 "title": "QR codes",
-                "description": "Scan a code with your phone to read the full story. One for all opens a page of today's links on PC-1, so your phone needs to be on the same Wi-Fi.",
                 "enum": ["each", "one", "none"],
-                "enumNames": ["One for each story", "One for all stories", "None"],
+                "enumNames": ["Each story", "One for all", "None"],
                 "default": "each",
             },
         },
@@ -280,10 +279,17 @@ def _print_digest(printer, stories) -> None:
     ui_schema={
         "sources": {"ui:widget": "checkboxes"},
         "rss_feeds": {
-            "ui:addLabel": "Add a feed URL",
-            "items": {"ui:placeholder": "https://example.com/feed"},
+            "ui:addLabel": "Add a feed",
+            "ui:emptyText": "No feeds of your own yet.",
+            "items": {"ui:placeholder": "https://example.com/feed.xml"},
         },
-        "num_articles": {"ui:placeholder": "2"},
+        "qr_codes": {
+            "ui:enumHelp": {
+                "each": "Every story gets its own code. Scan one to read it.",
+                "one": "One code opens a page of today's links on PC-1. Your phone needs to be on the same Wi-Fi.",
+                "none": "Just the stories.",
+            },
+        },
     },
 )
 def format_rss_receipt(printer, config: Dict[str, Any] = None, module_name: str = None):
@@ -323,7 +329,7 @@ def format_rss_receipt(printer, config: Dict[str, Any] = None, module_name: str 
     else:
         _print_digest(printer, stories)
         if style == "one":
-            save_links(module_name or "RSS Feeds", stories)
+            save_links(module_name or "News & blogs", stories)
             print_divider(printer)
             print_qr_beside(
                 printer,
