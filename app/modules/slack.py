@@ -1,9 +1,11 @@
 import logging
 from typing import Any, Dict, Optional
 
-from app.config import SlackConfig, format_print_datetime
+from app.config import SlackConfig
 from app.drivers.printer_mock import PrinterDriver
 from app.module_registry import register_module
+from app.receipt_notices import print_not_set_up
+from app.receipt import print_divider, print_row, print_top
 
 logger = logging.getLogger(__name__)
 
@@ -26,40 +28,40 @@ STATUS_LABELS = {
     category="utilities",
     config_schema={
         "type": "object",
-        "description": (
-            "Connect a Slack workspace. Messages sent to your bot are printed "
-            "as they arrive, even when this module is not on the active channel."
-        ),
+        "description": "Prints Slack DMs, links and pictures sent to your bot, even when the dial is on another channel.",
         "properties": {
+            "setup_help": {"type": "null", "title": "How to connect Slack"},
             "bot_token": {
                 "type": "string",
-                "title": "Bot User OAuth Token",
-                "description": "Starts with xoxb-. Found under OAuth & Permissions.",
+                "title": "Bot token",
+                "description": "Under OAuth & Permissions.",
             },
             "app_token": {
                 "type": "string",
-                "title": "App-Level Token",
-                "description": "Starts with xapp-. Created under Basic Information with the connections:write scope.",
+                "title": "App token",
+                "description": "Under Basic Information, with connections:write.",
             },
+            "connection_test": {"type": "null", "title": ""},
             "auto_print_messages": {
                 "type": "boolean",
                 "title": "Print incoming messages",
-                "description": "Print DMs sent to the bot as they arrive.",
+                "description": "DMs to the bot print as they arrive.",
                 "default": True,
             },
             "allowed_user_ids": {
                 "type": "string",
-                "title": "Allowed Slack User IDs",
-                "description": "Optional comma-separated Slack member IDs (e.g. U0123ABC). Leave blank to allow everyone in the workspace.",
+                "title": "Only these people",
+                "description": "Slack member IDs, separated by commas. Blank means everyone in the workspace.",
             },
-            "setup_help": {"type": "null", "title": ""},
         },
     },
     ui_schema={
-        "bot_token": {"ui:widget": "password", "ui:placeholder": "xoxb-..."},
-        "app_token": {"ui:widget": "password", "ui:placeholder": "xapp-..."},
-        "allowed_user_ids": {"ui:placeholder": "U0123ABC, U0456DEF"},
         "setup_help": {"ui:widget": "slack-help"},
+        "bot_token": {"ui:section": "Tokens", "ui:widget": "password", "ui:placeholder": "xoxb-…"},
+        "app_token": {"ui:widget": "password", "ui:placeholder": "xapp-…"},
+        "connection_test": {"ui:widget": "slack-test"},
+        "auto_print_messages": {"ui:section": "Printing"},
+        "allowed_user_ids": {"ui:optional": True, "ui:placeholder": "U0123ABC, U0456DEF"},
     },
 )
 def format_slack_receipt(
@@ -75,38 +77,31 @@ def format_slack_receipt(
         cfg = SlackConfig(**(config or {}))
     module_name = module_name or "SLACK"
 
-    printer.print_header(module_name, icon="slack-logo")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
+    print_top(printer, module_name, icon="slack-logo")
 
     if not cfg.bot_token.strip() or not cfg.app_token.strip():
-        printer.print_body("Not configured.")
-        printer.print_caption("Add your Slack bot + app tokens")
-        printer.print_caption("in the web settings to connect.")
+        print_not_set_up(printer, "your Slack bot and app tokens")
         return
 
     status = _lookup_status(module_id)
     state = status.get("status", "disconnected")
-    printer.print_body(f"Status: {STATUS_LABELS.get(state, state)}")
-
+    print_row(printer, "Status", STATUS_LABELS.get(state, state))
     if status.get("team"):
-        printer.print_caption(f"Workspace: {status['team']}")
+        print_row(printer, "Workspace", status["team"])
     if status.get("bot"):
-        printer.print_caption(f"Bot: @{status['bot']}")
+        print_row(printer, "Bot", f"@{status['bot']}")
     if status.get("detail"):
         printer.print_caption(str(status["detail"]))
 
-    printer.print_line()
+    print_divider(printer)
     if state == "connected":
         if cfg.auto_print_messages:
-            printer.print_body("DM the bot to print a message.")
+            printer.print_body("Send the bot a direct message to print it.")
         else:
-            printer.print_caption("Incoming message printing is off.")
-        printer.print_caption("/channels lists dial channels.")
-        printer.print_caption("/channel N prints channel N.")
+            printer.print_caption("Printing incoming messages is off.")
+        printer.print_caption("/channels lists the dial's channels. /channel N prints channel N.")
     else:
-        printer.print_caption("Check tokens in web settings,")
-        printer.print_caption("then save to reconnect.")
+        printer.print_caption("Check the tokens in Settings, then save to reconnect.")
 
 
 def _lookup_status(module_id: Optional[str]) -> Dict[str, Any]:

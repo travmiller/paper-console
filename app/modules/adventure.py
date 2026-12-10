@@ -16,6 +16,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from app import receipt
+from app import receipt_draw as rd
 from app.adventure_stories import Node, Story, get_story, list_stories
 from app.module_registry import register_module
 from app.selection_mode import enter_selection_mode, exit_selection_mode
@@ -291,12 +293,45 @@ def _enter_adventure_selection(module_id: str, config=None, module_name=None):
 
 # --- Printing ---
 
+PRINTOUT_BAR = 6
+PRINTOUT_INDENT = 32
+PRINTOUT_GAP = 12
 
-def _print_footer(printer, exit_label: str = "Save & Exit"):
-    printer.print_caption(f"[{EXIT_POSITION}] {exit_label}")
-    printer.print_line()
-    printer.print_caption("Turn the dial, press the button")
-    printer.feed(1)
+
+def _render_printout(width: int, paragraphs: List[str]):
+    """The printer's own messages: bold, set off by a black bar on the left."""
+    fnt = rd.font("bold", receipt.BODY_SIZE)
+    room = width - PRINTOUT_INDENT
+    wrapped = [rd.wrap(rd.clean(text, fnt), fnt, room) for text in paragraphs]
+    line = receipt.BODY_LINE
+    height = 8 + sum(len(lines) * line for lines in wrapped) + PRINTOUT_GAP * (len(wrapped) - 1)
+    image, draw = rd.canvas(width, height)
+    draw.rectangle([0, 0, PRINTOUT_BAR - 1, height - 1], fill=rd.BLACK)
+    y = 4
+    for lines in wrapped:
+        for text in lines:
+            rd.text(draw, (PRINTOUT_INDENT, y + 18), text, fnt, anchor="ls")
+            y += line
+        y += PRINTOUT_GAP
+    return image
+
+
+def _print_printout(printer, paragraphs: List[str]):
+    receipt.print_drawn(
+        printer,
+        lambda width: _render_printout(width, paragraphs),
+        text="\n".join(paragraphs),
+    )
+
+
+def _endings_label(found: int, total: int) -> str:
+    return f"{found} of {total} endings" if total else ""
+
+
+def _print_exit(printer, label: str, aside: str = ""):
+    receipt.print_divider(printer)
+    receipt.print_choice(printer, EXIT_POSITION, label, aside=aside)
+    receipt.print_caption(printer, "Turn the dial, press the button")
 
 
 def _menu_status(state: Optional[AdventureState], story: Story) -> Optional[str]:
@@ -305,77 +340,74 @@ def _menu_status(state: Optional[AdventureState], story: Story) -> Optional[str]
     if status == "new" and not found:
         return None
     parts = [] if status == "new" else [STATUS_LABELS[status]]
-    parts.append(f"{found}/{len(story.endings)} endings found")
-    return ", ".join(parts)
+    parts.append(_endings_label(found, len(story.endings)))
+    return " \u00b7 ".join(parts)
 
 
 def print_story_menu(printer, module_name: Optional[str], saves: Optional[AdventureSaves] = None):
     stories = list_stories()
-    printer.print_header(module_name or "Adventure", icon="book")
-    printer.print_subheader("CHOOSE A STORY")
-    printer.feed(1)
+    receipt.print_top(printer, module_name or "Adventure", icon="book-open")
+    receipt.print_section(printer, "Choose a story")
     for number, story in enumerate(stories, 1):
-        printer.print_bold(f"[{number}] {story.title}")
+        lines = [(story.title, "bold")]
         if story.blurb:
-            printer.print_caption(story.blurb)
+            lines.append((story.blurb, "caption"))
         status = _menu_status((saves.games.get(story.id) if saves else None), story)
         if status:
-            printer.print_caption(status)
-        printer.feed(1)
-    _print_footer(printer, "Exit")
+            lines.append((status, "caption"))
+        receipt.print_numbered(printer, number, lines)
+        if number < len(stories):
+            receipt.space(printer, 10)
+    _print_exit(printer, "Exit")
+
+
+def _print_story_text(printer, blocks):
+    """Paragraphs in the body font; runs of printout lines in one barred block."""
+    groups: List[tuple] = []  # (kind, [texts])
+    for kind, text in blocks:
+        if kind == "printout" and groups and groups[-1][0] == "printout":
+            groups[-1][1].append(text)
+        else:
+            groups.append((kind, [text]))
+    for index, (kind, texts) in enumerate(groups):
+        if index:
+            receipt.space(printer, 10)
+        if kind == "printout":
+            _print_printout(printer, texts)
+        else:
+            receipt.print_body(printer, texts[0])
 
 
 def print_story_node(printer, story: Story, node: Node, state: AdventureState, config=None):
     """Print a story node: its text, then its choices or the ending."""
-    printer.print_header(story.title, icon="book")
+    receipt.print_top(printer, story.title, icon="book-open")
 
     if node.is_ending:
-        label = ENDING_LABELS.get(node.ending_type or "neutral", "THE END")
-        printer.print_subheader(label)
+        receipt.print_section(printer, ENDING_LABELS.get(node.ending_type or "neutral", "THE END"))
         if node.ending_title:
-            printer.print_bold(node.ending_title)
-        printer.print_line()
+            receipt.print_headline(printer, node.ending_title, space_after=10)
 
-    blocks = node.blocks_for(state.flags)
-    for index, (kind, text) in enumerate(blocks):
-        if kind == "printout":
-            printer.print_bold(text)
-            if index + 1 < len(blocks) and blocks[index + 1][0] != "printout":
-                printer.feed(1)
-        else:
-            printer.print_body(text)
-            if index + 1 < len(blocks):
-                printer.feed(1)
-    printer.print_line()
+    _print_story_text(printer, node.blocks_for(state.flags))
+    endings = _endings_label(len(state.endings_found), len(story.endings))
 
     if node.is_ending:
-        found = len(state.endings_found)
-        total = len(story.endings)
-        printer.print_caption(f"Endings found: {found} of {total}")
-        printer.feed(1)
-        printer.print_subheader("WHAT NOW?")
-        printer.feed(1)
-        printer.print_body("[1] Play again")
+        receipt.print_section(printer, "What now?")
+        choices = [(1, "Play again")]
         if _can_choose_story(config):
-            printer.print_body("[2] Choose another story")
-        printer.feed(1)
-        _print_footer(printer, "Exit")
+            choices.append((2, "Choose another story"))
+        receipt.print_choices(printer, choices)
+        _print_exit(printer, "Exit", endings)
         return
 
-    printer.print_subheader("WHAT DO YOU DO?")
-    printer.feed(1)
-    for number, choice in enumerate(node.choices_for(state.flags), 1):
-        printer.print_body(f"[{number}] {choice.text}")
-    printer.feed(1)
-    _print_footer(printer)
+    receipt.print_section(printer, "What do you do?")
+    receipt.print_choices(printer, enumerate((c.text for c in node.choices_for(state.flags)), 1))
+    _print_exit(printer, "Save & exit", endings)
 
 
 def _print_goodbye(printer, title: str, message: str):
-    printer.print_header(title, icon="book")
-    printer.print_body(message)
-    printer.print_line()
-    printer.print_caption("Turn the dial to a channel and press the button to continue.")
-    printer.feed(1)
+    receipt.print_top(printer, title, icon="book-open")
+    receipt.print_headline(printer, message, space_after=8)
+    receipt.print_caption(printer, "Turn the dial to a channel and press the button to continue.")
 
 
 def _print_current(printer, module_id: str, saves: AdventureSaves, config, module_name):
@@ -477,37 +509,32 @@ def _story_options() -> Dict[str, Any]:
     stories = list_stories()
     return {
         "enum": [CHOOSE] + [s.id for s in stories],
-        "enumNames": ["Choose on the device"] + [s.title for s in stories],
+        "enumNames": ["Let the player choose"] + [s.title for s in stories],
     }
 
 
 @register_module(
     type_id="adventure",
-    label="Adventure Game",
+    label="Adventure",
     description="Choose-your-own-adventure stories. Make choices with the dial, confirm with the button.",
-    icon="book",
+    icon="book-open",
     offline=True,
     interactive=True,
     category="games",
     config_schema={
         "type": "object",
+        "description": "Choose-your-own-adventure stories. Make choices with the dial, confirm with the button.",
         "properties": {
             "story": {
                 "type": "string",
                 "title": "Story",
-                "description": "Pick one story, or let the player choose from a menu on the device.",
                 "default": CHOOSE,
                 **_story_options(),
-            },
-            "progress": {
-                "type": "null",
-                "title": "Progress",
-                "description": "Restart a story from its first scene. Endings you've found are kept.",
             },
         },
     },
     ui_schema={
-        "progress": {"ui:widget": "adventure-progress"},
+        "story": {"ui:widget": "adventure-stories"},
     },
 )
 def format_adventure_receipt(

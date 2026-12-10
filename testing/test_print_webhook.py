@@ -85,9 +85,17 @@ class _RecordingPrinter:
         self.images = []
         self.reset_calls = []
         self.flushed = 0
+        self.blocks = []
 
     def print_header(self, text, icon=None, icon_size=24):  # noqa: ARG002
         self.headers.append(text)
+
+    def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+        render(384)
+        self.blocks.append(text)
+
+    def print_space(self, dots):  # noqa: ARG002
+        return None
 
     def print_caption(self, text):
         self.captions.append(text)
@@ -570,7 +578,8 @@ def test_print_parsed_job_prints_text_and_remote_image(monkeypatch):
         "Print Webhook",
     )
 
-    assert printer.headers == ["Front Door"]
+    assert printer.blocks[0].startswith("PRINT WEBHOOK\n")  # the module's top
+    assert "Front Door" in printer.blocks  # the job's title, as a headline
     assert "Motion detected" in printer.captions
     assert printer.body == ["Someone is at the door."]
     assert requested["url"] == "https://example.test/snapshot.png"
@@ -622,7 +631,8 @@ def test_print_parsed_job_prints_error_when_remote_image_exceeds_limit(monkeypat
     )
 
     assert printer.images == []
-    assert printer.body == ["Error: Could not load remote image."]
+    assert printer.body == []
+    assert any(block.startswith("Couldn't fetch a picture.") for block in printer.blocks)
 
 
 def test_print_parsed_job_prints_request_metadata_lines():
@@ -721,8 +731,8 @@ def test_format_print_webhook_receipt_reflects_auth_mode():
         module_id="print-1",
     )
 
-    assert "Authorization: Bearer secret-token" in printer.captions
-    assert "Authorization: disabled" in printer.captions
+    assert "Token secret-token" in printer.blocks
+    assert "Token Off" in printer.blocks
 
 
 def test_run_print_webhook_print_job_clears_reservation(monkeypatch):
@@ -751,7 +761,7 @@ def test_run_print_webhook_print_job_clears_reservation(monkeypatch):
     )
 
     assert printer.reset_calls == [200]
-    assert printer.headers == ["Front Door"]
+    assert printer.blocks[0].startswith(module.name.upper() + "\n")
     assert printer.body == ["Motion detected"]
     assert printer.flushed == 1
     assert cleared == [False]

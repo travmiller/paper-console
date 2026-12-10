@@ -42,6 +42,9 @@ class _RecordingPrinter:
     def print_line(self):
         return None
 
+    def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+        return None
+
     def print_body(self, text):
         self.body.append(text)
 

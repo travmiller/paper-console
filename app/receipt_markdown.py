@@ -16,6 +16,9 @@ import logging
 import re
 from typing import Callable, Dict, List, Optional, Tuple
 
+from app import receipt
+from app import receipt_draw as rd
+
 logger = logging.getLogger(__name__)
 
 MAX_LIST_LEVEL = 3
@@ -241,12 +244,13 @@ def print_markdown(
                 links.append(link)
         previous = block
 
-    if links_as_qr and links and hasattr(printer, "print_qr"):
-        printer.print_space(GAP_BEFORE_HEADING)
-        printer.print_line()
-        for label, url in links[:MAX_LINK_QR_CODES]:
-            printer.print_caption(label if label != url else _short_url(url))
-            printer.print_qr(url, size=3, error_correction="M")
+    if links_as_qr and links:
+        receipt.print_section(printer, "Links" if len(links) > 1 else "Link")
+        for index, (label, url) in enumerate(links[:MAX_LINK_QR_CODES]):
+            if index:
+                printer.print_space(GAP_BLOCK)
+            lines = [(label, "bold"), (_short_url(url), "caption")] if label != url else [(_short_url(url), "bold")]
+            receipt.print_qr_beside(printer, url, lines)
 
 
 def _add(blocks: List[Dict], kind: str, raw_text: str, **fields) -> None:
@@ -329,6 +333,8 @@ def _table_blocks(rows: List[List[str]], list_id: object) -> List[Dict]:
 
 
 def _print_gap(printer, previous: Dict, block: Dict) -> None:
+    if "rule" in (block["type"], previous["type"]):
+        return  # the dotted divider brings its own space
     if block["type"] == "heading":
         gap = GAP_BEFORE_HEADING
     elif previous["type"] == "heading":
@@ -347,12 +353,10 @@ def _print_gap(printer, previous: Dict, block: Dict) -> None:
 def _print_block(printer, block: Dict, load_image) -> None:
     kind = block["type"]
     if kind == "heading":
-        if block["level"] == 1:
-            printer.print_text(block["text"], "bold_lg")
-        elif block["level"] == 2:
-            printer.print_bold(block["text"])
+        if block["level"] <= 2:
+            receipt.print_headline(printer, block["text"], size=22 if block["level"] == 1 else 20, space_after=0)
         else:
-            printer.print_subheader(block["text"])
+            receipt.print_section(printer, block["text"])
     elif kind == "paragraph":
         printer.print_body(block["text"])
     elif kind == "item":
@@ -366,9 +370,9 @@ def _print_block(printer, block: Dict, load_image) -> None:
     elif kind == "quote":
         printer.print_quote(block["text"])
     elif kind == "code":
-        printer.print_body(block["text"])
+        receipt.print_drawn(printer, lambda width: _render_code(width, block["text"]), text=block["text"])
     elif kind == "rule":
-        printer.print_line()
+        receipt.print_divider(printer)
     elif kind == "image":
         image = None
         if load_image is not None:
@@ -380,6 +384,42 @@ def _print_block(printer, block: Dict, load_image) -> None:
             printer.print_image(image)
         else:
             printer.print_caption(f"[Image: {block['alt'] or _short_url(block['url'])}]")
+
+
+CODE_PAD = 10
+
+
+def _render_code(width: int, text: str):
+    """Code in a thin box, in Plex Mono so characters line up."""
+    fnt = rd.font("mono", 18)
+    lines = []
+    room = width - 2 * CODE_PAD
+    for raw in text.split("\n"):
+        # Keep the line's indent: wrap the rest, then indent every piece of it.
+        stripped = raw.lstrip(" ")
+        indent = " " * (len(raw) - len(stripped))
+        pieces = rd.wrap(rd.clean(stripped, fnt), fnt, max(40, room - rd.width_of(indent, fnt))) or [""]
+        lines += [indent + piece for piece in pieces]
+    height = 2 * 8 + len(lines) * 24
+    image, draw = rd.canvas(width, height)
+    draw.rectangle([0, 0, width - 1, height - 1], outline=rd.BLACK, width=2)
+    for row, line in enumerate(lines):
+        rd.text(draw, (CODE_PAD, 8 + 18 + row * 24), line, fnt, anchor="ls")
+    return image
+
+
+def print_code(printer, text: str, *, max_lines: int = 0) -> None:
+    """Code or raw data in a thin box, in Plex Mono with its quotes left straight.
+
+    ``max_lines`` stops long text early and says how many lines were left out."""
+    lines = (text or "").rstrip("\n").split("\n")
+    if max_lines and len(lines) > max_lines:
+        hidden = len(lines) - max_lines
+        lines = lines[:max_lines]
+        receipt.print_drawn(printer, lambda width: _render_code(width, "\n".join(lines)), text="\n".join(lines))
+        printer.print_caption(f"+{hidden} more lines")
+        return
+    receipt.print_drawn(printer, lambda width: _render_code(width, "\n".join(lines)), text="\n".join(lines))
 
 
 def _short_url(url: str) -> str:

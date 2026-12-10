@@ -1,9 +1,10 @@
 """Shared utility functions for modules."""
 
+from app import receipt
 from app.hardware import printer
 import app.wifi_manager as wifi_manager
 
-SETUP_WIFI_QR_SIZE = 6
+SETUP_WIFI_QR_SIZE = 150  # dots wide: big enough to scan first time
 SETUP_WIFI_QR_ERROR_CORRECTION = "H"
 
 
@@ -86,15 +87,12 @@ def print_setup_instructions_sync():
         if hasattr(printer, "reset_buffer"):
             printer.reset_buffer()
 
-        printer.print_header("SETUP INSTRUCTIONS", icon="wifi")
-        printer.print_line()
-        printer.print_body("Connect to WiFi:")
-        print_setup_wifi_access_details(printer)
-        printer.print_line()
-        printer.print_body("Then visit:")
-        printer.print_bold("  http://pc-1.local")
-        printer.print_caption("  or http://10.42.0.1")
-        printer.feed(1)
+        receipt.print_top(printer, "Set up PC-1", icon="wifi")
+        print_setup_wifi_access_details(printer, intro="Join this Wi-Fi on your phone or computer:")
+        receipt.print_divider(printer)
+        printer.print_body("Then open this in your browser:")
+        receipt.print_headline(printer, "http://pc-1.local", size=20, space_after=0)
+        printer.print_caption("or http://10.42.0.1")
 
         # Flush buffer to print
         if hasattr(printer, "flush_buffer"):
@@ -108,21 +106,22 @@ def print_setup_wifi_access_details(
     printer_obj,
     ssid: str | None = None,
     password: str | None = None,
+    intro: str = "",
 ):
-    """Print setup WiFi credentials plus a scannable QR code."""
+    """Print setup WiFi credentials beside a scannable QR code, ``intro`` above them."""
     ssid = ssid or wifi_manager.get_ap_ssid()
     password = password or wifi_manager.get_ap_password()
 
-    printer_obj.print_bold(f"  {ssid}")
-    printer_obj.print_caption(f"  Password: {password}")
-
-    if hasattr(printer_obj, "print_qr"):
-        printer_obj.print_caption("  Scan to join automatically")
-        printer_obj.print_qr(
-            data=wifi_manager.generate_wifi_qr_payload(ssid, password),
-            size=SETUP_WIFI_QR_SIZE,
-            error_correction=SETUP_WIFI_QR_ERROR_CORRECTION,
-        )
+    receipt.space(printer_obj, 6)
+    receipt.print_qr_beside(
+        printer_obj,
+        wifi_manager.generate_wifi_qr_payload(ssid, password),
+        ([(intro, "body"), ("", "gap")] if intro else [])
+        + [(ssid, "bold"), (f"Password: {password}", "caption"), ("Scan to join automatically", "caption")],
+        size=SETUP_WIFI_QR_SIZE,
+        error_correction=SETUP_WIFI_QR_ERROR_CORRECTION,
+    )
+    receipt.space(printer_obj, 6)
 
 
 def wrap_text_pixels(

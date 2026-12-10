@@ -266,12 +266,11 @@ async def test_print_message_flow(monkeypatch, mock_printer, mock_slack_client):
     assert added == ["eyes", "printer"]
     assert removed == ["eyes"]
 
-    # Receipt content: header, sender caption, QR for the link, image
-    mock_printer.print_header.assert_called_once_with("TEAM SLACK", icon="slack-logo")
-    captions = [call.args[0] for call in mock_printer.print_caption.call_args_list]
-    assert "From: TestUser" in captions
-    assert mock_printer.print_qr.call_count == 1
-    assert mock_printer.print_qr.call_args.kwargs["data"] == "https://example.com"
+    # Receipt content: the top, the sender, a QR code for the link, the image
+    blocks = [call.kwargs["text"] for call in mock_printer.print_block.call_args_list]
+    assert blocks[0].startswith("TEAM SLACK\n")
+    assert "TestUser" in blocks
+    assert "Link\nexample.com" in blocks
     mock_printer.print_image.assert_called_once_with(dummy_img)
 
 
@@ -288,7 +287,7 @@ async def test_print_message_busy_printer_gives_feedback(monkeypatch, mock_print
     assert added == ["eyes", "x"]
     assert removed == ["eyes"]
     mock_slack_client.chat_postMessage.assert_awaited_once()
-    mock_printer.print_header.assert_not_called()
+    mock_printer.print_block.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -303,7 +302,7 @@ async def test_print_message_ignores_bot_and_edited_messages(mock_slack_client, 
     )
 
     mock_slack_client.reactions_add.assert_not_called()
-    mock_printer.print_header.assert_not_called()
+    mock_printer.print_block.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -313,7 +312,7 @@ async def test_print_message_respects_auto_print_toggle(mock_slack_client, mock_
     await handle_message_event(connection, _message_body(), mock_slack_client, AsyncMock())
 
     mock_slack_client.reactions_add.assert_not_called()
-    mock_printer.print_header.assert_not_called()
+    mock_printer.print_block.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -324,7 +323,7 @@ async def test_print_message_enforces_allow_list(mock_slack_client, mock_printer
 
     added = [call.kwargs["name"] for call in mock_slack_client.reactions_add.call_args_list]
     assert added == ["no_entry"]
-    mock_printer.print_header.assert_not_called()
+    mock_printer.print_block.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -340,7 +339,7 @@ async def test_print_failure_clears_reservation_and_reacts(monkeypatch, mock_pri
         slack_manager, "get_slack_user_name", AsyncMock(return_value="TestUser")
     )
     monkeypatch.setattr(slack_manager, "extract_images", AsyncMock(return_value=[]))
-    mock_printer.print_header.side_effect = RuntimeError("printer exploded")
+    mock_printer.print_block.side_effect = RuntimeError("printer exploded")
 
     connection = _make_connection()
     await handle_message_event(connection, _message_body(), mock_slack_client, AsyncMock())
@@ -554,15 +553,25 @@ class _RecordingPrinter:
     def print_body(self, text):
         self.lines.append(f"BODY:{text}")
 
+    def print_bold(self, text):
+        self.lines.append(f"BOLD:{text}")
+
     def print_line(self):
         self.lines.append("LINE")
+
+    def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+        render(384)
+        self.lines.append(f"BLOCK:{text}")
+
+    def print_space(self, dots):  # noqa: ARG002
+        return None
 
 
 def test_status_receipt_unconfigured():
     printer = _RecordingPrinter()
     format_slack_receipt(printer, {}, module_name="SLACK", module_id="missing")
 
-    assert any("Not configured" in line for line in printer.lines)
+    assert any("Add your Slack bot and app tokens" in line for line in printer.lines)
 
 
 def test_status_receipt_connected(monkeypatch):
@@ -581,11 +590,11 @@ def test_status_receipt_connected(monkeypatch):
     )
 
     joined = "\n".join(printer.lines)
-    assert "HEADER:WORK SLACK" in joined
-    assert "Status: Connected" in joined
-    assert "Workspace: Acme" in joined
-    assert "Bot: @pc-1" in joined
-    assert "DM the bot to print" in joined
+    assert "BLOCK:WORK SLACK\n" in joined
+    assert "BLOCK:Status Connected" in joined
+    assert "BLOCK:Workspace Acme" in joined
+    assert "BLOCK:Bot @pc-1" in joined
+    assert "Send the bot a direct message to print it." in joined
 
 
 def test_status_receipt_error(monkeypatch):
@@ -604,6 +613,6 @@ def test_status_receipt_error(monkeypatch):
     )
 
     joined = "\n".join(printer.lines)
-    assert "Status: Connection error" in joined
+    assert "BLOCK:Status Connection error" in joined
     assert "invalid_auth" in joined
-    assert "Check tokens" in joined
+    assert "Check the tokens in Settings" in joined

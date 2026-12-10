@@ -1,46 +1,25 @@
 import React from 'react';
-import { commonClasses } from '../../design-tokens';
+import Icon from '../editor/icons';
 
 /**
- * A dropdown widget for selecting presets that prefill form fields.
- * Used in SchemaForm with ui:widget: "preset-select".
- * 
- * Props:
- *   - value: current preset key (e.g., "dad_jokes")
- *   - onChange: function to update form data
- *   - presets: object mapping preset keys to their configurations
- *   - onPresetSelect: callback to apply preset values to the parent form
+ * A menu of starting points that fill in the other fields (Webhook's "Start from").
+ * onChange(presetKey, valuesToApply)
  */
-const PresetSelect = ({ value, onChange, presets = {}, onPresetSelect }) => {
-  const handleChange = (e) => {
-    const presetKey = e.target.value;
-    onChange(presetKey);
-    
-    // If a preset is selected and we have a callback, apply its values
-    if (presetKey && presets[presetKey] && onPresetSelect) {
-      const preset = presets[presetKey];
-      
-      // If the preset has a 'values' property, use that.
-      // Otherwise, use the whole preset object (excluding meta properties like label).
-      let valuesToApply = {};
-      
-      if (preset.values) {
-        valuesToApply = preset.values;
-      } else {
-        // Exclude UI-only properties
-        const { label: _label, ...rest } = preset;
-        valuesToApply = rest;
-      }
-      
-      onPresetSelect(valuesToApply);
-    }
-  };
-
-  return (
+const PresetSelect = ({ id, value, onChange, presets = {} }) => (
+  <div className='inp sel'>
     <select
+      id={id}
       value={value || 'custom'}
-      onChange={handleChange}
-      className={commonClasses.input}
+      onChange={(event) => {
+        const key = event.target.value;
+        const preset = presets[key];
+        if (!preset) {
+          onChange(key, {});
+          return;
+        }
+        const { label: _label, values, ...rest } = preset;
+        onChange(key, values || rest);
+      }}
     >
       {Object.entries(presets).map(([key, preset]) => (
         <option key={key} value={key}>
@@ -48,7 +27,8 @@ const PresetSelect = ({ value, onChange, presets = {}, onPresetSelect }) => {
         </option>
       ))}
     </select>
-  );
-};
+    <Icon name='caret-down' className='ic car' />
+  </div>
+);
 
 export default PresetSelect;

@@ -14,6 +14,7 @@ import argparse
 import asyncio
 from copy import deepcopy
 import os
+import random
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -165,10 +166,38 @@ SNAPSHOT_NOTE_DOC = {
         },
     ],
 }
+RENDER_SEED: Optional[int] = None
+
+
+def _freeze_clock(value: str) -> None:
+    """Make app.config's clock (and every module holding a reference to it) return `value`."""
+    import app.config as config_module
+
+    original = config_module.current_datetime
+    fixed = datetime.fromisoformat(value)
+    if fixed.tzinfo is None:
+        try:
+            import pytz
+
+            fixed = pytz.timezone(settings.timezone).localize(fixed)
+        except Exception:
+            pass
+
+    def frozen() -> datetime:
+        return fixed
+
+    for module in list(sys.modules.values()):
+        if getattr(module, "current_datetime", None) is original:
+            setattr(module, "current_datetime", frozen)
+
+
 class CapturePrinter(SerialPrinterDriver):
     """Serial printer driver that captures raster bitmaps instead of sending."""
 
     def __init__(self, width: int = PRINTER_WIDTH):
+        if RENDER_SEED is not None:
+            # Same seed for every render, so random content repeats between runs.
+            random.seed(RENDER_SEED)
         # Skip serial initialization entirely in offline render mode.
         super().__init__(width=width, init_serial=False)
         self.captured_bitmaps = []
@@ -250,6 +279,11 @@ def _apply_snapshot_defaults(type_id: str, config: dict) -> dict:
     elif type_id == "email":
         if "mock_messages" not in out:
             out["mock_messages"] = email_client.get_default_mock_messages()
+
+    elif type_id == "qrcode":
+        if not any(out.get(k) for k in ("url_content", "text_content", "wifi_ssid")):
+            out.setdefault("qr_type", "url")
+            out["url_content"] = "pc-1.local"
 
     elif type_id == "image":
         if not out.get("image_data"):
@@ -395,6 +429,8 @@ def _overlay_env_test_config(type_id: str, config: dict) -> dict:
         feeds = _csv_env_list("PC1_TEST_RSS_FEEDS")
         if feeds:
             out["rss_feeds"] = feeds
+        elif not out.get("sources") and not out.get("rss_feeds"):
+            out["sources"] = ["good_news", "nasa"]
 
     elif type_id == "calendar":
         ics_url = os.getenv("PC1_TEST_CALENDAR_ICS_URL", "").strip()
@@ -677,6 +713,15 @@ def parse_args() -> argparse.Namespace:
         default=getattr(settings, "max_print_lines", 200),
         help="Max lines per rendered job (default: current settings).",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        help="Seed random content before every render, for repeatable before/after diffs.",
+    )
+    parser.add_argument(
+        "--now",
+        help="Freeze the clock at this local time (ISO, e.g. 2026-12-08T09:30), for repeatable diffs.",
+    )
     return parser.parse_args()
 
 
@@ -767,8 +812,17 @@ def _run_targeted_render(args: argparse.Namespace, include_interactive: bool) ->
 
 
 def main() -> int:
+    global RENDER_SEED
     args = parse_args()
     _load_dotenv(PROJECT_ROOT / ".env")
+    RENDER_SEED = args.seed
+    # Online modules save their last good result; keep that out of the repo and the renders.
+    import tempfile
+    import app.last_good
+
+    app.last_good.LAST_GOOD_DIR = Path(tempfile.mkdtemp(prefix="pc1-last-good-"))
+    if args.now:
+        _freeze_clock(args.now)
     selection_mode.exit_selection_mode()
     include_interactive = not args.exclude_interactive
     target_mode = any(

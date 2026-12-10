@@ -8,8 +8,11 @@ from typing import Any, Dict, List, Optional
 import feedparser
 import requests
 
-from app.config import current_date, format_print_datetime
+from app.config import current_date
 from app.module_registry import register_module
+from app import last_good
+from app.receipt import print_callout, print_headline, print_section, print_top, space
+from app.receipt_notices import print_notice
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +21,7 @@ WORDS_PATH = Path(__file__).resolve().parent.parent / "data" / "words_of_the_day
 
 ONLINE = "online"
 BUILT_IN = "built_in"
+LAST_GOOD_KEY = "wotd_merriam_webster"
 
 _words_cache: Optional[List[Dict[str, str]]] = None
 
@@ -43,12 +47,19 @@ def built_in_word(day: date) -> Optional[Dict[str, str]]:
 
 
 def online_word() -> Optional[Dict[str, str]]:
-    """Today's Merriam-Webster word, or None when it can't be fetched."""
+    """Today's Merriam-Webster word, or None when it can't be fetched.
+
+    Offline, a word already fetched today is reused, so every print that day agrees.
+    """
+    today = current_date().isoformat()
     try:
         response = requests.get(FEED_URL, timeout=10)
         response.raise_for_status()
         feed = feedparser.parse(response.content)
     except Exception:
+        saved = last_good.load(LAST_GOOD_KEY)
+        if saved and isinstance(saved[0], dict) and saved[0].get("day") == today:
+            return saved[0]["entry"]
         logger.info("Word of the Day: Merriam-Webster unavailable, using a built-in word")
         return None
     if not feed.entries:
@@ -58,29 +69,36 @@ def online_word() -> Optional[Dict[str, str]]:
     definition = (entry.get("merriam_shortdef") or "").strip()
     if not word or not definition:
         return None
-    return {"word": word, "definition": definition}
+    result = {"word": word, "definition": definition}
+    last_good.save(LAST_GOOD_KEY, {"day": today, "entry": result})
+    return result
 
 
 @register_module(
     type_id="wotd",
     label="Word of the Day",
     description="A word, its meaning, an example and where it comes from. Uses Merriam-Webster when online.",
-    icon="book",
+    icon="book-open-text",
     offline=True,
     category="content",
     config_schema={
         "type": "object",
+        "description": "A word, its meaning, an example and where it comes from.",
         "properties": {
             "source": {
                 "type": "string",
                 "title": "Source",
-                "description": "Online uses Merriam-Webster's word, or a built-in word when there's no internet. The 1,000+ built-in words, each with its origin story, last nearly three years without repeating.",
                 "enum": [ONLINE, BUILT_IN],
-                "enumNames": [
-                    "Online, with built-in backup",
-                    "Built-in words only",
-                ],
+                "enumNames": ["Online", "Built-in only"],
                 "default": ONLINE,
+            },
+        },
+    },
+    ui_schema={
+        "source": {
+            "ui:enumHelp": {
+                ONLINE: "Merriam-Webster's word of the day, or a built-in word when there's no internet.",
+                BUILT_IN: "1,000+ words with their origin stories. Nearly three years before one repeats.",
             },
         },
     },
@@ -99,25 +117,21 @@ def format_text_receipt(printer, config: Dict[str, Any] = None, module_name: str
         if entry["word"].lower() in known:
             entry = {**entry, "origin": known[entry["word"].lower()]["origin"]}
 
-    printer.print_header(module_name or "WORD OF THE DAY", icon="book")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
+    print_top(printer, module_name or "WORD OF THE DAY", icon="book-open-text")
 
     if entry is None:
-        printer.print_body("No word today. The word list is missing.")
+        print_notice(printer, "No word today.", "The word list is missing. Install the latest update in Settings.")
         return
 
-    printer.print_bold(entry["word"])
-    pronunciation = f"/{entry['pronunciation']}/" if entry.get("pronunciation") else None
-    details = "  ".join(part for part in (entry.get("part_of_speech"), pronunciation) if part)
+    print_headline(printer, entry["word"], size=40, line=44, space_after=2)
+    details = " · ".join(part for part in (entry.get("pronunciation"), entry.get("part_of_speech")) if part)
     if details:
         printer.print_caption(details)
-    printer.feed(1)
-    printer.print_body(entry["definition"])
+    space(printer, 10)
+    print_headline(printer, entry["definition"], size=20, line=28)
     if entry.get("example"):
-        printer.feed(1)
-        printer.print_caption(f"“{entry['example']}”")
+        space(printer, 8)
+        print_callout(printer, entry["example"])
     if entry.get("origin"):
-        printer.feed(1)
-        printer.print_bold("Origin")
+        print_section(printer, "Origin")
         printer.print_caption(entry["origin"])

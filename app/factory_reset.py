@@ -96,9 +96,10 @@ def perform_factory_reset() -> Dict[str, object]:
     welcome_marker = os.path.join(base_dir, ".welcome_printed")
 
     config_cleared = True
-    saves_dir = os.path.join(base_dir, "adventure_saves")
-    if os.path.isdir(saves_dir):
-        shutil.rmtree(saves_dir, ignore_errors=True)
+    for state_dir in ("adventure_saves", "last_good"):
+        state_path = os.path.join(base_dir, state_dir)
+        if os.path.isdir(state_path):
+            shutil.rmtree(state_path, ignore_errors=True)
     for path in (config_path, backup_path, welcome_marker):
         try:
             if os.path.exists(path):

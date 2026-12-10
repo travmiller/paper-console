@@ -1,74 +1,58 @@
 import React, { useState } from 'react';
-import { commonClasses } from '../../design-tokens';
+import Icon from '../editor/icons';
 
-const KeyValueList = ({ value = {}, onChange }) => {
-  // Convert dict to array for editing
-  const [items, setItems] = useState(() => {
-    return Object.entries(value || {}).map(([key, value]) => ({ key, value }));
-  });
+/** Name/value pairs (HTTP headers): one row each, remove at the end of the row. */
+const KeyValueList = ({ value = {}, onChange, addLabel = 'Add', keyLabel = 'Name', valueLabel = 'Value' }) => {
+  // Rows are kept locally so a half-typed row (no name yet) doesn't vanish.
+  const [items, setItems] = useState(() => Object.entries(value || {}).map(([key, val]) => ({ key, value: val })));
 
-  const updateParent = (newItems) => {
-      const newDict = {};
-      newItems.forEach(item => {
-          if (item.key.trim()) {
-              newDict[item.key.trim()] = item.value;
-          }
-      });
-      onChange(newDict);
-  };
-
-  const handleChange = (index, field, val) => {
-    const newItems = [...items];
-    newItems[index] = { ...newItems[index], [field]: val };
-    setItems(newItems);
-    updateParent(newItems);
-  };
-
-  const handleAdd = () => {
-    setItems([...items, { key: '', value: '' }]);
-  };
-
-  const handleRemove = (index) => {
-    const newItems = items.filter((_, i) => i !== index);
-    setItems(newItems);
-    updateParent(newItems);
+  const commit = (next) => {
+    setItems(next);
+    const dict = {};
+    next.forEach((item) => {
+      if (item.key.trim()) dict[item.key.trim()] = item.value;
+    });
+    onChange(dict);
   };
 
   return (
-    <div className="space-y-2">
-      {items.map((item, index) => (
-        <div key={index} className="flex gap-2 items-center">
-          <input
-            type="text"
-            value={item.key}
-            onChange={(e) => handleChange(index, 'key', e.target.value)}
-            placeholder="Key"
-            className={`${commonClasses.inputSmall} flex-1`}
-          />
-          <input
-            type="text"
-            value={item.value}
-            onChange={(e) => handleChange(index, 'value', e.target.value)}
-            placeholder="Value"
-            className={`${commonClasses.inputSmall} flex-1`}
-          />
-          <button
-            type="button"
-            onClick={() => handleRemove(index)}
-            className={`${commonClasses.buttonDanger} flex-shrink-0 px-2`}
-          >
-            ×
-          </button>
+    <>
+      {items.length ? (
+        <div className='rowlist'>
+          {items.map((item, index) => (
+            <div key={index} className='lrow'>
+              <div className='body kv'>
+                <input
+                  type='text'
+                  value={item.key}
+                  placeholder={keyLabel}
+                  aria-label={`${keyLabel} ${index + 1}`}
+                  onChange={(event) => commit(items.map((current, i) => (i === index ? { ...current, key: event.target.value } : current)))}
+                  autoComplete='off'
+                  spellCheck={false}
+                />
+                <input
+                  type='text'
+                  value={item.value}
+                  placeholder={valueLabel}
+                  aria-label={`${valueLabel} ${index + 1}`}
+                  onChange={(event) => commit(items.map((current, i) => (i === index ? { ...current, value: event.target.value } : current)))}
+                  autoComplete='off'
+                  spellCheck={false}
+                />
+              </div>
+              <button type='button' className='rm' aria-label='Remove' title='Remove' onClick={() => commit(items.filter((_, i) => i !== index))}>
+                <Icon name='x' />
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
-      <button
-        type="button"
-        onClick={handleAdd}
-        className={`${commonClasses.buttonGhost} text-xs w-full border-dashed border-2 border-gray-200 py-1`}
-      >
-        + Add Entry
+      ) : null}
+      <button type='button' className='add' onClick={() => setItems([...items, { key: '', value: '' }])}>
+        <Icon name='plus' />
+        {addLabel}
       </button>
-    </div>
+    </>
   );
 };
 

@@ -6,17 +6,17 @@ import platform
 import random
 import threading
 import time
-import unicodedata
 import logging
 from datetime import datetime, date, timezone
 from pathlib import Path
 from typing import List, Optional, Any
 
 import serial
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 import app.config
 import app.selection_mode
 from app.drivers.printer_usb import USB_PRINTER_DEVICE, UsbPrinterPort, UsbPrinterTimeout
+from app.glyphs import printable_text
 
 try:
     from app.drivers.gpio_ioctl import GpioChip, GPIOHANDLE_REQUEST_INPUT
@@ -47,35 +47,6 @@ class PrinterDriver:
 
     # Maximum buffer size to prevent memory issues (roughly 1000 lines)
     MAX_BUFFER_SIZE = 1000
-
-    # Character translation table: maps problematic Unicode chars to ASCII equivalents
-    # Using Unicode escapes to prevent formatter corruption
-    CHAR_REPLACEMENTS = str.maketrans(
-        {
-            "\u201c": '"',  # Left double quote "
-            "\u201d": '"',  # Right double quote "
-            "\u2018": "'",  # Left single quote '
-            "\u2019": "'",  # Right single quote '
-            "\u2013": "-",  # En dash –
-            "\u2014": "-",  # Em dash —
-            "\u2026": "...",  # Ellipsis …
-            "\u2022": "*",  # Bullet •
-            "\u00b0": "o",  # Degree °
-            "\u00a9": "(c)",  # Copyright ©
-            "\u00ae": "(R)",  # Registered ®
-            "\u2122": "(TM)",  # Trademark ™
-            "\u00d7": "x",  # Multiplication ×
-            "\u00f7": "/",  # Division ÷
-            "\u20ac": "EUR",  # Euro €
-            "\u00a3": "GBP",  # Pound £
-            "\u00a5": "JPY",  # Yen ¥
-            "\u00a0": " ",  # Non-breaking space
-            "\u200b": "",  # Zero-width space
-            "\u200c": "",  # Zero-width non-joiner
-            "\u200d": "",  # Zero-width joiner
-            "\ufeff": "",  # BOM
-        }
-    )
 
     # Printer physical specs
     PRINTER_DPI = 203  # dots per inch
@@ -482,12 +453,11 @@ class PrinterDriver:
             return None
 
     def _load_font_family(self) -> dict:
-        """Load IBM Plex Mono font family with multiple weights.
+        """Load the IBM Plex Sans family the receipts print in, at several weights.
 
-        IBM Plex Mono is a monospace font designed for technical and display purposes.
-        Place font files in: web/public/fonts/IBM_Plex_Mono/
-        Required files: IBMPlexMono-Medium.ttf (used as base), IBMPlexMono-SemiBold.ttf, IBMPlexMono-Bold.ttf
-        Uses Medium as base weight, SemiBold and Bold for headings.
+        Font files live in web/public/fonts/IBM_Plex_Sans/static/ (copied to web/dist).
+        Medium is the base weight; IBM Plex Sans Regular prints one-dot strokes at 203 dpi
+        that read as faded, so it isn't used. SemiBold and Bold are for headings.
         """
         # Get the project root directory (parent of app/)
         app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -495,23 +465,20 @@ class PrinterDriver:
 
         fonts = {}
 
-        # Font variants we want to load
-        # IBM Plex Mono has: Regular, Medium, SemiBold, Bold, Italic
-        # Using Medium as base weight, SemiBold and Bold for headings
         font_variants = {
-            "regular": "IBMPlexMono-Medium.ttf",  # Medium as base weight
-            "bold": "IBMPlexMono-Bold.ttf",  # Bold for headings
-            "medium": "IBMPlexMono-Medium.ttf",
-            "light": "IBMPlexMono-Medium.ttf",  # Map light to Medium (base weight)
-            "semibold": "IBMPlexMono-SemiBold.ttf",  # SemiBold for headings
-            "italic": "IBMPlexMono-MediumItalic.ttf",  # Italic for emphasis
+            "regular": "IBMPlexSans-Medium.ttf",  # Medium as base weight
+            "bold": "IBMPlexSans-Bold.ttf",  # Bold for headings
+            "medium": "IBMPlexSans-Medium.ttf",
+            "light": "IBMPlexSans-Medium.ttf",  # Captions: Medium too; Regular prints faded at 203 dpi
+            "semibold": "IBMPlexSans-SemiBold.ttf",  # SemiBold for headings
+            "italic": "IBMPlexSans-MediumItalic.ttf",  # Italic for emphasis
         }
 
         # Base paths to search
         base_paths = [
-            os.path.join(project_root, "web/public/fonts/IBM_Plex_Mono"),
-            os.path.join(project_root, "web/dist/fonts/IBM_Plex_Mono"),
-            os.path.join(project_root, "fonts/IBM_Plex_Mono"),  # Alternative location
+            os.path.join(project_root, "web/public/fonts/IBM_Plex_Sans/static"),
+            os.path.join(project_root, "web/dist/fonts/IBM_Plex_Sans/static"),
+            os.path.join(project_root, "fonts/IBM_Plex_Sans"),  # Alternative location
         ]
 
         # Load each variant at different sizes
@@ -551,28 +518,28 @@ class PrinterDriver:
                     fonts["semibold_lg"] = fonts.get("medium_lg", fonts["medium"])
                     fonts["semibold_sm"] = fonts.get("medium_sm", fonts["medium"])
 
-        # Fallback to system fonts if IBM Plex Mono not found
+        # Fallback to system fonts if IBM Plex Sans not found
         if "regular" not in fonts:
-            # Try common system font locations for IBM Plex Mono
+            # Try common system font locations for IBM Plex Sans
             # Prefer Medium as base weight
             system_font_paths = [
                 # Linux - try Medium first
-                "/usr/share/fonts/truetype/ibm-plex/IBMPlexMono-Medium.ttf",
-                "/usr/share/fonts/TTF/IBMPlexMono-Medium.ttf",
-                "~/.fonts/IBMPlexMono-Medium.ttf",
+                "/usr/share/fonts/truetype/ibm-plex/IBMPlexSans-Medium.ttf",
+                "/usr/share/fonts/TTF/IBMPlexSans-Medium.ttf",
+                "~/.fonts/IBMPlexSans-Medium.ttf",
                 # Windows - try Medium first
-                "C:/Windows/Fonts/IBMPlexMono-Medium.ttf",
+                "C:/Windows/Fonts/IBMPlexSans-Medium.ttf",
                 # Fallback to Regular if Medium not found
-                "/usr/share/fonts/truetype/ibm-plex/IBMPlexMono-Regular.ttf",
-                "/usr/share/fonts/TTF/IBMPlexMono-Regular.ttf",
-                "~/.fonts/IBMPlexMono-Regular.ttf",
-                "C:/Windows/Fonts/IBMPlexMono-Regular.ttf",
-                "C:/Windows/Fonts/ibmplexmono.ttf",
+                "/usr/share/fonts/truetype/ibm-plex/IBMPlexSans-Regular.ttf",
+                "/usr/share/fonts/TTF/IBMPlexSans-Regular.ttf",
+                "~/.fonts/IBMPlexSans-Regular.ttf",
+                "C:/Windows/Fonts/IBMPlexSans-Regular.ttf",
+                "C:/Windows/Fonts/ibmplexsans.ttf",
                 # macOS
-                "~/Library/Fonts/IBMPlexMono-Medium.ttf",
-                "/Library/Fonts/IBMPlexMono-Medium.ttf",
-                "~/Library/Fonts/IBMPlexMono-Regular.ttf",
-                "/Library/Fonts/IBMPlexMono-Regular.ttf",
+                "~/Library/Fonts/IBMPlexSans-Medium.ttf",
+                "/Library/Fonts/IBMPlexSans-Medium.ttf",
+                "~/Library/Fonts/IBMPlexSans-Regular.ttf",
+                "/Library/Fonts/IBMPlexSans-Regular.ttf",
             ]
             for path in system_font_paths:
                 expanded_path = os.path.expanduser(path)
@@ -608,13 +575,13 @@ class PrinterDriver:
                     except Exception:
                         continue
 
-            # If still not found, try generic monospace fonts
+            # If still not found, try generic sans fonts
             if "regular" not in fonts:
                 fallback_paths = [
-                    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-                    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
-                    "C:/Windows/Fonts/consola.ttf",
-                    "C:/Windows/Fonts/cour.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                    "C:/Windows/Fonts/segoeui.ttf",
+                    "C:/Windows/Fonts/arial.ttf",
                 ]
             for path in fallback_paths:
                 if os.path.exists(path):
@@ -818,8 +785,31 @@ class PrinterDriver:
             return self._render_op_list_item(draw, y, op_data, dry_run)
         elif op_type == "quote":
             return self._render_op_quote(draw, y, op_data, dry_run)
+        elif op_type == "block":
+            return self._render_op_block(img, y, op_data, dry_run)
         
         return (0, 0)
+
+    def _render_op_block(self, img: Image.Image, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
+        """A drawn block from ``app.receipt``: drawn once at the content width and
+        placed at the left margin with no extra space around it."""
+        width = self._get_content_width()
+        block = op_data.get("image")
+        if block is None or op_data.get("width") != width:
+            try:
+                block = op_data["render"](width)
+            except Exception as exc:  # A broken block must not lose the whole receipt.
+                logger.warning("Receipt block failed to draw: %s", exc)
+                block = None
+            op_data["image"] = block
+            op_data["width"] = width
+        if block is None:
+            return (0, 0)
+        if not dry_run and img is not None:
+            if block.mode != "1":
+                block = block.convert("1")
+            img.paste(block, (self._get_left_margin(), y))
+        return (block.height, int(op_data.get("space_after", 0)))
 
     def _render_op_styled(self, draw: ImageDraw.Draw, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
         clean_text = self._sanitize_text(op_data["text"])
@@ -852,6 +842,7 @@ class PrinterDriver:
     # column (bullet, checkbox or number) is at least this wide.
     LIST_INDENT_DOTS = 18
     LIST_MARKER_DOTS = 24
+    LIST_NUMBER_GAP = 8
     CHECKBOX_DOTS = 14
 
     def _render_op_list_item(self, draw: ImageDraw.Draw, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
@@ -869,7 +860,15 @@ class PrinterDriver:
         if marker == "number":
             label = self._sanitize_text(str(op_data.get("label", "")))
             if font and label:
-                marker_width = max(marker_width, int(font.getlength(label + " ")))
+                # Room for two digits, so 9 and 10 share a column; numbers are right-aligned
+                # in it, in bold, with a clear gap before the text.
+                number_font = self._get_font("bold") or font
+                widest = "00" + label.lstrip("0123456789")
+                marker_width = max(
+                    marker_width,
+                    int(number_font.getlength(widest)) + self.LIST_NUMBER_GAP,
+                    int(number_font.getlength(label)) + self.LIST_NUMBER_GAP,
+                )
         text_x = left + marker_width
         # _wrap_text_by_width keeps 4 dots for margins; give the text the rest.
         wrap_width = self.PRINTER_WIDTH_DOTS - text_x + 2
@@ -891,7 +890,9 @@ class PrinterDriver:
                         width=3,
                     )
             elif marker == "number":
-                draw.text((left, y), label, font=font, fill=0)
+                number_font = self._get_font("bold") or font
+                right = text_x - self.LIST_NUMBER_GAP
+                draw.text((round(right - number_font.getlength(label)), y), label, font=number_font, fill=0)
             else:
                 r = 3
                 cx = left + 5
@@ -1045,26 +1046,52 @@ class PrinterDriver:
             return (0, 0)
             
         target_width = self._get_content_width()
+        image = self._fit_image_width(image, target_width)
+        op_data["image"] = image
         final_height = image.height
-        
-        if image.width > target_width:
-             ratio = target_width / image.width
-             final_height = int(image.height * ratio)
-             
+
         if not dry_run and img:
             img_to_draw = image
-            if img_to_draw.width > target_width:
-                 img_to_draw = img_to_draw.resize((target_width, final_height), Image.Resampling.LANCZOS)
-            
             if img_to_draw.mode != "1":
                 img_to_draw = img_to_draw.convert("1")
-                
+
             img_x = self._get_left_margin() + (target_width - img_to_draw.width) // 2
             # SPACING_SMALL top margin
             img_y = y + self.SPACING_SMALL
             img.paste(img_to_draw, (img_x, img_y))
         
         return (final_height + self.SPACING_SMALL, self.SPACING_MEDIUM)  # Height + top margin
+
+    @staticmethod
+    def _fit_image_width(image: Image.Image, target_width: int) -> Image.Image:
+        """Make an image fit the printable width without spoiling line art.
+
+        Drawings (1-bit images) a few dots too wide are trimmed to their inked
+        area when that fits, so nothing is resampled. Otherwise they're scaled
+        and thresholded, not dithered, which would break thin strokes into
+        speckle. Photos and other greyscale images scale smoothly and are
+        dithered later.
+        """
+        if image.width <= target_width:
+            return image
+        if image.mode == "1":
+            inked = ImageOps.invert(image.convert("L")).getbbox()
+            if inked is None:
+                return image.crop((0, 0, target_width, image.height))
+            left, _, right, _ = inked
+            if right - left <= target_width:
+                # Keep the drawing centred on the paper as it was laid out.
+                centre = (left + right) / 2
+                start = int(round(centre - target_width / 2))
+                start = max(0, min(start, image.width - target_width))
+                start = min(start, left)
+                start = max(start, right - target_width)
+                return image.crop((start, 0, start + target_width, image.height))
+            height = max(1, round(image.height * target_width / image.width))
+            scaled = image.convert("L").resize((target_width, height), Image.Resampling.LANCZOS)
+            return scaled.point(lambda value: 255 if value >= 128 else 0).convert("1", dither=Image.Dither.NONE)
+        height = max(1, round(image.height * target_width / image.width))
+        return image.resize((target_width, height), Image.Resampling.LANCZOS)
 
     def _render_op_qr(self, img: Image.Image, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
         # Reuse key if already generated
@@ -1107,83 +1134,84 @@ class PrinterDriver:
         return (qr_height + self.SPACING_SMALL, self.SPACING_SMALL)
 
     def _render_op_article_block(self, img: Image.Image, draw: ImageDraw.Draw, y: int, op_data: dict, dry_run: bool) -> tuple[int, int]:
+        """A story: the headline across the full width, then its QR code on the
+        left with the summary beside it, like a picture and its caption."""
         qr_size = op_data.get("qr_size", 64)
-        
-        # 1. QR Gen
-        qr_img = op_data.get("_qr_img")
-        if not qr_img and "url" in op_data:
-             qr_raw = self._generate_qr_image(op_data.get("url", ""), 10, "M", False)
-             if qr_raw:
-                 qr_img = qr_raw.resize((qr_size, qr_size), Image.LANCZOS)
-             op_data["_qr_img"] = qr_img
-        
-        # 2. Text Layout
-        # Respect left margin + SPACING_SMALL indent
-        text_x = self._get_left_margin() + self.SPACING_SMALL
-        current_offset = 2 # Start 2px down
-        
-        right_margin = self.SPACING_SMALL
-        # Available width is Total - text_start - right_margin
-        available_text_width = self.PRINTER_WIDTH_DOTS - text_x - right_margin
-        
-        # Source
-        source = op_data.get("source", "")
-        source_font = self._get_font("caption")
-        source_height = self._get_line_height_for_style("caption")
-        
-        if source and source_font and not dry_run and draw:
-            source_text = source.upper()
-            # Truncate
-            max_source_width = available_text_width
-            while source_text and source_font.getlength(source_text) > max_source_width:
-                source_text = source_text[:-1]
-            draw.text((text_x, y + current_offset), source_text, font=source_font, fill=0)
 
+        qr_img = op_data.get("_qr_img")
+        if not qr_img and op_data.get("url"):
+            # One pixel per module, then a whole-number scale so every module
+            # prints the same size (smooth resampling smears them).
+            qr_raw = self._generate_qr_image(op_data["url"], 1, "M", False)
+            if qr_raw:
+                # At least 3 dots per module, or phones struggle to read it.
+                scale = max(3, qr_size // qr_raw.width)
+                qr_img = qr_raw.resize((qr_raw.width * scale, qr_raw.height * scale), Image.NEAREST)
+            op_data["_qr_img"] = qr_img
+
+        left = self._get_left_margin()
+        full_width = self.PRINTER_WIDTH_DOTS - left - self.SPACING_SMALL
+        drawing = not dry_run and draw is not None
+        offset = 2
+
+        # Source (optional; RSS prints it once as a heading instead)
+        source = op_data.get("source", "")
         if source:
-             current_offset += source_height
-        
-        # Title
+            source_font = self._get_font("caption")
+            if source_font and drawing:
+                source_text = source.upper()
+                while source_text and source_font.getlength(source_text) > full_width:
+                    source_text = source_text[:-1]
+                draw.text((left, y + offset), source_text, font=source_font, fill=0)
+            offset += self._get_line_height_for_style("caption")
+
+        # Headline, full width
         title_font = self._get_font("bold")
         title_line_height = self._get_line_height_for_style("bold")
-        title_text = op_data.get("title", "")
-        
-        title_lines = self._wrap_text_by_width(title_text, title_font, available_text_width) if title_font else []
-        
-        if not dry_run and draw and title_font:
-             for line in title_lines:
-                 draw.text((text_x, y + current_offset), line, font=title_font, fill=0)
-                 current_offset += title_line_height
-        else:
-             current_offset += len(title_lines) * title_line_height
-             
-        # Summary
-        summary_font = self._get_font("regular_sm")
-        summary_line_height = self._get_line_height_for_style("regular_sm")
-        summary_text = op_data.get("summary", "")
-        max_summary_lines = op_data.get("max_summary_lines", 3)
-        
-        summary_lines = self._wrap_text_by_width(summary_text, summary_font, available_text_width)[:max_summary_lines] if summary_font else []
-        
-        if not dry_run and draw and summary_font:
-             for line in summary_lines:
-                 draw.text((text_x, y + current_offset), line, font=summary_font, fill=0)
-                 current_offset += summary_line_height
-        else:
-             current_offset += len(summary_lines) * summary_line_height
-             
-        # QR
+        title_lines = self._wrap_text_by_width(op_data.get("title", ""), title_font, full_width) if title_font else []
+        for line in title_lines:
+            if drawing:
+                draw.text((left, y + offset), line, font=title_font, fill=0)
+            offset += title_line_height
+
+        # Code on the left, summary beside it (or full width without a code)
+        summary_font = self._get_font("regular")
+        summary_line_height = self._get_line_height_for_style("regular")
+        gap = 12
         if qr_img:
-            current_offset += self.SPACING_MEDIUM
-            if not dry_run and img:
-                 # Center QR in content area? Or maintain simple center?
-                 # Let's simple center in content width
-                 qr_x = self._get_left_margin() + (self._get_content_width() - qr_img.width) // 2
-                 img.paste(qr_img, (qr_x, y + current_offset))
-            current_offset += qr_img.height + self.SPACING_SMALL
+            offset += self.SPACING_SMALL
+            summary_x = left + qr_img.width + gap
+            max_lines = max(1, (qr_img.height + 2) // summary_line_height)
         else:
-            current_offset += self.SPACING_SMALL
-            
-        return (current_offset, self.SPACING_MEDIUM)
+            offset += 2
+            summary_x = left
+            max_lines = op_data.get("max_summary_lines", 3)
+        summary_width = self.PRINTER_WIDTH_DOTS - summary_x - self.SPACING_SMALL
+
+        summary = op_data.get("summary") or ("Scan to read the full story." if qr_img else "")
+        summary_lines = []
+        if summary_font and summary:
+            all_lines = self._wrap_text_by_width(summary, summary_font, summary_width + 4)
+            summary_lines = all_lines[:max_lines]
+            if len(all_lines) > max_lines and summary_lines:
+                # Show that the summary goes on, trimming words until the ellipsis fits.
+                last = summary_lines[-1].rstrip(" ,.;:")
+                while last and summary_font.getlength(last + "\u2026") > summary_width:
+                    last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
+                summary_lines[-1] = last + "\u2026"
+
+        if drawing:
+            if qr_img and img is not None:
+                img.paste(qr_img, (left, y + offset))
+            for index, line in enumerate(summary_lines):
+                draw.text((summary_x, y + offset + index * summary_line_height), line, font=summary_font, fill=0)
+
+        body_height = len(summary_lines) * summary_line_height
+        if qr_img:
+            body_height = max(body_height, qr_img.height)
+        offset += body_height + self.SPACING_SMALL
+
+        return (offset, self.SPACING_MEDIUM)
 
     def _render_unified_bitmap(self, ops: list) -> Image.Image:
         """Render ALL buffer operations into one unified bitmap.
@@ -2065,27 +2093,8 @@ class PrinterDriver:
             pass
 
     def _sanitize_text(self, text: str) -> str:
-        """
-        Convert text to pure ASCII to prevent Chinese character issues.
-        Replaces common Unicode chars with ASCII equivalents.
-        """
-        # Step 1: Apply known character replacements
-        text = text.translate(self.CHAR_REPLACEMENTS)
-
-        # Step 2: Normalize Unicode (decompose accented chars like é -> e + accent)
-        text = unicodedata.normalize("NFKD", text)
-
-        # Step 3: Keep only printable ASCII (0x20-0x7E) plus newline/tab
-        result = []
-        for char in text:
-            code = ord(char)
-            if 0x20 <= code <= 0x7E:  # Printable ASCII
-                result.append(char)
-            elif char in "\n\r\t":  # Whitespace
-                result.append(char)
-            # Skip everything else
-
-        return "".join(result)
+        """Keep every character the receipt font can draw; stand in for the rest."""
+        return printable_text(text, self._get_font("regular"))
 
 
 
@@ -2152,8 +2161,22 @@ class PrinterDriver:
         self.print_buffer.append(("box", box_data))
 
     def print_subheader(self, text: str):
-        """Print medium-weight subheader."""
-        self.print_text(text, "semibold")
+        """Print a section title: bold, with a little air above it unless it
+        follows the receipt top or a divider, which already leave room."""
+        previous = self.print_buffer[-1] if self.print_buffer else None
+        if previous is not None and not self._is_divider_or_box(previous):
+            self.print_buffer.append(("space", self.SPACING_MEDIUM))
+        self.print_text(text, "bold")
+
+    @staticmethod
+    def _is_divider_or_box(op) -> bool:
+        op_type, data = op
+        if op_type in ("box", "space", "feed"):
+            return True
+        if op_type == "styled":
+            text = (data.get("text") or "").strip()
+            return bool(text) and set(text) == {"-"}
+        return False
 
     def print_body(self, text: str):
         """Print regular body text."""
@@ -2193,7 +2216,7 @@ class PrinterDriver:
         summary_width: int = 32,
         max_summary_lines: int = 3,
     ):
-        """Print an article with QR code below the text on a new line.
+        """Print a story: headline, then its QR code with the summary beside it.
 
         Args:
             source: News source name
@@ -2211,6 +2234,9 @@ class PrinterDriver:
         # Wrap title and summary (fallback for pixel-based wrapping in renderer)
         from app.utils import wrap_text
 
+        source = self._sanitize_text(source or "")
+        title = self._sanitize_text(title or "")
+        summary = self._sanitize_text(summary or "")
         title_wrapped = wrap_text(title, width=title_width, indent=0)
         summary_wrapped = []
         if summary:
@@ -2332,6 +2358,14 @@ class PrinterDriver:
             )
         )
 
+    def print_block(self, render, space_after: int = 0, text: str = ""):
+        """Print a drawn block: ``render(width)`` returns a 1-bit image no wider
+        than ``width`` dots. Used by the shared receipt parts in ``app.receipt``.
+        ``text`` is the block's words, kept for logs and tests."""
+        if len(self.print_buffer) >= self.MAX_BUFFER_SIZE:
+            self.flush_buffer()
+        self.print_buffer.append(("block", {"render": render, "space_after": int(space_after), "text": text}))
+
     def print_quote(self, text: str):
         """Print quoted text in italics beside a vertical bar."""
         if len(self.print_buffer) >= self.MAX_BUFFER_SIZE:
@@ -2345,6 +2379,7 @@ class PrinterDriver:
         rotated 180°, and sent as one raster graphics command.
         """
         with self._io_lock:
+            self.top_printed = False  # the next receipt top starts a new print
             if not self.print_buffer:
                 logger.debug("Flush called on empty buffer.")
                 return
@@ -2459,6 +2494,7 @@ class PrinterDriver:
             max_lines: Maximum lines for this print job (0 = no limit)
         """
         self.print_buffer.clear()
+        self.top_printed = False  # see app.receipt.print_top
         # Reset line counter
         self.lines_printed = 0
         self.max_lines = max_lines

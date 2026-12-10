@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { commonClasses } from '../../design-tokens';
 
-const LocationSearch = ({ value = {}, onChange, placeholder = 'Type city name (e.g. Boston, London, Tokyo)' }) => {
+const LocationSearch = ({ value = {}, onChange, placeholder = 'Search for a city' }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -166,7 +166,7 @@ const LocationSearch = ({ value = {}, onChange, placeholder = 'Type city name (e
         </div>
       ) : (
         <p className={`${commonClasses.textSubtle} mt-1`}>
-          Unless set, uses global location.
+          Leave blank to use the location in General Settings.
         </p>
       )}
     </div>

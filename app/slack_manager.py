@@ -26,10 +26,12 @@ import logging
 import re
 from io import BytesIO
 from typing import Any, Awaitable, Callable, Dict, List, Optional
+from urllib.parse import urlsplit
 
 import app.config as config
 from app import hardware
-from app.config import SlackConfig, format_print_datetime
+from app.config import SlackConfig
+from app.receipt import print_top
 
 logger = logging.getLogger(__name__)
 
@@ -395,6 +397,41 @@ async def handle_message_event(connection: SlackConnection, body, client, ack):
     await _react(client, event, "printer")
 
 
+def print_slack_message(printer, module_name, user_name, content_doc, urls, images, sent_at=None):
+    """One message: where it came from and when, a rule, the sender in large
+    bold, the message, then a code for each link and any pictures."""
+    from app import receipt_draw as rd
+    from app.config import current_datetime, format_time
+    from app.modules.text import print_rich_doc
+    from app.receipt import print_drawn, print_headline, print_qr_beside, space
+
+    when = format_time(sent_at or current_datetime())
+
+    def heading(width):
+        bold = rd.font("bold", 18)
+        plain = rd.font("regular", 18)
+        image, draw = rd.canvas(width, 34)
+        rd.text(draw, (0, 18), "Direct message", bold, anchor="ls")
+        rd.text(draw, (width, 18), when, plain, anchor="rs")
+        rd.rule(draw, 0, width, 28)
+        return image
+
+    print_top(printer, module_name or "SLACK", icon="slack-logo")
+    print_drawn(printer, heading, space_after=8, text=f"Direct message {when}")
+    print_headline(printer, user_name or "Someone", size=20, line=26, space_after=4)
+    print_rich_doc(printer, content_doc)
+
+    for url in urls:
+        qr_url = url if url.startswith(("http://", "https://")) else "https://" + url
+        host = urlsplit(qr_url).netloc.removeprefix("www.") or qr_url
+        space(printer, 12)
+        print_qr_beside(printer, qr_url, [("Link", "bold"), (host, "caption")])
+
+    for image in images:
+        space(printer, 12)
+        printer.print_image(image)
+
+
 def _print_slack_message_sync(
     module_name: str,
     user_name: str,
@@ -410,30 +447,7 @@ def _print_slack_message_sync(
         max_lines = getattr(config.settings, "max_print_lines", 200)
         printer.reset_buffer(max_lines)
 
-    printer.print_header(module_name or "SLACK", icon="slack-logo")
-    printer.print_caption(f"From: {user_name}")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
-
-    print_rich_doc(printer, content_doc)
-
-    # Print QR codes for any links found in the message.
-    for i, url in enumerate(urls, 1):
-        printer.feed(2)
-        qr_url = url
-        if not qr_url.startswith(("http://", "https://")):
-            qr_url = "https://" + qr_url
-
-        printer.print_body(f"[{i}]")
-        printer.print_qr(
-            data=qr_url,
-            # Highest error correction maximizes scanability from paper.
-            error_correction="H",
-        )
-
-    for image in images:
-        printer.feed(2)
-        printer.print_image(image)
+    print_slack_message(printer, module_name, user_name, content_doc, urls, images)
 
     if hasattr(printer, "flush_buffer"):
         printer.flush_buffer()

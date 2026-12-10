@@ -5,8 +5,13 @@ import logging
 from typing import Optional
 from PIL import Image
 from app.drivers.printer_mock import PrinterDriver
-from app.config import WebhookConfig, format_print_datetime
+from app.config import WebhookConfig
 from app.module_registry import register_module
+from app.receipt_notices import print_notice
+from urllib.parse import urlsplit
+
+from app.receipt import print_caption, print_divider, print_headline, print_rows, print_top, space
+from app.receipt_markdown import print_code
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +107,7 @@ def _print_image_response(response, printer: PrinterDriver) -> bool:
         return True
     except Exception as exc:
         logger.error("Failed to print webhook image response: %s", exc)
-        printer.print_body("Error: Could not load image.")
+        print_notice(printer, "Couldn't open the picture it sent.", "Check the URL in Settings.", icon="image-broken")
         return False
 
 
@@ -137,36 +142,140 @@ def request_webhook_response(action: WebhookConfig):
     return requests.get(action.url, headers=headers, auth=auth, timeout=10)
 
 
+HEADLINE_KEYS = ("message", "title", "headline", "text", "summary")
+MAX_ROWS = 20
+MAX_CODE_LINES = 40  # raw JSON printed as code stops here
+
+
+def _label(key: str) -> str:
+    """``pickup_time`` or ``pickupTime`` as "Pickup time"."""
+    words = []
+    for part in str(key).replace("-", "_").replace(".", " ").split("_"):
+        word = ""
+        for char in part:
+            if char.isupper() and word and not word[-1].isupper():
+                words.append(word)
+                word = ""
+            word += char
+        if word:
+            words.append(word)
+    text = " ".join(w.strip() for w in words if w.strip()).lower()
+    return text[:1].upper() + text[1:]
+
+
+def _value_text(value) -> str:
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    if value is None:
+        return "None"
+    if isinstance(value, list):
+        if all(not isinstance(v, (dict, list)) for v in value):
+            return ", ".join(_value_text(v) for v in value)
+        return f"{len(value)} items"
+    if isinstance(value, dict):
+        return f"{len(value)} fields"
+    return str(value)
+
+
+def _flat_rows(data: dict, prefix: str = ""):
+    """Scalar fields as (label, value) rows; one level of nested objects is spelled out."""
+    rows = []
+    for key, value in data.items():
+        label = f"{prefix} {_label(key).lower()}" if prefix else _label(key)
+        if isinstance(value, dict) and value and not prefix:
+            rows += _flat_rows(value, label)
+        else:
+            rows.append((label, _value_text(value)))
+    return rows
+
+
+def _print_object(printer: PrinterDriver, data: dict) -> None:
+    """A JSON object reply: its message as a headline, the other fields as rows."""
+    data = dict(data)
+    for key in HEADLINE_KEYS:
+        value = data.get(key)
+        if isinstance(value, str) and value.strip() and len(value) <= 200:
+            print_headline(printer, value.strip(), size=22, space_after=6)
+            del data[key]
+            break
+    rows = _flat_rows(data)
+    print_rows(printer, rows[:MAX_ROWS])
+    if len(rows) > MAX_ROWS:
+        print_caption(printer, f"+{len(rows) - MAX_ROWS} more fields")
+
+
+def _print_reply(printer: PrinterDriver, data) -> None:
+    if isinstance(data, dict):
+        _print_object(printer, data)
+    elif isinstance(data, list) and all(not isinstance(v, (dict, list)) for v in data):
+        for value in data:
+            printer.print_body(_value_text(value))
+    elif isinstance(data, list) and data and all(isinstance(v, dict) for v in data):
+        for index, item in enumerate(data[:5]):
+            if index:
+                print_divider(printer)
+            _print_object(printer, item)
+        if len(data) > 5:
+            print_caption(printer, f"+{len(data) - 5} more")
+    else:
+        # Nested data prints as it came, in a code box, so its quotes and indents stay put.
+        print_code(printer, json.dumps(data, indent=2, ensure_ascii=False), max_lines=MAX_CODE_LINES)
+
+
+def _json_path_value(data, path: str):
+    value = data
+    for key in path.split("."):
+        if isinstance(value, dict):
+            value = value.get(key)
+        elif isinstance(value, list) and key.isdigit() and int(key) < len(value):
+            value = value[int(key)]
+        else:
+            return None
+    return value
+
+
+def _source_line(action: WebhookConfig) -> str:
+    host = urlsplit(action.url or "").hostname or ""
+    return " \u00b7 ".join(x for x in (host, (action.method or "GET").upper()) if x)
+
+
 @register_module(
     type_id="webhook",
     label="Webhook",
-    description="Fetch and print data from a URL or API",
-    icon="plugs",
+    description="Fetches a web address or API and prints the answer",
+    icon="webhooks-logo",
     offline=False,
     category="utilities",
     config_schema={
         "type": "object",
+        "description": "Fetches a web address or API and prints the answer.",
         "properties": {
              "preset": {
                  "type": "string",
-                 "title": "Preset",
+                 "title": "Start from",
+                 "description": "Fills in the fields below. Change anything after.",
                  "enum": ["custom", "dad_jokes", "chuck_norris", "cat_facts", "sample_image"],
                  "default": "custom"
              },
              "url": {"type": "string", "title": "URL"},
              "method": {"type": "string", "title": "Method", "enum": ["GET", "POST"], "default": "GET"},
+             "body": {"type": "string", "title": "Body (JSON)"},
+             "json_path": {
+                 "type": "string",
+                 "title": "Value to print",
+                 "description": "For JSON answers, the path to one value, such as data.message. Blank prints the whole answer.",
+             },
              "headers": {
                  "type": "object",
                  "title": "Headers",
-                 "description": "Custom HTTP headers",
+                 "description": "Extra HTTP headers to send, such as an API key.",
                  "default": {}
              },
-             "body": {"type": "string", "title": "Body (JSON)"},
-             "json_path": {"type": "string", "title": "JSON Path"},
              "auth_type": {
                  "type": "string",
-                 "title": "Auth Type",
+                 "title": "Sign-in",
                  "enum": ["none", "basic", "digest"],
+                 "enumNames": ["None", "Basic", "Digest"],
                  "default": "none"
              },
              "auth_username": {"type": "string", "title": "Username"},
@@ -177,19 +286,29 @@ def request_webhook_response(action: WebhookConfig):
     },
     ui_schema={
         "preset": {"ui:widget": "preset-select", "ui:options": {"presets": WEBHOOK_PRESETS}},
-        "url": {"ui:placeholder": "https://example.com/api"},
-        "headers": {"ui:widget": "key-value-list"},
+        "url": {"ui:section": "Request", "ui:placeholder": "https://example.com/api"},
         "body": {
             "ui:widget": "textarea",
             "ui:placeholder": "{\"message\":\"hello\"}",
             "ui:showWhen": {"field": "method", "value": "POST"}
         },
-        "json_path": {"ui:placeholder": "data.message"},
+        "json_path": {"ui:optional": True, "ui:placeholder": "data.message"},
+        "headers": {"ui:more": True, "ui:widget": "key-value-list", "ui:addLabel": "Add a header"},
+        "auth_type": {
+            "ui:more": True,
+            "ui:enumHelp": {
+                "none": "",
+                "basic": "A username and password, sent with each request.",
+                "digest": "A username and password, for servers that ask for digest sign-in.",
+            },
+        },
         "auth_username": {
+            "ui:more": True,
             "ui:placeholder": "admin",
             "ui:showWhen": {"field": "auth_type", "values": ["basic", "digest"]}
         },
         "auth_password": {
+            "ui:more": True,
             "ui:widget": "password",
             "ui:showWhen": {"field": "auth_type", "values": ["basic", "digest"]}
         },
@@ -197,64 +316,59 @@ def request_webhook_response(action: WebhookConfig):
     },
 )
 def run_webhook(action: WebhookConfig, printer: PrinterDriver, module_name: str = None):
-    """
-    Executes a custom webhook action and prints the result.
-    Supports JSON path extraction to print specific fields.
+    """Fetch the address and print the answer.
+
+    A JSON object prints its message as a headline and its fields as rows. With a JSON
+    path, just that value prints. Text prints as it is; a picture prints full width.
     """
     header_label = module_name or "WEBHOOK"
-    printer.print_header(header_label, icon="plugs")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
+    name = module_name or "the webhook"
+    print_top(printer, header_label, icon="webhooks-logo")
 
     try:
         response = request_webhook_response(action)
-
-        if response.status_code >= 400:
-            printer.print_bold(f"Error: {response.status_code}")
-            printer.print_caption(response.text[:100])
-            return
-
-        if _response_is_image(response):
-            _print_image_response(response, printer)
-            return
-
-        # Success - Parse Content
-        content_to_print = ""
-
-        if action.json_path:
-            try:
-                data = response.json()
-                keys = action.json_path.split(".")
-                value = data
-                for k in keys:
-                    if isinstance(value, dict):
-                        value = value.get(k, {})
-                    elif isinstance(value, list) and k.isdigit():
-                        idx = int(k)
-                        if 0 <= idx < len(value):
-                            value = value[idx]
-                        else:
-                            value = None
-                    else:
-                        value = None
-                        break
-
-                if value and not isinstance(value, (dict, list)):
-                    content_to_print = str(value)
-                else:
-                    content_to_print = f"Path '{action.json_path}' not found."
-            except Exception as e:
-                content_to_print = f"JSON Parse Error: {e}"
-        else:
-            try:
-                data = response.json()
-                content_to_print = json.dumps(data, indent=2)
-            except:
-                content_to_print = response.text
-
-        # Print result with styled text - pass directly, printer will handle wrapping and newlines
-        if content_to_print:
-            printer.print_body(content_to_print)
-
     except Exception:
-        printer.print_caption("Could not connect.")
+        print_notice(printer, f"Can't reach {name}.", "Check the URL in Settings, or PC-1's Wi-Fi.", icon="link-break")
+        return
+
+    if response.status_code >= 400:
+        print_notice(
+            printer,
+            f"Can't reach {name}.",
+            f"It answered {response.status_code}. Check the URL in Settings, or try again in a minute.",
+            icon="link-break",
+        )
+        return
+
+    if _response_is_image(response):
+        _print_image_response(response, printer)
+        return
+
+    try:
+        data = response.json()
+    except Exception:
+        data = None
+
+    if action.json_path:
+        value = _json_path_value(data, action.json_path) if data is not None else None
+        if value is None or value == {}:
+            print_notice(
+                printer,
+                f"Couldn't find {action.json_path} in the answer.",
+                "Check the JSON path in Settings.",
+                icon="magnifying-glass",
+            )
+            return
+        if isinstance(value, (dict, list)):
+            _print_reply(printer, value)
+        else:
+            printer.print_body(str(value))
+    elif data is not None:
+        _print_reply(printer, data)
+    elif response.text.strip():
+        printer.print_body(response.text.strip())
+    else:
+        printer.print_body("It answered with nothing to print.")
+
+    space(printer, 6)
+    print_caption(printer, _source_line(action))

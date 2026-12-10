@@ -122,6 +122,9 @@ class FakePrinter:
     def print_line(self):
         return None
 
+    def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+        self.lines.append(text)
+
     def __getattr__(self, name):
         if name.startswith("print_"):
             return lambda text="", *a, **k: self.lines.append(str(text))
@@ -182,12 +185,12 @@ def test_menu_then_story_then_ending_then_menu(game):
 
     cave = stories.index(get_story("dark_cave")) + 1
     press(cave)
-    assert "The Dark Cave" in game.text
+    assert "THE DARK CAVE" in game.text
     assert "mouth of a dark cave" in game.text
 
     for position in route_to_ending("dark_cave"):
         press(position)
-    assert "Endings found: 1 of" in game.text
+    assert "1 of 5 endings" in game.text
 
     press(2)  # Choose another story
     assert "CHOOSE A STORY" in game.text
@@ -289,8 +292,8 @@ def test_story_menu_shows_progress(game):
     adventure.format_adventure_receipt(game, config={}, module_id="adv")
     assert "CHOOSE A STORY" in game.text
     total = len(get_story("lantern").endings)
-    assert f"In progress, 0/{total} endings found" in game.text
-    assert "0/5 endings found" not in game.text  # untouched stories show no status
+    assert f"In progress \u00b7 0 of {total} endings" in game.text
+    assert "0 of 5 endings" not in game.text  # untouched stories show no status
 
 
 def test_saves_move_out_of_app_folder(monkeypatch, tmp_path):

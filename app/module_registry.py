@@ -17,7 +17,7 @@ Example usage:
         offline=True,
     )
     def format_my_module_receipt(printer, config, module_name):
-        printer.print_header(module_name or "MY MODULE")
+        print_top(printer, module_name or "My module", icon="star")  # from app.receipt
         printer.print_body("Hello from my module!")
 """
 
@@ -42,7 +42,7 @@ class ModuleDefinition:
     
     Attributes:
         type_id: Unique identifier for the module type (e.g., "weather", "quotes")
-        label: Human-readable name shown in the UI (e.g., "Weather Forecast")
+        label: Human-readable name shown in the UI (e.g., "Weather")
         description: Brief description of what the module does
         icon: Icon name for the UI (matches Phosphor icon names)
         offline: Whether the module works without internet
@@ -87,7 +87,7 @@ def register_module(
     Usage:
         @register_module(
             type_id="weather",
-            label="Weather Forecast",
+            label="Weather",
             description="Current conditions and 7-day forecast",
             icon="sun",
             offline=False,

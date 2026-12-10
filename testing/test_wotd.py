@@ -9,7 +9,9 @@ from app.modules import wotd
 
 
 def _printed(printer):
-    return [c.args[0] for name in ("print_bold", "print_body", "print_caption") for c in getattr(printer, name).call_args_list]
+    printed = [c.kwargs.get("text", "") for c in printer.print_block.call_args_list]
+    printed += [c.args[0] for name in ("print_text", "print_bold", "print_body", "print_caption", "print_quote") for c in getattr(printer, name).call_args_list]
+    return printed
 
 
 def test_bundled_words_are_complete():

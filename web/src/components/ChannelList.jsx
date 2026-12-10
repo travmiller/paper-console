@@ -7,8 +7,8 @@ import PrintIcon from '../assets/PrintIcon';
 import ScheduleIcon from '../assets/ScheduleIcon';
 import ArrowUpIcon from '../assets/ArrowUpIcon';
 import ArrowDownIcon from '../assets/ArrowDownIcon';
-import WarningIcon from '../assets/WarningIcon';
 import { getModuleValidationIssueCount } from '../lib/moduleValidation';
+import './editor/editor.css';
 import { scheduleRuleCount } from '../utils';
 
 const ChannelList = ({
@@ -80,7 +80,8 @@ const ChannelList = ({
       case 'news':
         return isNonEmptyString(cfg.news_api_key);
       case 'rss':
-        return Array.isArray(cfg.rss_feeds) && cfg.rss_feeds.some((f) => isNonEmptyString(String(f || '')));
+        return (Array.isArray(cfg.sources) && cfg.sources.length > 0)
+          || (Array.isArray(cfg.rss_feeds) && cfg.rss_feeds.some((f) => isNonEmptyString(String(f || ''))));
       case 'email':
         return isNonEmptyString(cfg.email_user) && isNonEmptyString(cfg.email_password);
       case 'slack':
@@ -531,7 +532,7 @@ const ChannelList = ({
                         const showState = isOnline;
                         const needsSetup = showState && !configured;
                         const validationIssueCount = getModuleValidationIssueCount(item.module);
-                        const hasMalformedConfig = validationIssueCount > 0;
+                        const needsFixing = validationIssueCount > 0;
                         const displayName = item.module.name?.trim() || '(unnamed module)';
                         const hasWifi = wifiStatus?.connected;
                         
@@ -550,13 +551,11 @@ const ChannelList = ({
                           <>
                       <div className='flex items-center gap-1 min-w-0'>
                         <div className='text-sm font-bold text-black truncate flex-1 min-w-0'>{displayName}</div>
-                        {hasMalformedConfig && (
+                        {needsFixing && (
                           <span
-                            className='inline-flex items-center gap-0.5 text-[9px] font-bold tracking-wide uppercase shrink-0'
-                            style={{ color: 'var(--color-error)' }}
-                            title={`Malformed config: ${validationIssueCount} issue${validationIssueCount === 1 ? '' : 's'}`}>
-                            <WarningIcon className='w-3 h-3' />
-                            Malformed
+                            className='needs-setup shrink-0'
+                            title={`${validationIssueCount} ${validationIssueCount === 1 ? 'thing' : 'things'} to fix. Open it to see what.`}>
+                            Needs setup
                           </span>
                         )}
                       </div>
@@ -674,7 +673,7 @@ const ChannelList = ({
               const configured = moduleIsConfigured(module);
               const needsSetup = isOnline && !configured;
               const validationIssueCount = getModuleValidationIssueCount(module);
-              const hasMalformedConfig = validationIssueCount > 0;
+              const needsFixing = validationIssueCount > 0;
               const displayName = module.name?.trim() || '(unnamed module)';
               const hasWifi = wifiStatus?.connected;
               
@@ -709,13 +708,11 @@ const ChannelList = ({
                   <div className='flex-1 min-w-0 mr-2'>
                     <div className='flex items-center gap-1 min-w-0'>
                       <div className='text-sm font-bold text-black truncate flex-1 min-w-0'>{displayName}</div>
-                      {hasMalformedConfig && (
+                      {needsFixing && (
                         <span
-                          className='inline-flex items-center gap-0.5 text-[9px] font-bold tracking-wide uppercase shrink-0'
-                          style={{ color: 'var(--color-error)' }}
-                          title={`Malformed config: ${validationIssueCount} issue${validationIssueCount === 1 ? '' : 's'}`}>
-                          <WarningIcon className='w-3 h-3' />
-                          Malformed
+                          className='needs-setup shrink-0'
+                          title={`${validationIssueCount} ${validationIssueCount === 1 ? 'thing' : 'things'} to fix. Open it to see what.`}>
+                          Needs setup
                         </span>
                       )}
                     </div>

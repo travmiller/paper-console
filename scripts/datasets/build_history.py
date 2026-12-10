@@ -10,8 +10,11 @@ premieres, launches, discoveries) are marked "highlight" so they print first.
 
 Usage:
     ./.venv/bin/python scripts/datasets/build_history.py --cache /tmp/history-cache
+    ./.venv/bin/python scripts/datasets/build_history.py --refilter
 
-Downloads are cached, so re-running only rebuilds the output files.
+Downloads are cached, so re-running only rebuilds the output files. --refilter
+applies an updated GRIM list to the files already in app/data/history/ without
+downloading anything.
 """
 
 from __future__ import annotations
@@ -97,6 +100,12 @@ GRIM = re.compile(r"""\b(
 | Nazi\w* | Gestapo | SS | Luftwaffe | Wehrmacht | Taliban | al-Qaeda | ISIS | Islamic\ State | IRA
 | overr(an|un)\w* | militant\w* | guerrill\w* | blackface | minstrel\w* | communist\w* | martial\ law
 | crackdown | purge\w* | annex\w* | occup(y|ied|ation) | deposed | overthr\w* | abdicat\w* | rebellion | mutin\w*
+| conflict\w* | intifada | apartheid | segregat\w* | sanction\w* | embargo\w* | refugee\w* | dictator\w* | regime\w*
+| clash\w* | violen\w* | unrest | ceasefire | armistice | Hamas | Hezbollah | Gaza | West\ Bank | Palestin\w* | Israel\w*
+| fascis\w* | Ku\ Klux\ Klan | racis\w* | martyr\w* | weapon\w* | warships? | infantry | regiments? | assault\w*
+| abortion\w* | cartel\w* | crimes? | criminal\w* | jail\w* | disappear\w* | missing | accident\w* | wreck\w* | capsiz\w*
+| evacuat\w* | poison\w* | cancer | Ebola | AIDS | HIV | disease\w* | erupt\w* | crisis | protest(s|ed|ers?|ing)?
+| revolution(s|ary|aries)? | strikes? | strikers | assassin\w* | gunpoint | hostil\w* | combat\w* | rioters?
 )\b""", re.I | re.X)
 
 # Cheerful subjects: firsts, inventions, culture, space, nature, sport.
@@ -180,13 +189,25 @@ def build(days: dict) -> dict[int, dict]:
     return months
 
 
+def refilter() -> dict[int, dict]:
+    """The current output files with anything GRIM now matches taken out."""
+    months: dict[int, dict] = {}
+    for month in range(1, 13):
+        data = json.loads((OUT_DIR / f"{month:02d}.json").read_text(encoding="utf-8"))
+        for day in data.values():
+            day["events"] = [e for e in day["events"] if not is_grim(e["text"])]
+        months[month] = data
+    return months
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--cache", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--cache", type=Path)
+    source.add_argument("--refilter", action="store_true")
     args = parser.parse_args()
 
-    days = fetch_days(args.cache)
-    months = build(days)
+    months = refilter() if args.refilter else build(fetch_days(args.cache))
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for month, data in months.items():

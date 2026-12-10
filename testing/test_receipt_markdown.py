@@ -76,7 +76,7 @@ class _CallPrinter:
         return lambda *args, **kwargs: self.calls.append((name, args, kwargs))
 
 
-def test_print_markdown_uses_driver_styles_and_lists_links_as_qr_codes():
+def test_print_markdown_uses_receipt_styles_and_lists_links_as_qr_codes():
     printer = _CallPrinter()
 
     receipt_markdown.print_markdown(
@@ -85,19 +85,19 @@ def test_print_markdown_uses_driver_styles_and_lists_links_as_qr_codes():
 
     names = [name for name, _, _ in printer.calls]
     assert names == [
-        "print_bold",
+        "print_block",  # the heading, as a headline
         "print_space",
         "print_list_item",
         "print_space",
         "print_quote",
-        "print_space",
-        "print_line",
-        "print_caption",
-        "print_qr",
+        "print_block",  # the LINK section
+        "print_block",  # its QR code with the link's words beside it
     ]
+    assert printer.calls[0][2]["text"] == "Plan"
     _, args, kwargs = printer.calls[2]
     assert args == ("Order paper",) and kwargs["marker"] == "checkbox" and kwargs["checked"] is False
-    assert printer.calls[-1][1] == ("https://example.com/paper",)
+    assert printer.calls[5][2]["text"] == "LINK"
+    assert printer.calls[-1][2]["text"] == "paper\nexample.com/paper"
 
 
 def test_print_markdown_prints_alt_text_when_an_image_cannot_load():

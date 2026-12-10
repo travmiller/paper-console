@@ -11,9 +11,12 @@ import requests
 from PIL import Image
 
 from app import receipt_markdown
-from app.config import PrintWebhookConfig, format_print_datetime
+from app.config import PrintWebhookConfig
 from app.drivers.printer_mock import PrinterDriver
 from app.module_registry import register_module
+from app import receipt
+from app.receipt import print_top
+from app.receipt_notices import print_notice
 
 logger = logging.getLogger(__name__)
 
@@ -329,7 +332,7 @@ def _print_image_bytes(
             )
     except Exception as exc:  # noqa: BLE001
         logger.error("Failed to print print webhook image: %s", exc)
-        printer.print_body("Error: Could not load image.")
+        print_notice(printer, "Couldn't open the picture.", "Send a PNG or JPEG.", icon="image-broken")
 
 
 def _print_markdown(printer: PrinterDriver, text: str, config: PrintWebhookConfig) -> None:
@@ -351,21 +354,30 @@ def print_parsed_job(
     config: PrintWebhookConfig,
     module_name: str,
 ) -> None:
-    if not ("title" in job and job.get("title") is None):
-        header = (job.get("title") or module_name or "WEBHOOK").strip()
-        printer.print_header(header, icon="plugs")
-        printer.print_caption(format_print_datetime())
-
+    """Print a job: the module's top, the job's own title as a headline, the content,
+    then any sender details. A JSON job with ``"title": null`` prints the content alone."""
+    show_top = not ("title" in job and job.get("title") is None)
+    if show_top:
+        name = (module_name or "WEBHOOK").strip()
+        receipt.print_top(printer, name, icon="plugs-connected")
+        title = (job.get("title") or "").strip()
+        if title and title.casefold() != name.casefold():
+            receipt.print_headline(printer, title, space_after=4)
         subtitle = (job.get("subtitle") or "").strip()
         if subtitle:
-            printer.print_caption(subtitle)
+            receipt.print_caption(printer, subtitle)
+            receipt.space(printer, 6)
 
-        for line in job.get("metadata_lines") or []:
-            if line:
-                printer.print_caption(line)
+    _print_job_content(printer, job, config)
 
-        printer.print_line()
+    details = [line for line in job.get("metadata_lines") or [] if line]
+    if show_top and details:
+        receipt.print_divider(printer)
+        for line in details:
+            receipt.print_caption(printer, line)
 
+
+def _print_job_content(printer: PrinterDriver, job: Dict[str, Any], config: PrintWebhookConfig) -> None:
     if job["job_type"] == "text":
         printer.print_body(job.get("text") or "")
         return
@@ -383,10 +395,12 @@ def print_parsed_job(
         return
 
     if job["job_type"] != "json":
-        printer.print_body("Error: Unsupported print webhook job.")
+        print_notice(printer, "Couldn't print this job.", "Send text, markdown, an image or JSON items.")
         return
 
-    for item in job.get("items") or []:
+    for index, item in enumerate(job.get("items") or []):
+        if index:
+            receipt.space(printer, 8)
         item_type = item.get("type")
         if item_type == "text":
             printer.print_body(item.get("text") or "")
@@ -401,7 +415,7 @@ def print_parsed_job(
                 )
             except Exception as exc:  # noqa: BLE001
                 logger.error("Failed to fetch print webhook image_url: %s", exc)
-                printer.print_body("Error: Could not load remote image.")
+                print_notice(printer, "Couldn't fetch a picture.", "Check that its link opens in a browser.", icon="image-broken")
         elif item_type == "image_data":
             _print_image_bytes(
                 printer,
@@ -409,7 +423,7 @@ def print_parsed_job(
                 max_height=config.max_image_height_dots,
             )
         else:
-            printer.print_body(f"Error: Unsupported item type '{item_type}'.")
+            print_notice(printer, f"Can't print a {item_type!r} item.", "Use text, markdown, image_url or image_data.")
 
     if not job.get("items"):
         printer.print_body("No content.")
@@ -418,89 +432,97 @@ def print_parsed_job(
 @register_module(
     type_id="print_webhook",
     label="Print Endpoint",
-    description="Receive print jobs from automations and webhooks",
+    description="Lets apps and automations send things to print",
     icon="plugs-connected",
     offline=False,
     category="utilities",
     config_schema={
         "type": "object",
-        "description": "Print incoming requests immediately when this module is on the active dial channel.",
+        "description": "Lets apps, scripts and AI agents send things to print.",
         "properties": {
-            "print_when_channel_active": {
-                "type": "boolean",
-                "title": "Restrict to active channel",
-                "description": "Only prints when dial is on the correct channel",
-                "default": True,
-            },
+            "address": {"type": "null", "title": "Address"},
             "endpoint_path": {
                 "type": "string",
-                "title": "Endpoint Path",
-                "description": "Optional unique URL suffix for this webhook. Leave blank to generate one from the module name. Final route is /hook/<endpoint_path>.",
+                "title": "Address ending",
+                "description": "Letters, numbers and hyphens. Blank makes one from the module's name.",
             },
             "token": {
                 "type": "string",
-                "title": "Bearer Token",
-                "description": "Optional. If set, send it as Authorization: Bearer <token>. Leave blank to accept unauthenticated requests.",
+                "title": "Token",
+                "description": "Senders include it as a Bearer token. Leave blank to accept anyone on your Wi-Fi.",
             },
             "accept_text": {
                 "type": "boolean",
-                "title": "Accept text/plain",
+                "title": "Plain text and Markdown",
                 "default": True,
             },
             "accept_images": {
                 "type": "boolean",
-                "title": "Accept image/*",
+                "title": "Pictures",
+                "description": "PNG or JPEG",
                 "default": True,
             },
             "accept_json": {
                 "type": "boolean",
-                "title": "Accept JSON print jobs",
+                "title": "JSON print jobs",
+                "description": "A title, then text and pictures",
                 "default": True,
             },
-            "advanced_metadata": {
-                "type": "null",
-                "title": "Advanced",
-                "description": "Optional request details to include on the printed receipt.",
+            "print_when_channel_active": {
+                "type": "boolean",
+                "title": "Only when the dial is on this channel",
+                "description": "Off: it prints whatever channel is showing.",
+                "default": True,
             },
             "print_sender_ip": {
                 "type": "boolean",
-                "title": "Print Sender IP",
+                "title": "Sender's IP address",
                 "default": False,
             },
             "print_content_type": {
                 "type": "boolean",
-                "title": "Print Content Type",
+                "title": "Content type",
                 "default": False,
             },
             "print_user_agent": {
                 "type": "boolean",
-                "title": "Print User Agent",
+                "title": "User agent",
                 "default": False,
             },
             "max_image_height_dots": {
                 "type": "integer",
-                "title": "Max Image Height (dots)",
+                "title": "Tallest image",
+                "description": "Taller pictures shrink to fit.",
                 "default": INCOMING_WEBHOOK_DEFAULT_MAX_HEIGHT_DOTS,
                 "minimum": 64,
                 "maximum": 8192,
             },
-            "delivery_help": {"type": "null", "title": ""},
+            "delivery_help": {"type": "null", "title": "How to send something"},
         },
     },
     ui_schema={
-        "token": {"ui:widget": "password"},
-        "endpoint_path": {"ui:placeholder": "front-door-camera"},
-        "advanced_metadata": {
-            "ui:widget": "advanced-section",
-            "ui:options": {
-                "fields": [
-                    "print_sender_ip",
-                    "print_content_type",
-                    "print_user_agent",
-                ]
-            },
+        "address": {"ui:widget": "endpoint-address"},
+        "endpoint_path": {"ui:placeholder": "front-door"},
+        "token": {
+            "ui:widget": "password",
+            "ui:optional": True,
+            "ui:options": {"copy": True, "regenerate": True},
         },
-        "delivery_help": {"ui:widget": "print-webhook-help"},
+        "accept_text": {"ui:section": "What prints", "ui:checklist": True},
+        "accept_images": {"ui:checklist": True},
+        "accept_json": {"ui:checklist": True},
+        "print_sender_ip": {
+            "ui:more": True,
+            "ui:checklist": "Footer details",
+            "ui:checklistHelp": "Details about each request, printed at the bottom of its receipt.",
+        },
+        "print_content_type": {"ui:more": True, "ui:checklist": "Footer details"},
+        "print_user_agent": {"ui:more": True, "ui:checklist": "Footer details"},
+        "max_image_height_dots": {"ui:more": True, "ui:unit": "dots"},
+        "delivery_help": {
+            "ui:widget": "print-webhook-help",
+            "ui:options": {"openUntilSaved": True},
+        },
     },
 )
 def format_print_webhook_receipt(
@@ -512,13 +534,10 @@ def format_print_webhook_receipt(
     config = config or {}
     module_name = module_name or "PRINT WEBHOOK"
 
-    printer.print_header(module_name, icon="plugs")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
-    printer.print_body("Waiting for inbound webhooks.")
-    printer.print_caption(f"Endpoint: {endpoint_for_module(module_id or 'MODULE_ID', config)}")
-    token = str(config.get("token") or "").strip()
-    if token:
-        printer.print_caption(f"Authorization: Bearer {token}")
-    else:
-        printer.print_caption("Authorization: disabled")
+    print_top(printer, module_name, icon="plugs-connected")
+    receipt.print_headline(printer, "Ready for things to print.", size=20, space_after=6)
+    receipt.print_rows(printer, [
+        ("Address", endpoint_for_module(module_id or "MODULE_ID", config)),
+        ("Token", str(config.get("token") or "").strip() or "Off"),
+    ])
+    receipt.print_footer(printer, "Send text, markdown or a picture to the address. Settings shows examples.")

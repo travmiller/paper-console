@@ -124,7 +124,12 @@ function configForType(typeId) {
     case "news":
       return { news_api_key: "" };
     case "rss":
-      return { rss_feeds: [], num_articles: 2 };
+      return {
+        sources: ["good_news", "nasa"],
+        rss_feeds: ["https://example.com/feed.xml"],
+        num_articles: 2,
+        qr_codes: "each",
+      };
     case "weather":
       return { temperature_unit: "fahrenheit" };
     case "email":
@@ -138,9 +143,20 @@ function configForType(typeId) {
     case "maze":
       return { difficulty: "Medium" };
     case "calendar":
-      return { ical_sources: [], view_mode: "month" };
+      return {
+        ical_sources: [
+          { url: "https://calendar.google.com/calendar/ical/example/basic.ics", name: "Family" },
+        ],
+        view_mode: "month",
+      };
     case "webhook":
-      return { url: "", method: "GET", headers: {}, json_path: "" };
+      return {
+        preset: "custom",
+        url: "https://api.example.com/status",
+        method: "GET",
+        headers: { Accept: "application/json" },
+        json_path: "",
+      };
     case "print_webhook":
       return {
         token: "",
@@ -336,6 +352,19 @@ async function ensureBrowserAuthenticated(page, args) {
 }
 
 async function closeModal(page, timeoutMs) {
+  // Module editor and picker use an icon close button; other modals use "×".
+  const editorClose = page.locator(".ed-panel .ed-x").last();
+  if (await editorClose.isVisible().catch(() => false)) {
+    await editorClose.click();
+    await page.waitForTimeout(250);
+    // Closing an editor with problems shows a banner first; close anyway.
+    const anyway = page.getByRole("button", { name: "Close anyway" });
+    if (await anyway.isVisible().catch(() => false)) {
+      await anyway.click();
+      await page.waitForTimeout(250);
+    }
+    return;
+  }
   const closeBtn = page.locator("button").filter({ hasText: "×" }).first();
   await closeBtn.waitFor({ state: "visible", timeout: timeoutMs });
   await closeBtn.click();
@@ -470,13 +499,14 @@ async function captureClientWorkflow(state, page, args, outputDir, createdModule
     await addButton.waitFor({ state: "visible", timeout: args.timeoutMs });
     await addButton.scrollIntoViewIfNeeded();
     await addButton.click();
-    await page.getByText(/Add Module to Channel/i).first().waitFor({
+    await page.getByText(/Add a module to channel/i).first().waitFor({
       state: "visible",
       timeout: args.timeoutMs,
     });
+    await fitViewportToPanel(page, args);
     const addChannelModal = page
-      .locator(".fixed.inset-0 .max-w-2xl")
-      .filter({ hasText: "Add Module to Channel" })
+      .locator(".ed-panel")
+      .filter({ hasText: "Add a module to channel" })
       .last();
     await capture(
       state,
@@ -495,13 +525,14 @@ async function captureClientWorkflow(state, page, args, outputDir, createdModule
     await addUnassigned.waitFor({ state: "visible", timeout: args.timeoutMs });
     await addUnassigned.scrollIntoViewIfNeeded();
     await addUnassigned.click();
-    await page.getByText(/^Create Module$/).first().waitFor({
+    await page.getByText(/^Create a module$/).first().waitFor({
       state: "visible",
       timeout: args.timeoutMs,
     });
+    await fitViewportToPanel(page, args);
     const addUnassignedModal = page
-      .locator(".fixed.inset-0 .max-w-2xl")
-      .filter({ hasText: "Create Module" })
+      .locator(".ed-panel")
+      .filter({ hasText: "Create a module" })
       .last();
     await capture(
       state,
@@ -527,15 +558,12 @@ async function captureClientWorkflow(state, page, args, outputDir, createdModule
       await card.waitFor({ state: "visible", timeout: args.timeoutMs });
       await card.scrollIntoViewIfNeeded();
       await card.click();
-      await page.getByText(/^Edit Module$/).first().waitFor({
-        state: "visible",
-        timeout: args.timeoutMs,
-      });
-      await page.waitForTimeout(160);
-      const editModal = page
-        .locator(".fixed.inset-0 .max-w-2xl")
-        .filter({ hasText: "Edit Module" })
-        .last();
+      const editModal = page.locator('.ed-panel[aria-labelledby="edit-module-title"]').last();
+      await editModal.waitFor({ state: "visible", timeout: args.timeoutMs });
+      await page.mouse.move(0, 0);
+      await waitForReceiptPreview(page);
+      await fitViewportToPanel(page, args);
+      await page.waitForTimeout(400);
       await capture(
         state,
         page,
@@ -544,9 +572,95 @@ async function captureClientWorkflow(state, page, args, outputDir, createdModule
         `Edit module modal (${module.type})`,
         { locator: editModal, fullPage: false }
       );
+      if (module.type === "image") {
+        await captureImageCropper(state, page, outputDir, editModal);
+      }
       await closeModal(page, args.timeoutMs);
     });
   }
+}
+
+async function waitForReceiptPreview(page) {
+  // The editor draws a receipt preview on PC-1; wait until it shows (or says why not).
+  await page
+    .waitForFunction(
+      () => {
+        const band = document.querySelector(".ed-pv");
+        if (!band) return true;
+        const img = band.querySelector(".ed-pv-paper img");
+        if (img && img.complete && !band.querySelector(".busy")) return true;
+        return /Nothing prints|Couldn/.test(band.textContent || "");
+      },
+      null,
+      { timeout: 15000 }
+    )
+    .catch(() => {});
+}
+
+async function fitViewportToPanel(page, args) {
+  // Size the window to the editor's content so the whole form is captured, the way it
+  // looks scrolled: a full-height sheet on phones, a centred panel on desktop.
+  // Start from the base size: a taller window would stretch scrollHeight to fill it.
+  await page.setViewportSize({ width: args.viewportWidth, height: args.viewportHeight || 844 });
+  await page.waitForTimeout(100);
+  const needed = await page.evaluate(() => {
+    const panel = document.querySelector(".ed-panel");
+    if (!panel) return 0;
+    const parts = [".ed-head", ".ed-foot"].map((sel) => panel.querySelector(sel)?.offsetHeight || 0);
+    const scroll = panel.querySelector(".ed-scroll");
+    return parts[0] + parts[1] + (scroll ? scroll.scrollHeight : 0) + 8;
+  });
+  if (!needed) return;
+  const width = args.viewportWidth;
+  const height = width < 640 ? Math.max(needed, 640) : Math.ceil(needed / 0.92) + 40;
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(150);
+}
+
+async function captureImageCropper(state, page, outputDir, editModal) {
+  // Pick a generated picture so the crop / zoom / rotate tools show.
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 480;
+    const ctx = canvas.getContext("2d");
+    const sky = ctx.createLinearGradient(0, 0, 0, 480);
+    sky.addColorStop(0, "#9cc3e6");
+    sky.addColorStop(1, "#f4e2c4");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 640, 480);
+    ctx.fillStyle = "#f2b33d";
+    ctx.beginPath();
+    ctx.arc(470, 150, 60, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#4f6b3a";
+    ctx.beginPath();
+    ctx.moveTo(0, 480);
+    ctx.lineTo(180, 260);
+    ctx.lineTo(340, 400);
+    ctx.lineTo(480, 300);
+    ctx.lineTo(640, 480);
+    ctx.fill();
+    return canvas.toDataURL("image/png");
+  });
+  const buffer = Buffer.from(dataUrl.split(",")[1], "base64");
+  await editModal.locator('input[type="file"]').first().setInputFiles({
+    name: "hills.png",
+    mimeType: "image/png",
+    buffer,
+  });
+  await page.waitForTimeout(600);
+  await waitForReceiptPreview(page);
+  await fitViewportToPanel(page, { viewportWidth: page.viewportSize().width, viewportHeight: 0 });
+  await page.waitForTimeout(400);
+  await capture(
+    state,
+    page,
+    outputDir,
+    "edit_module_image_cropping",
+    "Edit module modal (image, after choosing a picture)",
+    { locator: editModal, fullPage: false }
+  );
 }
 
 async function main() {

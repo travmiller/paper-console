@@ -2,6 +2,7 @@ import random
 from typing import Dict, Any, List, Tuple
 from PIL import Image, ImageDraw
 from app.module_registry import register_module
+from app.receipt import print_top
 
 
 class MazeGenerator:
@@ -210,70 +211,80 @@ class MazeGenerator:
         self.grid[self.height - 1][self.exit_x] = 0  # Exit (bottom)
 
 
-def draw_maze_image(grid: List[List[int]], cell_size: int = 8) -> Image.Image:
-    """Draw a maze as a bitmap image.
-    
-    Args:
-        grid: 2D list where 1 = wall, 0 = path
-        cell_size: Size of each cell in pixels
-    
-    Returns:
-        PIL Image object
+def _track_sizes(count: int, available: int, wall: int) -> List[int]:
+    """Widths of alternating wall/path tracks (even index = wall) that fill ``available``."""
+    walls = (count + 1) // 2
+    paths = count // 2
+    path = max(wall + 1, (available - walls * wall) // max(1, paths))
+    return [wall if i % 2 == 0 else path for i in range(count)]
+
+
+def draw_maze_image(
+    grid: List[List[int]],
+    width: int = 384,
+    entrance_x: int = None,
+    exit_x: int = None,
+) -> Image.Image:
+    """Draw a maze with solid thin walls and wide paths.
+
+    The grid alternates wall and path tracks (1 = wall, 0 = path). Walls print as
+    solid lines a few dots thick, never as grey dither. A solid arrow above the
+    entrance points in and one below the exit points out.
     """
     rows = len(grid)
     cols = len(grid[0]) if grid else 0
-    
-    width = cols * cell_size
-    height = rows * cell_size
-    
-    # Create white image (1-bit monochrome)
-    image = Image.new("1", (width, height), 1)
-    draw = ImageDraw.Draw(image)
-    
-    # Draw each cell
-    for row_idx, row in enumerate(grid):
-        for col_idx, cell in enumerate(row):
-            cell_x = col_idx * cell_size
-            cell_y = row_idx * cell_size
+    if not rows or not cols:
+        return Image.new("1", (width, 1), 1)
 
+    wall = 4 if cols <= 21 else 3
+    arrow_room = 22
+    col_sizes = _track_sizes(cols, width - 4, wall)
+    row_sizes = _track_sizes(rows, width - 4, wall)
+    col_starts = [sum(col_sizes[:i]) for i in range(cols)]
+    row_starts = [sum(row_sizes[:i]) for i in range(rows)]
+    maze_w = sum(col_sizes)
+    maze_h = sum(row_sizes)
+    left = (width - maze_w) // 2
+    top = arrow_room
+
+    image = Image.new("1", (width, maze_h + 2 * arrow_room), 1)
+    draw = ImageDraw.Draw(image)
+
+    for r, row in enumerate(grid):
+        for c, cell in enumerate(row):
             if cell == 1:
-                # Wall - draw 50% grey checkerboard pattern
-                for py in range(cell_size):
-                    for px in range(cell_size):
-                        # Checkerboard: black if (px + py) is even
-                        if (px + py) % 2 == 0:
-                            draw.point((cell_x + px, cell_y + py), fill=0)  # Black
-                        else:
-                            draw.point((cell_x + px, cell_y + py), fill=1)  # White
-            else:
-                # Path - draw white rectangle (or leave blank)
+                x0 = left + col_starts[c]
+                y0 = top + row_starts[r]
                 draw.rectangle(
-                    [
-                        cell_x,
-                        cell_y,
-                        cell_x + cell_size - 1,
-                        cell_y + cell_size - 1,
-                    ],
-                    fill=1,  # White
-                    outline=None,
+                    [x0, y0, x0 + col_sizes[c] - 1, y0 + row_sizes[r] - 1], fill=0
                 )
 
-    # Entrance and exit markers (arrows) have been removed as requested.
-    # The entrance and exit cells are already drawn as white path cells in the loop above.
+    def arrow_down(col: int, y_top: int) -> None:
+        center = left + col_starts[col] + col_sizes[col] // 2
+        half = min(8, col_sizes[col] // 2 + 2)
+        draw.polygon(
+            [(center - half, y_top), (center + half, y_top), (center, y_top + half + 3)],
+            fill=0,
+        )
 
-            
+    if entrance_x is not None:
+        arrow_down(entrance_x, 4)
+    if exit_x is not None:
+        arrow_down(exit_x, top + maze_h + 4)
+
     return image
 
 
 @register_module(
     type_id="maze",
-    label="Maze Generator",
-    description="Enhanced 61x61 maze with loops and extended dead-ends",
+    label="Maze",
+    description="A maze to solve with a pencil",
     icon="path",
     offline=True,
     category="games",
     config_schema={
         "type": "object",
+        "description": "A new maze every print, to solve with a pencil.",
         "properties": {
              "difficulty": {
                  "type": "string", 
@@ -286,7 +297,6 @@ def draw_maze_image(grid: List[List[int]], cell_size: int = 8) -> Image.Image:
 )
 def format_maze_receipt(printer, config: Dict[str, Any] = None, module_name: str = None):
     """Prints a challenging Maze puzzle."""
-    from app.config import format_print_datetime
     
     # Difficulty mapping
     difficulty = config.get("difficulty", "Hard") if config else "Hard"
@@ -303,20 +313,14 @@ def format_maze_receipt(printer, config: Dict[str, Any] = None, module_name: str
     maze.generate()
     
     # Header
-    printer.print_header(module_name or "MAZE", icon="path")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
-    printer.print_subheader("START ↑  ·  END ↓")
-    printer.print_line()
-    
-    # Print maze as full width
-    # Use printer's width in dots (384 for 58mm thermal printer)
+    print_top(printer, module_name or "MAZE", icon="path", tag=str(difficulty))
+
     printer_width_dots = getattr(printer, 'PRINTER_WIDTH_DOTS', 384)
-    cell_size = printer_width_dots // width
-    
-    # Generate maze image and print using generic image printer
-    maze_image = draw_maze_image(maze.grid, cell_size=cell_size)
+    maze_image = draw_maze_image(
+        maze.grid,
+        width=printer_width_dots,
+        entrance_x=maze.entrance_x,
+        exit_x=maze.exit_x,
+    )
     printer.print_image(maze_image)
-    
-    printer.print_line()
-    printer.print_caption("Find the path!")
+    printer.print_caption("Start at the top arrow and find your way out the bottom.")

@@ -1,16 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ModuleConfig from './ModuleConfig';
 import { useModuleTypes } from '../hooks/useModuleTypes';
-import { commonClasses } from '../design-tokens';
-import CloseButton from './CloseButton';
-import BinIcon from '../assets/BinIcon';
-import { adminAuthFetch } from '../lib/adminAuthFetch';
 import { getModuleValidationErrors } from '../lib/moduleValidation';
+import Icon from './editor/icons';
+import { Field } from './editor/controls';
+import ReceiptPreview from './editor/ReceiptPreview';
+import './editor/editor.css';
 
 const stableSort = (value) => {
-  if (Array.isArray(value)) {
-    return value.map((item) => stableSort(item));
-  }
+  if (Array.isArray(value)) return value.map((item) => stableSort(item));
   if (value && typeof value === 'object') {
     return Object.keys(value)
       .sort()
@@ -24,16 +22,24 @@ const stableSort = (value) => {
 
 const stableSerialize = (value) => JSON.stringify(stableSort(value));
 
+const problemsText = (count) => `${count} ${count === 1 ? 'thing' : 'things'} to fix before this can print`;
 
-const EditModuleModal = ({ moduleId, module, setModule, onClose, onSave, onDelete }) => {
-  const modalMouseDownTarget = useRef(null);
+/**
+ * The module editor. A full-height sheet on phones, a centred panel on desktop.
+ * × saves and closes (so do Escape and a click outside); Delete waits at the bottom of the form.
+ */
+const EditModuleModal = ({ moduleId, module, setModule, onClose, onSave, onDelete, isNew = false }) => {
+  const backdropDown = useRef(false);
+  const scrollRef = useRef(null);
   const initialSnapshotRef = useRef('');
   const trackedModuleIdRef = useRef(null);
   const { moduleTypes } = useModuleTypes();
   const [showValidation, setShowValidation] = useState(false);
+  const [showBanner, setShowBanner] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUserEdited, setHasUserEdited] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
 
   useEffect(() => {
     if (!moduleId || !module) return;
@@ -41,186 +47,188 @@ const EditModuleModal = ({ moduleId, module, setModule, onClose, onSave, onDelet
     trackedModuleIdRef.current = moduleId;
     initialSnapshotRef.current = stableSerialize(module);
     setShowValidation(false);
+    setShowBanner(false);
     setIsSaving(false);
     setHasUserEdited(false);
     setSaveError('');
+    setNameTouched(false);
   }, [moduleId, module]);
 
   useEffect(() => {
     if (!module || hasUserEdited) return;
-    // Some schema widgets normalize defaults on first render; treat that as baseline.
+    // Some widgets normalise values on first render; treat that as the starting point.
     initialSnapshotRef.current = stableSerialize(module);
   }, [module, hasUserEdited]);
 
-  const validationErrors = useMemo(() => getModuleValidationErrors(module), [module]);
-  const validationIssueCount = Object.keys(validationErrors).length;
-  const typeDef = moduleTypes.find((t) => t.id === module?.type);
-  const configDescription = typeDef?.configSchema?.description || '';
+  const open = moduleId !== null && Boolean(module);
 
+  // Keep the page behind still while the editor is open.
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
+  const validationErrors = useMemo(() => getModuleValidationErrors(module), [module]);
+  const issueCount = Object.keys(validationErrors).length;
+  const typeDef = moduleTypes.find((t) => t.id === module?.type);
+  const description = typeDef?.configSchema?.description || typeDef?.description || '';
   const isDirty = stableSerialize(module) !== initialSnapshotRef.current;
 
-  const handleRequestClose = async () => {
-    if (isSaving) return;
-    if (!hasUserEdited || !isDirty) {
-      onClose();
-      return;
-    }
+  useEffect(() => {
+    if (issueCount === 0) setShowBanner(false);
+  }, [issueCount]);
 
-    setShowValidation(true);
+  const markEdited = () => {
+    setHasUserEdited(true);
+    setSaveError('');
+  };
 
-    if (validationIssueCount > 0) {
-      if (!window.confirm('This module has validation errors and cannot be saved yet. Discard your changes and close it?')) {
-        return;
-      }
-      onClose();
-      return;
-    }
-
+  const save = async () => {
+    if (!hasUserEdited || !isDirty) return true;
     try {
       setIsSaving(true);
       setSaveError('');
       const savedModule = await Promise.resolve(onSave(moduleId, module));
       initialSnapshotRef.current = stableSerialize(savedModule || module);
       setHasUserEdited(false);
-      onClose();
+      return true;
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'Failed to save module');
+      setSaveError(error instanceof Error ? error.message : 'Couldn’t save. Try again.');
+      return false;
     } finally {
       setIsSaving(false);
     }
   };
 
-  if (moduleId === null || !module) return null;
+  const showProblems = () => {
+    setShowValidation(true);
+    setShowBanner(true);
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const close = async ({ anyway = false } = {}) => {
+    if (isSaving) return;
+    const changed = hasUserEdited && isDirty;
+    if (!anyway && !showBanner && issueCount > 0 && (changed || isNew)) {
+      showProblems();
+      return;
+    }
+    if (await save()) onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('.rte.full, .ed-full')) return;
+      close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // A link to General settings (Astronomy's location): save, then get out of the way.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onOpenGeneral = () => close({ anyway: true });
+    window.addEventListener('pc1:open-general-settings', onOpenGeneral);
+    return () => window.removeEventListener('pc1:open-general-settings', onOpenGeneral);
+  });
+
+  if (!open) return null;
+
+  const nameError = (showValidation || nameTouched) && validationErrors.name ? validationErrors.name : '';
 
   return (
     <div
-      className={commonClasses.modalBackdrop}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) {
-          modalMouseDownTarget.current = 'backdrop';
-        }
+      className='ed ed-backdrop'
+      onMouseDown={(event) => {
+        backdropDown.current = event.target === event.currentTarget;
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && modalMouseDownTarget.current === 'backdrop') {
-          handleRequestClose();
-        }
-        modalMouseDownTarget.current = null;
-      }}>
-      <div className={commonClasses.modalContent} onClick={(e) => e.stopPropagation()} role='dialog' aria-modal='true' aria-labelledby='edit-module-title'>
-        <div className='flex justify-between items-start mb-6'>
-          <div>
-            <h3 id='edit-module-title' className='text-xl font-bold text-black mb-1 '>Edit Module</h3>
-            <div className={`text-gray-600 text-sm `}>
-              <span className="font-mono">Type: {typeDef?.label}</span>
-            </div>
-            {configDescription ? (
-              <p className="mt-2 text-xs leading-4 text-gray-500 max-w-[40rem]">
-                {configDescription}
-              </p>
+      onClick={(event) => {
+        if (event.target === event.currentTarget && backdropDown.current) close();
+        backdropDown.current = false;
+      }}
+    >
+      <div className='ed-panel' role='dialog' aria-modal='true' aria-labelledby='edit-module-title'>
+        <header className='ed-head'>
+          <span className='ed-icon'>
+            <Icon name={typeDef?.icon} />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <h3 id='edit-module-title' className='ed-title'>
+              {typeDef?.label || 'Module'}
+            </h3>
+            {description ? <p className='ed-desc'>{description}</p> : null}
+          </div>
+          <button type='button' className='ed-x' onClick={() => close()} aria-label='Save and close' title='Save and close'>
+            <Icon name='x' />
+          </button>
+        </header>
+
+        <div className='ed-scroll' ref={scrollRef}>
+          {typeDef && !typeDef.interactive ? <ReceiptPreview module={module} online={!typeDef.offline} /> : null}
+
+          <div className='ed-body'>
+            {saveError ? (
+              <div className='ed-banner' role='alert'>
+                <Icon name='warning' />
+                <span className='t'>{saveError}</span>
+              </div>
             ) : null}
-          </div>
-          <CloseButton
-            onClick={handleRequestClose}
-            ariaLabel='Close edit module dialog'
-          />
-        </div>
 
-        <div className='mb-6'>
-          <div className='mb-2'>
-            <label className={`${commonClasses.label} leading-tight`}>Module Name</label>
-          </div>
-          <input
-            type='text'
-            value={module?.name || ''}
-            onChange={(e) => {
-              setHasUserEdited(true);
-              setSaveError('');
-              setModule((prev) => (prev ? { ...prev, name: e.target.value } : prev));
-            }}
-            className={`${commonClasses.input} ${
-              showValidation && validationErrors.name ? 'border-red-500' : ''
-            }`}
-            aria-invalid={Boolean(showValidation && validationErrors.name)}
-            aria-describedby={showValidation && validationErrors.name ? 'module-name-error' : undefined}
-          />
-          {showValidation && validationErrors.name && (
-            <p id='module-name-error' className='text-xs mt-2' style={{ color: 'var(--color-error)' }}>
-              {validationErrors.name}
-            </p>
-          )}
-        </div>
+            {showBanner && issueCount > 0 ? (
+              <div className='ed-banner' role='alert'>
+                <Icon name='warning' />
+                <span className='t'>{problemsText(issueCount)}</span>
+                <button type='button' className='ed-btn sm' onClick={() => close({ anyway: true })}>
+                  Close anyway
+                </button>
+              </div>
+            ) : null}
 
-        {module && (
-          <div>
+            <Field label='Name' help='Printed at the top of each receipt.' error={nameError} htmlFor='module-name'>
+              {({ errorId }) => (
+                <div className={`inp${nameError ? ' err' : ''}`}>
+                  <input
+                    id='module-name'
+                    type='text'
+                    value={module?.name || ''}
+                    onChange={(event) => {
+                      markEdited();
+                      setModule((prev) => (prev ? { ...prev, name: event.target.value } : prev));
+                    }}
+                    onBlur={() => setNameTouched(true)}
+                    aria-invalid={Boolean(nameError)}
+                    aria-describedby={errorId}
+                    autoComplete='off'
+                  />
+                </div>
+              )}
+            </Field>
+
             <ModuleConfig
               module={module}
-              suppressRootDescription
+              isNew={isNew}
               validationErrors={validationErrors}
               showValidation={showValidation}
-              onUserInteraction={() => {
-                setHasUserEdited(true);
-                setSaveError('');
-              }}
+              onUserInteraction={markEdited}
               updateConfig={(field, value) => {
-                setModule((prev) =>
-                  prev
-                    ? {
-                        ...prev,
-                        config: { ...prev.config, [field]: value },
-                      }
-                    : prev,
-                );
-              }}
-              onRefresh={async () => {
-                // Fetch fresh settings and update the module state
-                try {
-                  const res = await adminAuthFetch('/api/settings');
-                  const data = await res.json();
-                  const freshModule = data.modules?.[moduleId];
-                  if (freshModule) {
-                    setModule(freshModule);
-                    initialSnapshotRef.current = stableSerialize(freshModule);
-                    setShowValidation(false);
-                    setHasUserEdited(false);
-                    setSaveError('');
-                  }
-                } catch (e) {
-                  console.error('Failed to refresh module:', e);
-                }
+                setModule((prev) => (prev ? { ...prev, config: { ...prev.config, [field]: value } } : prev));
               }}
             />
           </div>
-        )}
 
-        {saveError ? (
-          <div className='mt-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700'>
-            {saveError}
-          </div>
-        ) : null}
-
-        <div className='-mx-4 sm:-mx-6 mt-6 px-4 sm:px-6 py-4 border-t-2 border-gray-300 bg-bg-card flex items-center justify-between gap-3'>
-          <div className='flex items-center'>
-            <button
-              type='button'
-              onClick={() => onDelete(moduleId)}
-              disabled={isSaving}
-              className='px-1 py-1 bg-transparent border-0 rounded-lg transition-all cursor-pointer flex items-center gap-2'
-              style={{ color: 'var(--color-error-light)' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = 'var(--color-error)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'var(--color-error-light)';
-              }}>
-              <BinIcon className='w-4 h-4' />
-              Delete Module
+          <div className='ed-del-row'>
+            <button type='button' className='ed-btn sm del' onClick={() => onDelete(moduleId)} disabled={isSaving}>
+              <Icon name='trash' />
+              Delete module
             </button>
           </div>
-          {isSaving && (
-            <div className='text-xs text-right' style={{ color: 'var(--color-text-muted)' }}>
-              Saving changes...
-            </div>
-          )}
         </div>
       </div>
     </div>

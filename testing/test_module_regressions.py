@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 from app.modules import calendar as calendar_module
 from app.modules import history as history_module
@@ -48,8 +49,18 @@ class _WeatherPrinter:
     def print_text(self, text, *args, **kwargs):  # noqa: ARG002
         self.lines.append(str(text))
 
+    def print_list_item(self, text, *, label="", **_kwargs):
+        self.lines.append(f"{label.strip()} {text}")
+
     def print_image(self, _image):
         self.lines.append("[image]")
+
+    def print_block(self, render, space_after=0, text=""):  # noqa: ARG002
+        render(self.PRINTER_WIDTH_DOTS)
+        self.lines.extend(str(text).split("\n") if text else ["[drawing]"])
+
+    def print_space(self, _dots):
+        return None
 
     def _get_font(self, _name):
         return None
@@ -154,7 +165,7 @@ def test_calendar_day_view_labels_today_using_configured_local_date(monkeypatch)
 
     calendar_module._print_calendar_day_view(printer, [target_date], events)
 
-    assert "TODAY (05/12)" in printer.lines
+    assert "TODAY \u00b7 MAY 12" in printer.lines
 
 
 def test_get_weather_retries_then_returns_unavailable_without_placeholder_rows(monkeypatch):
@@ -211,10 +222,45 @@ def test_format_weather_receipt_prints_unavailable_message(monkeypatch):
     weather_module.format_weather_receipt(printer, {}, "WEATHER")
     output = "\n".join(printer.lines)
 
-    assert "Forecast unavailable." in output
-    assert "Could not load fresh weather data." in output
-    assert "request timed out" in output
+    assert "Can't reach the weather service right now." in output
     assert "5-DAY FORECAST" not in output
+
+
+def test_format_weather_receipt_prints_last_good_forecast_when_offline(monkeypatch):
+    weather_module.clear_weather_cache()
+    from app import last_good
+
+    saved = {
+        "ok": True,
+        "current": 61,
+        "condition": "Clear",
+        "high": 66,
+        "low": 50,
+        "city": "Worcester",
+        "forecast": [],
+        "hourly_forecast": [],
+        "temperature_unit": "fahrenheit",
+    }
+    last_good.save(weather_module._last_good_key({}), saved)
+    monkeypatch.setattr(
+        weather_module,
+        "get_weather",
+        lambda _config=None, module_id=None: {
+            "ok": False,
+            "city": "Worcester",
+            "error": "request timed out",
+            "temperature_unit": "fahrenheit",
+            "forecast": [],
+            "hourly_forecast": [],
+        },
+    )
+
+    printer = _WeatherPrinter()
+    weather_module.format_weather_receipt(printer, {}, "WEATHER")
+    output = "\n".join(printer.lines)
+
+    assert "Offline \u00b7 as of" in output
+    assert "Can't reach" not in output
 
 
 def test_prefetch_weather_uses_longer_timeout_and_populates_cache(monkeypatch):
@@ -400,15 +446,14 @@ def test_format_weather_receipt_scheduled_uses_cached_weather(monkeypatch):
         "get_weather",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("live weather should not be fetched")),
     )
-    monkeypatch.setattr(weather_module, "draw_current_conditions_panel", lambda *_args, **_kwargs: object())
     monkeypatch.setattr(weather_module, "_build_24_hour_summary", lambda *_args, **_kwargs: "Mild and clear.")
     captured = {}
 
-    def fake_draw_hourly_forecast_image(hourly_forecast, *_args, **_kwargs):
+    def fake_draw_hourly_chart(hourly_forecast, *_args, **_kwargs):
         captured["hourly_forecast"] = hourly_forecast
         return object()
 
-    monkeypatch.setattr(weather_module, "draw_hourly_forecast_image", fake_draw_hourly_forecast_image)
+    monkeypatch.setattr(weather_module, "draw_hourly_chart", fake_draw_hourly_chart)
     monkeypatch.setattr(weather_module, "current_datetime", lambda: reference_time)
 
     printer = _WeatherPrinter()
@@ -451,3 +496,109 @@ def test_get_rss_articles_keeps_total_receipt_length_capped(monkeypatch):
     )
 
     assert len(articles) == 10
+
+
+def test_weather_sections_can_be_switched_off(monkeypatch):
+    weather_module.clear_weather_cache()
+    monkeypatch.setattr(
+        weather_module,
+        "get_weather",
+        lambda _config=None, module_id=None: {
+            "ok": True,
+            "current": 61,
+            "condition": "Clear",
+            "high": 66,
+            "low": 50,
+            "city": "Worcester",
+            "forecast": [{"day": "Wed", "date_iso": "2099-01-01", "high": 60, "low": 40, "condition": "Clear"}],
+            "hourly_forecast": [{"time": "1 PM", "temperature": 61, "condition": "Clear"}],
+            "temperature_unit": "fahrenheit",
+        },
+    )
+    monkeypatch.setattr(weather_module, "_build_24_hour_summary", lambda *_a, **_k: "Mild and clear.")
+
+    printer = _WeatherPrinter()
+    weather_module.format_weather_receipt(
+        printer, {"show_summary": False, "show_hourly": False}, "WEATHER"
+    )
+    output = "\n".join(printer.lines)
+
+    assert "61°" in output
+    assert "Mild and clear." not in output
+    assert "NEXT 24 HOURS" not in output
+    assert "NEXT 5 DAYS" in output
+
+
+def test_daily_forecast_starts_tomorrow_in_the_evening():
+    forecast = [
+        {"date_iso": "2026-12-08", "high": 50},
+        {"date_iso": "2026-12-09", "high": 49},
+    ]
+    morning = weather_module.visible_daily_forecast(forecast, datetime(2026, 12, 8, 9, 0))
+    evening = weather_module.visible_daily_forecast(forecast, datetime(2026, 12, 8, 19, 0))
+
+    assert [d["date_iso"] for d in morning] == ["2026-12-08", "2026-12-09"]
+    assert [d["date_iso"] for d in evening] == ["2026-12-09"]
+
+
+def test_rss_sources_come_before_own_feeds_without_duplicates():
+    bbc = rss_module.RSS_PRESETS["bbc_news"]
+    assert rss_module.selected_sources({}) == []
+    assert rss_module.selected_sources(
+        {
+            "sources": ["bbc_news", "not-a-source"],
+            "rss_feeds": [" https://example.com/feed ", "", bbc["url"]],
+        }
+    ) == [("BBC News", bbc["url"]), (None, "https://example.com/feed")]
+
+
+def test_rss_receipt_groups_stories_and_names_failed_sources(monkeypatch):
+    good = rss_module.RSS_PRESETS["good_news"]["url"]
+
+    def fake_fetch(url):
+        if url != good:
+            return None
+        return SimpleNamespace(
+            feed={"title": "Ignored"},
+            entries=[
+                {"title": "Puppy finds home", "summary": "Hooray.", "link": "https://e/1?utm=x"},
+                {"title": "Town plants trees", "summary": "Shade!", "link": "https://e/2"},
+            ],
+        )
+
+    monkeypatch.setattr(rss_module, "fetch_feed", fake_fetch)
+    printer = _WeatherPrinter()
+    rss_module.format_rss_receipt(
+        printer, {"sources": ["good_news", "bbc_news"], "num_articles": 2, "show_qr": False}
+    )
+
+    lines = printer.lines
+    assert lines.count("GOOD NEWS NETWORK") == 1
+    assert "BBC NEWS" not in lines
+    assert "1. Puppy finds home" in lines
+    assert "2. Town plants trees" in lines
+    assert not any("https://e/" in line for line in lines)  # no QR codes
+    assert "Couldn't load BBC News this time." in lines
+
+
+def test_rss_without_sources_asks_to_set_up():
+    printer = _WeatherPrinter()
+    rss_module.format_rss_receipt(printer, {"sources": [], "rss_feeds": []})
+    assert "Add a news source or feed to get started." in printer.lines
+    assert not any(line.startswith("1. ") for line in printer.lines)
+
+
+def test_rss_clean_text_keeps_accents():
+    assert rss_module.clean_text("<p>Pokémon café “news”</p>") == "Pokémon café “news”"
+
+
+def test_rss_drops_summary_that_repeats_the_headline():
+    from app.modules.rss import _story_summary
+
+    page_chrome = {
+        "title": "APOD: 2026 December 9 - Gaia Discovers Exoplanets",
+        "summary": "APOD Science APOD APOD: 2026 December 9 - Gaia Discovers Exoplanets Today's APOD Archive",
+    }
+    assert _story_summary(page_chrome) == ""
+    story = {"title": "Otters return to the river", "summary": "Volunteers counted twelve pups this spring."}
+    assert _story_summary(story) == "Volunteers counted twelve pups this spring."

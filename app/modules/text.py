@@ -1,24 +1,27 @@
 from typing import Any, Dict, List
-from app.config import TextConfig, format_print_datetime
+from app.config import TextConfig
 from app.drivers.printer_mock import PrinterDriver
 from app.module_registry import register_module
+from app import receipt
+from app.receipt import print_top
 
 DEFAULT_CONTENT_DOC = {"type": "doc", "content": [{"type": "paragraph"}]}
 
 
 @register_module(
     type_id="text",
-    label="Text / Note",
-    description="Print custom rich text notes",
-    icon="note",
+    label="Note",
+    description="A note or checklist you write here",
+    icon="note-pencil",
     offline=True,
     category="utilities",
     config_schema={
         "type": "object",
+        "description": "A note or checklist you write here.",
         "properties": {
             "content_doc": {
                 "type": "object",
-                "title": "Content",
+                "title": "Note",
                 "default": DEFAULT_CONTENT_DOC,
             }
         },
@@ -26,16 +29,14 @@ DEFAULT_CONTENT_DOC = {"type": "doc", "content": [{"type": "paragraph"}]}
     ui_schema={
         "content_doc": {
             "ui:widget": "richtext",
-            "ui:placeholder": "Enter text to print...",
+            "ui:placeholder": "Write a note, a list or a checklist…",
         }
     },
 )
 def format_text_receipt(printer: PrinterDriver, config: TextConfig, module_name: str = None):
     """Prints a static text note from a TipTap JSON document."""
     header_label = module_name or "NOTE"
-    printer.print_header(header_label, icon="note")
-    printer.print_caption(format_print_datetime())
-    printer.print_line()
+    print_top(printer, header_label, icon="note-pencil")
     
     print_rich_doc(printer, config.content_doc)
 
@@ -80,9 +81,25 @@ def _doc_has_visible_content(node: Any) -> bool:
     return any(_doc_has_visible_content(child) for child in children)
 
 
+BLOCK_SPACE = 8  # between blocks of different kinds, such as a paragraph and a list
+
+
+def _block_group(node: Any) -> str:
+    kind = node.get("type") if isinstance(node, dict) else ""
+    if kind in ("bulletList", "orderedList", "taskList"):
+        return "list"
+    return kind or ""
+
+
 def _print_rich_doc(printer: PrinterDriver, doc: Dict[str, Any]):
+    previous = ""
     for node in doc.get("content", []):
+        group = _block_group(node)
+        if previous and group != "horizontalRule" and previous != "horizontalRule":
+            if group != previous or group == "heading":
+                receipt.space(printer, BLOCK_SPACE)
         _print_block_node(printer, node, indent="")
+        previous = group
 
 
 def _print_block_node(printer: PrinterDriver, node: Dict[str, Any], indent: str = ""):
@@ -94,7 +111,11 @@ def _print_block_node(printer: PrinterDriver, node: Dict[str, Any], indent: str 
     if node_type == "heading":
         heading_text = _extract_plain_text(node).strip()
         if heading_text:
-            _print_multiline(printer, f"{indent}{heading_text}", style="bold_lg")
+            if indent:
+                _print_multiline(printer, f"{indent}{heading_text}", style="bold")
+            else:
+                level = (node.get("attrs") or {}).get("level") or 2
+                receipt.print_headline(printer, heading_text, size=24 if level <= 1 else 22, space_after=2)
         return
 
     if node_type == "paragraph":
@@ -104,7 +125,7 @@ def _print_block_node(printer: PrinterDriver, node: Dict[str, Any], indent: str 
         return
 
     if node_type == "horizontalRule":
-        printer.print_line()
+        receipt.print_divider(printer)
         return
 
     if node_type == "bulletList":
@@ -125,9 +146,16 @@ def _print_block_node(printer: PrinterDriver, node: Dict[str, Any], indent: str 
         _print_multiline(printer, f"{indent}{fallback_text}", style="regular")
 
 
+LIST_CHILD_INDENT = "    "
+
+
+def _list_level(indent: str) -> int:
+    return len(indent) // len(LIST_CHILD_INDENT)
+
+
 def _print_unordered_list(printer: PrinterDriver, node: Dict[str, Any], indent: str):
     for item in node.get("content", []):
-        _print_list_item(printer, item, prefix=f"{indent}• ", child_indent=f"{indent}  ")
+        _print_list_item(printer, item, indent, marker="bullet")
 
 
 def _print_ordered_list(printer: PrinterDriver, node: Dict[str, Any], indent: str):
@@ -139,7 +167,7 @@ def _print_ordered_list(printer: PrinterDriver, node: Dict[str, Any], indent: st
         index = 1
 
     for item in node.get("content", []):
-        _print_list_item(printer, item, prefix=f"{indent}{index}. ", child_indent=f"{indent}   ")
+        _print_list_item(printer, item, indent, marker="number", label=f"{index}.")
         index += 1
 
 
@@ -148,17 +176,19 @@ def _print_task_list(printer: PrinterDriver, node: Dict[str, Any], indent: str):
         if not isinstance(item, dict):
             continue
         attrs = item.get("attrs") or {}
-        checked = bool(attrs.get("checked"))
-        checkbox = "[x]" if checked else "[ ]"
-        _print_list_item(printer, item, prefix=f"{indent}{checkbox} ", child_indent=f"{indent}    ")
+        _print_list_item(printer, item, indent, marker="checkbox", checked=bool(attrs.get("checked")))
 
 
 def _print_list_item(
     printer: PrinterDriver,
     item: Dict[str, Any],
-    prefix: str,
-    child_indent: str,
+    indent: str,
+    *,
+    marker: str,
+    label: str = "",
+    checked: bool = False,
 ):
+    """Print one list item with the printer's hanging indent and drawn markers."""
     if not isinstance(item, dict):
         return
 
@@ -166,35 +196,33 @@ def _print_list_item(
     if not isinstance(children, list):
         children = []
 
-    printed_primary = False
+    text = ""
+    style = "regular"
     deferred_nodes: List[Dict[str, Any]] = []
+    printed_primary = False
 
     for child in children:
         if not isinstance(child, dict):
             continue
-
         child_type = child.get("type")
-        if child_type in {"bulletList", "orderedList", "taskList"}:
-            deferred_nodes.append(child)
-            continue
-
         if not printed_primary and child_type in {"paragraph", "heading"}:
             text = _extract_plain_text(child).strip()
             style = "bold" if child_type == "heading" else _infer_paragraph_style(child)
-            if text:
-                _print_multiline(printer, f"{prefix}{text}", style=style)
-            else:
-                _print_multiline(printer, prefix.rstrip(), style="regular")
             printed_primary = True
             continue
-
         deferred_nodes.append(child)
 
-    if not printed_primary:
-        _print_multiline(printer, prefix.rstrip(), style="regular")
+    printer.print_list_item(
+        text,
+        marker=marker,
+        label=label,
+        checked=checked,
+        level=_list_level(indent),
+        style=style,
+    )
 
     for node in deferred_nodes:
-        _print_block_node(printer, node, indent=child_indent)
+        _print_block_node(printer, node, indent=indent + LIST_CHILD_INDENT)
 
 
 def _print_multiline(
