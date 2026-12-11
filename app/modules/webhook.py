@@ -141,10 +141,23 @@ class SavedReply:
 
 
 def _reply_key(action: WebhookConfig) -> str:
-    """One saved answer per address, method and body: change any of them and the
-    preview waits for a new fetch instead of showing another address's answer."""
-    source = "\n".join(((action.method or "GET").upper(), action.url or "", action.body or ""))
-    return "webhook-" + hashlib.sha1(source.encode("utf-8")).hexdigest()[:16]
+    """One saved answer per request: address, method, body, headers and sign-in.
+
+    Change any of them (a new API key, another account) and the preview waits for a new
+    fetch instead of showing an answer meant for a different request.
+    """
+    source = json.dumps(
+        [
+            (action.method or "GET").upper(),
+            action.url or "",
+            action.body or "",
+            sorted((str(k).lower(), str(v)) for k, v in (action.headers or {}).items()),
+            (action.auth_type or "none").lower(),
+            action.auth_username or "",
+            action.auth_password or "",
+        ]
+    )
+    return "webhook-" + hashlib.sha256(source.encode("utf-8")).hexdigest()[:24]
 
 
 def remember_reply(action: WebhookConfig, response) -> None:
@@ -161,8 +174,10 @@ def remember_reply(action: WebhookConfig, response) -> None:
             small.save(out, format="PNG", optimize=True)
             content_type, content = "image/png", out.getvalue()
         else:
+            if len(response.text) > MAX_SAVED_TEXT_CHARS:
+                return  # cut short, JSON wouldn't parse: the preview asks for a fetch instead
             content_type = _response_content_type(response) or "text/plain"
-            content = response.text[:MAX_SAVED_TEXT_CHARS].encode("utf-8")
+            content = response.text.encode("utf-8")
     except Exception:
         logger.warning("Could not keep the webhook answer for previews", exc_info=True)
         return

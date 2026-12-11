@@ -1194,8 +1194,6 @@ def test_scheduler_loop_uses_configured_local_time(monkeypatch):
 
 def test_update_settings_reports_timezone_sync_failure_without_blocking_save(monkeypatch):
     base_settings = main_module.Settings()
-    new_settings = base_settings.model_copy(deep=True)
-    new_settings.timezone = "Europe/Paris"
 
     monkeypatch.setattr(main_module, "settings", base_settings)
     monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
@@ -1212,7 +1210,7 @@ def test_update_settings_reports_timezone_sync_failure_without_blocking_save(mon
         },
     )
 
-    response = asyncio.run(main_module.update_settings(new_settings, BackgroundTasks()))
+    response = asyncio.run(main_module.patch_settings({"timezone": "Europe/Paris"}, BackgroundTasks()))
 
     assert response["config"].timezone == "Europe/Paris"
     assert response["timezone_sync"]["status"] == "failed"
@@ -1238,6 +1236,67 @@ def test_update_settings_refuses_a_save_that_drops_every_module(monkeypatch):
     assert main_module.settings is base_settings
     assert tasks.tasks == []
     assert saved == []
+
+
+def test_patch_settings_keeps_modules_added_since_the_page_loaded(monkeypatch):
+    """Tab A loads, tab B adds a module, tab A changes the theme: the module stays."""
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    newer = ModuleInstance(id="added-in-tab-b", type="quotes", name="New")
+    base_settings.modules[newer.id] = newer
+
+    response = asyncio.run(main_module.patch_settings({"theme": "dark"}, BackgroundTasks()))
+
+    assert response["config"].theme == "dark"
+    assert "added-in-tab-b" in main_module.settings.modules
+    assert main_module.settings.channels == base_settings.channels
+
+
+def test_patch_settings_refuses_modules_and_channels(monkeypatch):
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    for field in ("modules", "channels"):
+        with pytest.raises(HTTPException) as excinfo:
+            asyncio.run(main_module.patch_settings({field: {}}, BackgroundTasks()))
+        assert excinfo.value.status_code == 400
+
+
+def test_full_settings_save_must_include_modules_and_channels(monkeypatch):
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(main_module.update_settings(main_module.Settings(theme="dark"), BackgroundTasks()))
+    assert excinfo.value.status_code == 422
+    assert main_module.settings is base_settings
+
+
+def test_swap_channels_uses_the_current_channels(monkeypatch):
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    first = base_settings.channels[1].model_copy(deep=True)
+    second = base_settings.channels[2].model_copy(deep=True)
+
+    asyncio.run(main_module.swap_channels({"first": 1, "second": 2}, BackgroundTasks()))
+
+    assert main_module.settings.channels[1] == second
+    assert main_module.settings.channels[2] == first
+    with pytest.raises(HTTPException):
+        asyncio.run(main_module.swap_channels({"first": 1, "second": 1}, BackgroundTasks()))
+
+
+def test_import_refuses_a_file_without_modules_and_channels(monkeypatch):
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+
+    class _Request:
+        async def body(self):
+            return b'{"theme": "dark"}'
+
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(main_module.import_settings(_Request(), BackgroundTasks()))
+    assert excinfo.value.status_code == 400
+    assert main_module.settings is base_settings
 
 
 def test_update_settings_still_saves_when_there_were_no_modules(monkeypatch):

@@ -139,6 +139,8 @@ function App() {
     fetchWifiStatus();
 
     const handleAuthRequired = (event) => {
+      // Lock the editor until a fresh load after signing in again.
+      setSettingsLoaded(false);
       setAuthInfo((prev) => ({ ...(prev || {}), authenticated: false, login_required: true }));
       setAuthError(event?.detail?.message || 'Your session expired. Enter the Device Password again.');
     };
@@ -161,10 +163,12 @@ function App() {
     setAuthError('');
     try {
       const auth = await loginAdminSession(password, remember);
+      setLoading(true); // "Loading settings…" rather than a stale editor or the retry screen
       setAuthInfo({ ...(auth || {}), authenticated: true, login_required: true });
       await loadProtectedData();
       setLoading(false);
     } catch (err) {
+      setLoading(false);
       console.error('Error authenticating:', err);
       setAuthError(err.message || 'Failed to unlock settings');
     } finally {
@@ -316,33 +320,37 @@ function App() {
     // Optimistic update
     setSettings((prev) => ({ ...prev, ...updates }));
 
-    try {
-      const settingsToSave = {
-        ...settings, // Include all existing settings
-        channels: settings.channels || {},
-        modules: modules, // Include current modules
-        ...updates, // Overwrite with new values
-      };
-
-      console.log('Auto-saving settings:', updates);
-
-      const response = await adminAuthFetch('/api/settings', {
-        method: 'POST',
+    // Send only the changed fields. Sending the whole page's copy would write back
+    // modules and channels as this page last saw them, undoing newer changes.
+    await applyServerSettings(
+      adminAuthFetch('/api/settings', {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settingsToSave),
-      });
+        body: JSON.stringify(updates),
+      }),
+    );
+  };
 
-      if (!response.ok) {
-        throw new Error('Failed to save settings');
-      }
-
+  // Take the server's answer to a settings change as the truth. If the change failed,
+  // reload so the page doesn't keep showing an optimistic edit that never saved.
+  const applyServerSettings = async (request) => {
+    try {
+      const response = await request;
+      if (!response.ok) throw new Error('Failed to save settings');
       const data = await response.json();
       if (data?.config) {
         setSettings(data.config);
+        setModules(data.config.modules || {});
       }
     } catch (err) {
-      console.error('Error auto-saving settings:', err);
-      setStatus({ type: 'error', message: 'Failed to save settings automatically.' });
+      console.error('Error saving settings:', err);
+      setStatus({ type: 'error', message: 'Couldn’t save that change. Showing the saved settings.' });
+      try {
+        await loadProtectedData();
+      } catch (reloadErr) {
+        console.error('Error reloading settings:', reloadErr);
+        setSettingsLoaded(false);
+      }
     }
   };
 
@@ -750,17 +758,24 @@ function App() {
     reorderChannelModules(position, moduleOrders, { optimistic: true });
   };
 
-  const swapChannels = (pos1, pos2) => {
-    const channel1 = settings.channels[pos1];
-    const channel2 = settings.channels[pos2];
-
-    const newChannels = {
-      ...settings.channels,
-      [pos1]: channel2 || { modules: [] },
-      [pos2]: channel1 || { modules: [] },
-    };
-
-    saveGlobalSettings({ channels: newChannels });
+  const swapChannels = async (pos1, pos2) => {
+    if (!settingsLoaded) return;
+    // Optimistic swap; PC-1 swaps its own current channels, not this page's copy.
+    setSettings((prev) => ({
+      ...prev,
+      channels: {
+        ...prev.channels,
+        [pos1]: prev.channels[pos2] || { modules: [] },
+        [pos2]: prev.channels[pos1] || { modules: [] },
+      },
+    }));
+    await applyServerSettings(
+      adminAuthFetch('/api/channels/swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ first: Number(pos1), second: Number(pos2) }),
+      }),
+    );
   };
 
   const triggerAPMode = async () => {

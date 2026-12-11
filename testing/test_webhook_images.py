@@ -246,3 +246,33 @@ def test_webhook_prints_transparent_areas_as_white_paper():
     clear = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
     prepared = webhook._prepare_image_for_print(clear)
     assert prepared.getextrema() == (255, 255)
+
+
+def test_saved_replies_are_kept_apart_by_headers_and_sign_in():
+    plain = WebhookConfig(url="https://example.test/me")
+    keys = {
+        webhook._reply_key(plain),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", headers={"Authorization": "Bearer a"})),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", headers={"Authorization": "Bearer b"})),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", auth_type="basic", auth_username="x", auth_password="1")),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", auth_type="basic", auth_username="x", auth_password="2")),
+    }
+    assert len(keys) == 5
+    assert webhook._reply_key(plain) == webhook._reply_key(WebhookConfig(url="https://example.test/me"))
+
+
+def test_try_it_counts_zero_and_false_as_values(monkeypatch):
+    class _JsonResponse:
+        status_code = 200
+        headers = {"content-type": "application/json"}
+        text = '{"count": 0, "open": false}'
+        content = text.encode()
+
+        def json(self):
+            return {"count": 0, "open": False}
+
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _JsonResponse())  # noqa: ARG005
+    for path, shown in (("count", "0"), ("open", "False")):
+        result = main_module._preview_webhook_sync({"url": "https://example.test/x", "json_path": path})
+        assert result["success"] is True
+        assert result["content"] == shown
