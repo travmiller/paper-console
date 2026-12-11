@@ -1368,6 +1368,68 @@ def test_deleting_a_webhook_module_forgets_its_saved_answer(monkeypatch):
     assert last_good.load(key) is None
 
 
+def test_a_shared_webhook_answer_stays_while_another_module_uses_it(monkeypatch):
+    from app.modules import webhook as webhook_module
+    from app import last_good
+
+    base_settings = main_module.Settings()
+    config = {"url": "https://example.test/cam.png"}
+    for module_id, path in (("one", "a"), ("two", "b")):
+        base_settings.modules[module_id] = ModuleInstance(
+            id=module_id, type="webhook", config={**config, "json_path": path}
+        )
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    key = webhook_module._reply_key(webhook_module.WebhookConfig(**config))
+    last_good.save(key, {"content_type": "text/plain", "content": ""})
+
+    asyncio.run(main_module.delete_module("one", BackgroundTasks()))
+    assert last_good.load(key)
+
+    asyncio.run(main_module.delete_module("two", BackgroundTasks()))
+    assert last_good.load(key) is None
+
+
+def test_a_cancelled_change_keeps_the_lock_until_its_write_ends(monkeypatch):
+    """A cancelled request's write can't overtake a later change on disk."""
+    import threading
+
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    release_first = threading.Event()
+    written = []
+
+    def slow_then_fast(new_settings):
+        if not written:
+            release_first.wait(5)
+        written.append(new_settings.max_print_lines)
+
+    monkeypatch.setattr(main_module, "save_config", slow_then_fast)
+
+    async def scenario():
+        main_module.config_lock = asyncio.Lock()  # bound to this test's loop
+        first = asyncio.create_task(main_module.patch_settings({"max_print_lines": 1}, BackgroundTasks()))
+        await asyncio.sleep(0.05)
+        first.cancel()
+        second = asyncio.create_task(main_module.patch_settings({"max_print_lines": 2}, BackgroundTasks()))
+        await asyncio.sleep(0.05)
+        assert written == []  # the second change waits for the first write
+        release_first.set()
+        await second
+        try:
+            await first
+        except asyncio.CancelledError:
+            pass
+
+    original_lock = main_module.config_lock
+    try:
+        asyncio.run(scenario())
+    finally:
+        main_module.config_lock = original_lock
+
+    assert written == [1, 2]
+    assert main_module.settings.max_print_lines == 2
+
+
 def test_update_settings_still_saves_when_there_were_no_modules(monkeypatch):
     base_settings = main_module.Settings(modules={}, channels={})
     monkeypatch.setattr(main_module, "settings", base_settings)

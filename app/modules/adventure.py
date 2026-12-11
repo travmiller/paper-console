@@ -73,23 +73,33 @@ SAVES_DIR = PROJECT_ROOT / "adventure_saves"
 LEGACY_SAVES_DIR = PROJECT_ROOT / "app" / "data" / "adventure_saves"
 
 
-def migrate_legacy_saves() -> None:
+def migrate_legacy_saves() -> bool:
     """Move every save still in app/data/ to the project root, before an update can
-    replace app/ and take them with it. A newer save already at the root wins."""
+    replace app/ and take them with it. A save already at the root wins: only this
+    build and later write there, so it's the newer one.
+
+    Returns False if any save couldn't be moved (it is left where it was).
+    """
     if not LEGACY_SAVES_DIR.is_dir():
-        return
+        return True
+    ok = True
     try:
         SAVES_DIR.mkdir(parents=True, exist_ok=True)
-        for legacy in LEGACY_SAVES_DIR.glob("*.json"):
-            target = SAVES_DIR / legacy.name
-            if target.exists():
-                continue
-            try:
-                legacy.replace(target)
-            except OSError:
-                shutil.copy2(legacy, target)
+        legacy_saves = list(LEGACY_SAVES_DIR.glob("*.json"))
     except Exception:
         logger.warning("Could not move old adventure saves", exc_info=True)
+        return False
+    for legacy in legacy_saves:
+        target = SAVES_DIR / legacy.name
+        if target.exists():
+            continue
+        try:
+            shutil.copy2(legacy, target)
+            legacy.unlink()
+        except Exception:
+            logger.warning("Could not move adventure save %s", legacy, exc_info=True)
+            ok = False
+    return ok
 
 
 def _get_state_path(module_id: str) -> Path:

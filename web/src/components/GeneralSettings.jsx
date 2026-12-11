@@ -15,6 +15,7 @@ const GeneralSettings = ({
   triggerAPMode,
   wifiStatus,
   onConfigImported,
+  changeFetch,
 }) => {
   const inputClass = 'w-full p-3 text-base border-2 border-gray-300 rounded-lg focus:outline-none box-border';
   const labelClass = 'block mb-2 text-sm text-black font-bold';
@@ -327,7 +328,7 @@ const GeneralSettings = ({
     try {
       const fileText = await file.text();
 
-      const response = await adminAuthFetch('/api/settings/import', {
+      const response = await (changeFetch || adminAuthFetch)('/api/settings/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: fileText,
@@ -736,8 +737,8 @@ const GeneralSettings = ({
 
           {updateStatus && !installingUpdate && (
             <div className={`mb-4 p-3 rounded-lg text-sm ${
-              updateStatus.up_to_date 
-                ? 'bg-gray-100 text-black' 
+              updateStatus.up_to_date
+                ? 'bg-gray-100 text-black'
                 : 'bg-white text-black border-2 border-gray-300 border-dashed'
             }`}>
               <div className='font-bold mb-1'>{updateStatus.message}</div>
@@ -746,7 +747,7 @@ const GeneralSettings = ({
                   <>Current version: <span className='font-mono'>{updateStatus.current_version || 'unknown'}</span></>
                 ) : (
                   <>
-                    Current: <span className='font-mono'>{updateStatus.current_version || 'unknown'}</span> → 
+                    Current: <span className='font-mono'>{updateStatus.current_version || 'unknown'}</span> →
                     Latest: <span className='font-mono'>{updateStatus.latest_version || 'unknown'}</span>
                     {updateStatus.commits_behind > 0 && (
                       <> ({updateStatus.commits_behind} {updateStatus.commits_behind === 1 ? 'update' : 'updates'})</>
@@ -810,7 +811,7 @@ const GeneralSettings = ({
                 <span className='text-xs text-gray-600 font-mono'>{updateProgress.progress}%</span>
               </div>
               <div className='w-full bg-gray-200 rounded-full h-2.5 overflow-hidden'>
-                <div 
+                <div
                   className='bg-black h-2.5 rounded-full transition-all duration-300 ease-out'
                   style={{ width: `${updateProgress.progress}%` }}
                 />
@@ -912,11 +913,11 @@ const GeneralSettings = ({
           {/* Universal Location Search Component */}
           <div className='mb-4'>
             <label className='block mb-2 text-sm text-black font-bold'>Set Location</label>
-            <LocationSearch 
-              value={settings} 
+            <LocationSearch
+              value={settings}
               onChange={({ city_name, state, latitude, longitude, timezone }) =>
                 saveGlobalSettings({ city_name, state, latitude, longitude, timezone })
-              } 
+              }
             />
           </div>
         </div>

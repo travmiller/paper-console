@@ -74,10 +74,29 @@ function App() {
   };
   const isCurrent = (generation) => generation === snapshotGeneration.current;
 
-  // Every request that changes settings, modules or channels goes through here.
-  const changeFetch = (url, options) => {
+  // Every request that changes settings, modules or channels goes through here. If one
+  // fails, reload what PC-1 saved, so the page never keeps an edit that didn't happen.
+  const changeFetch = async (url, options) => {
     nextGeneration();
-    return adminAuthFetch(url, options);
+    try {
+      const response = await adminAuthFetch(url, options);
+      if (!response.ok) reloadSaved();
+      return response;
+    } catch (err) {
+      reloadSaved();
+      throw err;
+    }
+  };
+
+  // Show the settings PC-1 has saved. Starts a new generation, so any older response
+  // still on its way is ignored.
+  const reloadSaved = async () => {
+    try {
+      await loadProtectedData();
+    } catch (err) {
+      console.error('Error reloading settings:', err);
+      setSettingsLoaded(false);
+    }
   };
 
   const loadProtectedData = async () => {
@@ -366,23 +385,19 @@ function App() {
         setModules(data.config.modules || {});
       }
     } catch (err) {
+      // changeFetch has already reloaded the saved settings.
       console.error('Error saving settings:', err);
       setStatus({ type: 'error', message: 'Couldn’t save that change. Showing the saved settings.' });
-      try {
-        await loadProtectedData();
-      } catch (reloadErr) {
-        console.error('Error reloading settings:', reloadErr);
-        setSettingsLoaded(false);
-      }
     }
   };
 
-  const applyImportedConfig = (config, message = 'Configuration imported successfully!') => {
+  // After an import or reset, show what PC-1 saved rather than the response, so an
+  // older response still on its way can't replace it.
+  const applyImportedConfig = async (config, message = 'Configuration imported successfully!') => {
     if (!config) {
       return;
     }
-    setSettings(config);
-    setModules(config.modules || {});
+    await reloadSaved();
     setStatus({ type: 'success', message });
     setTimeout(() => setStatus({ type: '', message: '' }), 4000);
   };
@@ -955,6 +970,7 @@ function App() {
               triggerAPMode={triggerAPMode}
               wifiStatus={wifiStatus}
               onConfigImported={applyImportedConfig}
+              changeFetch={changeFetch}
             />
             <div className='mt-8 flex items-center justify-between'>
               {/* GitHub Link */}
@@ -968,7 +984,7 @@ function App() {
               </a>
 
               {/* Reset Button */}
-              <ResetSettingsButton setSettings={setSettings} setModules={setModules} setStatus={setStatus} />
+              <ResetSettingsButton changeFetch={changeFetch} onReset={reloadSaved} setStatus={setStatus} />
             </div>
             </>
           )}

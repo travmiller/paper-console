@@ -193,10 +193,18 @@ def remember_reply(action: WebhookConfig, response) -> None:
         last_good.prune(REPLY_KEY_PREFIX, REPLY_MAX_AGE)  # answers for old addresses or keys
 
 
-def forget_reply(config: dict) -> None:
-    """Delete the saved answer for a webhook module's request (when the module goes)."""
+def forget_reply(config: dict, keep_for=()) -> None:
+    """Delete the saved answer for a webhook module's request (when the module goes),
+    unless one of the ``keep_for`` configs sends the same request and still needs it."""
     try:
-        last_good.forget(_reply_key(WebhookConfig(**(config or {}))))
+        key = _reply_key(WebhookConfig(**(config or {})))
+        for other in keep_for:
+            try:
+                if _reply_key(WebhookConfig(**(other or {}))) == key:
+                    return
+            except Exception:
+                continue
+        last_good.forget(key)
     except Exception:
         logger.warning("Could not delete a saved webhook answer", exc_info=True)
 

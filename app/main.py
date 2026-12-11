@@ -163,7 +163,19 @@ def settings_transaction(endpoint):
             before = settings.model_copy(deep=True)
             try:
                 result = await endpoint(*args, **kwargs)
-                await asyncio.to_thread(save_config, settings.model_copy(deep=True))
+                write = asyncio.ensure_future(
+                    asyncio.to_thread(save_config, settings.model_copy(deep=True))
+                )
+                try:
+                    await asyncio.shield(write)
+                except asyncio.CancelledError:
+                    # The request was cancelled, but the write can't be: hold the lock
+                    # until it ends, so a later change can't be overwritten by it.
+                    try:
+                        await write
+                    except Exception:
+                        _install_settings(before)
+                    raise
             except HTTPException:
                 _install_settings(before)
                 raise
@@ -2897,9 +2909,11 @@ def _install_release_bundle(
         version_file = project_root / ".version"
 
         # Older builds kept Adventure saves inside app/, which is about to be replaced.
+        # If they can't be moved out, stop here rather than lose them.
         from app.modules.adventure import migrate_legacy_saves
 
-        migrate_legacy_saves()
+        if not migrate_legacy_saves():
+            raise RuntimeError("Could not move Adventure saves out of app/; update stopped")
 
         # The user's own files are never in a release bundle; skipping them by name means
         # an update can't touch them even if one slips in. They stay in place rather than
@@ -4548,7 +4562,11 @@ async def delete_module(module_id: str, background_tasks: BackgroundTasks):
 
     deleted = settings.modules.pop(module_id)
     if deleted.type == "webhook":
-        webhook.forget_reply(deleted.config)  # its saved answer goes with it
+        # Its saved answer goes with it, unless another module sends the same request.
+        webhook.forget_reply(
+            deleted.config,
+            keep_for=[m.config for m in settings.modules.values() if m.type == "webhook"],
+        )
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Module deleted"}
