@@ -651,7 +651,13 @@ const ChannelList = ({
 
       {/* Unassigned Modules Section */}
       <div className='mt-8'>
-        <h3 className='text-lg font-bold text-black mb-4 tracking-tight border-b-2 border-dashed border-gray-300 pb-2'>UNASSIGNED MODULES</h3>
+        <div className='mb-4 border-b-2 border-dashed border-gray-300 pb-2'>
+          <h3 className='text-lg font-bold text-black tracking-tight'>OTHER MODULES</h3>
+          <p className='text-sm text-gray-600 mt-1'>
+            These modules don't print from the dial. Drag one onto a channel above to print it there,
+            or give it its own schedule.
+          </p>
+        </div>
         <div
           ref={(el) => {
             listRefs.current.unassigned = el;
@@ -664,7 +670,7 @@ const ChannelList = ({
           role='list'>
           {unassignedModules.length === 0 ? (
             <div className='text-sm text-gray-500 italic py-4'>
-              No unassigned modules. Create a module below or assign existing modules to channels.
+              Nothing here. Drag a module off a channel to keep it without printing it.
             </div>
           ) : (
             unassignedModules.map((module, idx) => {
@@ -798,7 +804,7 @@ const ChannelList = ({
             style={{ backgroundColor: 'transparent' }}
             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--color-bg-white)'}
             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-            title='Add a new unassigned module'>
+            title='Add a module that is not on the dial yet'>
             + ADD MODULE
           </button>
         </div>

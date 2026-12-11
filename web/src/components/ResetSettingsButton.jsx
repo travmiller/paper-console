@@ -1,15 +1,12 @@
 import React from 'react';
-import { adminAuthFetch } from '../lib/adminAuthFetch';
 
-const ResetSettingsButton = ({ setSettings, setModules, setStatus }) => {
+const ResetSettingsButton = ({ changeFetch, onReset, setStatus }) => {
   const handleReset = async () => {
     if (confirm('Are you sure you want to reset ALL settings to default? This cannot be undone.')) {
       try {
-        const res = await adminAuthFetch('/api/settings/reset', { method: 'POST' });
+        const res = await changeFetch('/api/settings/reset', { method: 'POST' });
         if (!res.ok) throw new Error('Failed to reset settings');
-        const data = await res.json();
-        setSettings(data.config);
-        setModules({});
+        await onReset(); // show the defaults PC-1 saved, modules included
         setStatus({ type: 'success', message: 'Settings reset to defaults.' });
       } catch (err) {
         console.error(err);

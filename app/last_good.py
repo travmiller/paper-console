@@ -45,6 +45,28 @@ def save(key: str, data: Any) -> None:
         logger.warning("Could not save last good result for %s", key, exc_info=True)
 
 
+def forget(key: str) -> None:
+    """Delete the saved result for ``key``, if there is one."""
+    try:
+        _path(key).unlink(missing_ok=True)
+    except Exception:
+        logger.warning("Could not delete last good result for %s", key, exc_info=True)
+
+
+def prune(prefix: str, max_age: timedelta) -> None:
+    """Delete saved results whose key starts with ``prefix`` and are older than ``max_age``."""
+    cutoff = time.time() - max_age.total_seconds()
+    safe_prefix = _path(prefix).stem
+    try:
+        for path in LAST_GOOD_DIR.glob(f"{safe_prefix}*.json"):
+            if path.stat().st_mtime < cutoff:
+                path.unlink(missing_ok=True)
+    except FileNotFoundError:
+        pass
+    except Exception:
+        logger.warning("Could not prune last good results for %s", prefix, exc_info=True)
+
+
 def load(key: str, max_age: Optional[timedelta] = None) -> Optional[Tuple[Any, datetime]]:
     """Return ``(data, saved_at)`` (UTC) for ``key``, or None if missing, unreadable or too old."""
     try:

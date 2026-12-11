@@ -3,6 +3,7 @@ from typing import Optional, Dict, List, Any, Union, Literal
 from datetime import datetime
 import json
 import os
+import shutil
 import uuid
 import logging
 
@@ -418,17 +419,32 @@ def load_config() -> Settings:
     if settings is not None:
         return settings
 
-    # Main config failed, try backup
+    # The main config is unreadable. Keep a copy before anything can replace it, so
+    # it can still be recovered by hand.
+    if os.path.exists(config_path):
+        corrupt_path = os.path.join(base_dir, "config.json.corrupt")
+        try:
+            shutil.copy2(config_path, corrupt_path)
+            logger.error("config.json could not be read; kept a copy at %s", corrupt_path)
+        except Exception:
+            logger.exception("config.json could not be read, and keeping a copy failed")
+
+    # Try the backup. Restore it by copying, so the good backup stays in place: a
+    # save_config here would move the unreadable file over it.
     if os.path.exists(backup_path):
         settings = _try_load_config_file(backup_path)
         if settings is not None:
+            # Copy to a temporary file, then swap it in, so a power cut mid-copy can't
+            # leave a half-written config.json.
+            restore_path = os.path.join(base_dir, "config.json.restore")
             try:
-                save_config(settings)
+                shutil.copy2(backup_path, restore_path)
+                os.replace(restore_path, config_path)
             except Exception:
-                pass
+                logger.exception("Could not restore config.json from config.json.bak")
             return settings
 
-    # Both failed, return defaults
+    # Both failed (or this is the first boot): defaults
     return Settings()
 
 

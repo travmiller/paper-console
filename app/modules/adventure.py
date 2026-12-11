@@ -11,6 +11,7 @@ choice and the button confirms. Position 8 is always Save & Exit.
 """
 
 import json
+import shutil
 import logging
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -70,6 +71,35 @@ class AdventureSaves:
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 SAVES_DIR = PROJECT_ROOT / "adventure_saves"
 LEGACY_SAVES_DIR = PROJECT_ROOT / "app" / "data" / "adventure_saves"
+
+
+def migrate_legacy_saves() -> bool:
+    """Move every save still in app/data/ to the project root, before an update can
+    replace app/ and take them with it. A save already at the root wins: only this
+    build and later write there, so it's the newer one.
+
+    Returns False if any save couldn't be moved (it is left where it was).
+    """
+    if not LEGACY_SAVES_DIR.is_dir():
+        return True
+    ok = True
+    try:
+        SAVES_DIR.mkdir(parents=True, exist_ok=True)
+        legacy_saves = list(LEGACY_SAVES_DIR.glob("*.json"))
+    except Exception:
+        logger.warning("Could not move old adventure saves", exc_info=True)
+        return False
+    for legacy in legacy_saves:
+        target = SAVES_DIR / legacy.name
+        if target.exists():
+            continue
+        try:
+            shutil.copy2(legacy, target)
+            legacy.unlink()
+        except Exception:
+            logger.warning("Could not move adventure save %s", legacy, exc_info=True)
+            ok = False
+    return ok
 
 
 def _get_state_path(module_id: str) -> Path:

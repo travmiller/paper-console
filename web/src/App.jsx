@@ -41,6 +41,9 @@ function App() {
   useTheme(settings.theme);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [loading, setLoading] = useState(true);
+  // The page holds placeholder settings until the real ones arrive. Nothing may be
+  // edited or saved before then, or the placeholders would overwrite config.json.
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -61,7 +64,43 @@ function App() {
   // Debounce timer for location search (respects Nominatim 1 req/sec limit)
   const locationSearchTimer = useRef(null);
 
+  // Responses that carry the whole settings can arrive out of order. Each change or
+  // reload starts a new generation; a whole-settings response is shown only if nothing
+  // newer has started since, so an older copy never replaces a newer one on screen.
+  const snapshotGeneration = useRef(0);
+  const nextGeneration = () => {
+    snapshotGeneration.current += 1;
+    return snapshotGeneration.current;
+  };
+  const isCurrent = (generation) => generation === snapshotGeneration.current;
+
+  // Every request that changes settings, modules or channels goes through here. If one
+  // fails, reload what PC-1 saved, so the page never keeps an edit that didn't happen.
+  const changeFetch = async (url, options) => {
+    nextGeneration();
+    try {
+      const response = await adminAuthFetch(url, options);
+      if (!response.ok) reloadSaved();
+      return response;
+    } catch (err) {
+      reloadSaved();
+      throw err;
+    }
+  };
+
+  // Show the settings PC-1 has saved. Starts a new generation, so any older response
+  // still on its way is ignored.
+  const reloadSaved = async () => {
+    try {
+      await loadProtectedData();
+    } catch (err) {
+      console.error('Error reloading settings:', err);
+      setSettingsLoaded(false);
+    }
+  };
+
   const loadProtectedData = async () => {
+    const generation = nextGeneration();
     const [settingsData, modulesData] = await Promise.all([
       adminAuthFetch('/api/settings').then(async (res) => {
         if (!res.ok) throw new Error('Failed to load settings');
@@ -72,8 +111,10 @@ function App() {
         return res.json();
       }),
     ]);
+    if (!isCurrent(generation)) return; // a newer change or reload has started
     setSettings(settingsData);
     setModules(modulesData.modules || {});
+    setSettingsLoaded(true);
   };
 
   // Check WiFi status on mount
@@ -135,6 +176,10 @@ function App() {
     fetchWifiStatus();
 
     const handleAuthRequired = (event) => {
+      // Lock the editor until a fresh load after signing in again, and drop any
+      // response still on its way from before.
+      nextGeneration();
+      setSettingsLoaded(false);
       setAuthInfo((prev) => ({ ...(prev || {}), authenticated: false, login_required: true }));
       setAuthError(event?.detail?.message || 'Your session expired. Enter the Device Password again.');
     };
@@ -150,6 +195,8 @@ function App() {
         clearTimeout(locationSearchTimer.current);
       }
     };
+    // Runs once on mount; loadProtectedData only uses setters and a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogin = async (password, remember) => {
@@ -157,10 +204,12 @@ function App() {
     setAuthError('');
     try {
       const auth = await loginAdminSession(password, remember);
+      setLoading(true); // "Loading settings…" rather than a stale editor or the retry screen
       setAuthInfo({ ...(auth || {}), authenticated: true, login_required: true });
       await loadProtectedData();
       setLoading(false);
     } catch (err) {
+      setLoading(false);
       console.error('Error authenticating:', err);
       setAuthError(err.message || 'Failed to unlock settings');
     } finally {
@@ -230,7 +279,7 @@ function App() {
 
   const updateChannelSchedule = async (position, schedule) => {
     try {
-      const response = await adminAuthFetch(`/api/channels/${position}/schedule`, {
+      const response = await changeFetch(`/api/channels/${position}/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(schedule),
@@ -253,7 +302,7 @@ function App() {
 
   const updateModuleSchedule = async (moduleId, schedule) => {
     try {
-      const response = await adminAuthFetch(`/api/modules/${moduleId}/schedule`, {
+      const response = await changeFetch(`/api/modules/${moduleId}/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(schedule),
@@ -308,45 +357,47 @@ function App() {
   // --- Settings Save ---
 
   const saveGlobalSettings = async (updates) => {
+    if (!settingsLoaded) return; // never save the placeholders
     // Optimistic update
     setSettings((prev) => ({ ...prev, ...updates }));
 
-    try {
-      const settingsToSave = {
-        ...settings, // Include all existing settings
-        channels: settings.channels || {},
-        modules: modules, // Include current modules
-        ...updates, // Overwrite with new values
-      };
-
-      console.log('Auto-saving settings:', updates);
-
-      const response = await adminAuthFetch('/api/settings', {
-        method: 'POST',
+    // Send only the changed fields. Sending the whole page's copy would write back
+    // modules and channels as this page last saw them, undoing newer changes.
+    await applyServerSettings(
+      changeFetch('/api/settings', {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settingsToSave),
-      });
+        body: JSON.stringify(updates),
+      }),
+    );
+  };
 
-      if (!response.ok) {
-        throw new Error('Failed to save settings');
-      }
-
+  // Take the server's answer to a settings change as the truth. If the change failed,
+  // reload so the page doesn't keep showing an optimistic edit that never saved.
+  const applyServerSettings = async (request) => {
+    const generation = snapshotGeneration.current; // the change itself just started one
+    try {
+      const response = await request;
+      if (!response.ok) throw new Error('Failed to save settings');
       const data = await response.json();
-      if (data?.config) {
+      if (data?.config && isCurrent(generation)) {
         setSettings(data.config);
+        setModules(data.config.modules || {});
       }
     } catch (err) {
-      console.error('Error auto-saving settings:', err);
-      setStatus({ type: 'error', message: 'Failed to save settings automatically.' });
+      // changeFetch has already reloaded the saved settings.
+      console.error('Error saving settings:', err);
+      setStatus({ type: 'error', message: 'Couldn’t save that change. Showing the saved settings.' });
     }
   };
 
-  const applyImportedConfig = (config, message = 'Configuration imported successfully!') => {
+  // After an import or reset, show what PC-1 saved rather than the response, so an
+  // older response still on its way can't replace it.
+  const applyImportedConfig = async (config, message = 'Configuration imported successfully!') => {
     if (!config) {
       return;
     }
-    setSettings(config);
-    setModules(config.modules || {});
+    await reloadSaved();
     setStatus({ type: 'success', message });
     setTimeout(() => setStatus({ type: '', message: '' }), 4000);
   };
@@ -419,7 +470,7 @@ function App() {
 
   const createModule = async (moduleType, name = '') => {
     try {
-      const response = await adminAuthFetch('/api/modules', {
+      const response = await changeFetch('/api/modules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -496,7 +547,7 @@ function App() {
       const moduleToUpdate = { ...targetModule, ...updates };
       moduleToUpdate.id = moduleId;
 
-      const response = await adminAuthFetch(`/api/modules/${moduleId}`, {
+      const response = await changeFetch(`/api/modules/${moduleId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(moduleToUpdate),
@@ -546,12 +597,12 @@ function App() {
       }
 
       for (const pos of assignments) {
-        await adminAuthFetch(`/api/channels/${pos}/modules/${moduleId}`, {
+        await changeFetch(`/api/channels/${pos}/modules/${moduleId}`, {
           method: 'DELETE',
         });
       }
 
-      const response = await adminAuthFetch(`/api/modules/${moduleId}`, {
+      const response = await changeFetch(`/api/modules/${moduleId}`, {
         method: 'DELETE',
       });
 
@@ -609,7 +660,7 @@ function App() {
         });
       }
 
-      const response = await adminAuthFetch(`/api/channels/${position}/modules?module_id=${moduleId}${order !== null ? `&order=${order}` : ''}`, {
+      const response = await changeFetch(`/api/channels/${position}/modules?module_id=${moduleId}${order !== null ? `&order=${order}` : ''}`, {
         method: 'POST',
       });
 
@@ -652,7 +703,7 @@ function App() {
         });
       }
 
-      const response = await adminAuthFetch(`/api/channels/${position}/modules/${moduleId}`, {
+      const response = await changeFetch(`/api/channels/${position}/modules/${moduleId}`, {
         method: 'DELETE',
       });
 
@@ -701,7 +752,7 @@ function App() {
         });
       }
 
-      const response = await adminAuthFetch(`/api/channels/${position}/modules/reorder`, {
+      const response = await changeFetch(`/api/channels/${position}/modules/reorder`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(moduleOrders),
@@ -745,17 +796,24 @@ function App() {
     reorderChannelModules(position, moduleOrders, { optimistic: true });
   };
 
-  const swapChannels = (pos1, pos2) => {
-    const channel1 = settings.channels[pos1];
-    const channel2 = settings.channels[pos2];
-
-    const newChannels = {
-      ...settings.channels,
-      [pos1]: channel2 || { modules: [] },
-      [pos2]: channel1 || { modules: [] },
-    };
-
-    saveGlobalSettings({ channels: newChannels });
+  const swapChannels = async (pos1, pos2) => {
+    if (!settingsLoaded) return;
+    // Optimistic swap; PC-1 swaps its own current channels, not this page's copy.
+    setSettings((prev) => ({
+      ...prev,
+      channels: {
+        ...prev.channels,
+        [pos1]: prev.channels[pos2] || { modules: [] },
+        [pos2]: prev.channels[pos1] || { modules: [] },
+      },
+    }));
+    await applyServerSettings(
+      changeFetch('/api/channels/swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ first: Number(pos1), second: Number(pos2) }),
+      }),
+    );
   };
 
   const triggerAPMode = async () => {
@@ -805,6 +863,24 @@ function App() {
         isSubmitting={isAuthenticating}
         error={authError}
       />
+    );
+  }
+
+  if (!settingsLoaded) {
+    // PC-1 may still be starting up (after an update or a restart).
+    return (
+      <div className='max-w-[480px] w-full mx-auto p-8 text-center'>
+        <h1 className='text-xl font-bold mb-2'>Couldn't load settings</h1>
+        <p className='text-sm text-gray-600 mb-6'>
+          PC-1 may still be starting up. Your settings are safe. Try again in a moment.
+        </p>
+        <button
+          type='button'
+          className='px-4 py-2 border-2 border-black rounded-lg font-bold text-sm'
+          onClick={() => window.location.reload()}>
+          Try again
+        </button>
+      </div>
     );
   }
 
@@ -894,6 +970,7 @@ function App() {
               triggerAPMode={triggerAPMode}
               wifiStatus={wifiStatus}
               onConfigImported={applyImportedConfig}
+              changeFetch={changeFetch}
             />
             <div className='mt-8 flex items-center justify-between'>
               {/* GitHub Link */}
@@ -907,7 +984,7 @@ function App() {
               </a>
 
               {/* Reset Button */}
-              <ResetSettingsButton setSettings={setSettings} setModules={setModules} setStatus={setStatus} />
+              <ResetSettingsButton changeFetch={changeFetch} onReset={reloadSaved} setStatus={setStatus} />
             </div>
             </>
           )}

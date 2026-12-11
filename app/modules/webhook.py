@@ -1,13 +1,18 @@
 import requests
+import base64
+import hashlib
 import json
 import io
 import logging
+from datetime import timedelta
 from typing import Optional
 from PIL import Image
 from app.drivers.printer_mock import PrinterDriver
 from app.config import WebhookConfig
 from app.module_registry import register_module
 from app.receipt_notices import print_notice
+from app.modules.print_image import _on_white
+from app import last_good, preview
 from urllib.parse import urlsplit
 
 from app.receipt import print_caption, print_divider, print_headline, print_rows, print_top, space
@@ -91,8 +96,12 @@ def _response_is_image(response) -> bool:
 
 
 def _prepare_image_for_print(image: Image.Image) -> Image.Image:
-    """Constrain arbitrary remote images to a generous receipt-safe box."""
-    image = image.copy()
+    """Greyscale on white paper, shrunk to a generous receipt-safe box.
+
+    Transparent areas become white: PNG transparency usually stores black pixels,
+    which would otherwise print as a dark block.
+    """
+    image = _on_white(image)
     image.thumbnail(
         (WEBHOOK_IMAGE_MAX_WIDTH_DOTS, WEBHOOK_IMAGE_MAX_HEIGHT_DOTS),
         Image.Resampling.LANCZOS,
@@ -103,12 +112,146 @@ def _prepare_image_for_print(image: Image.Image) -> Image.Image:
 def _print_image_response(response, printer: PrinterDriver) -> bool:
     try:
         with Image.open(io.BytesIO(response.content)) as image:
+            image.load()
             printer.print_image(_prepare_image_for_print(image))
         return True
     except Exception as exc:
         logger.error("Failed to print webhook image response: %s", exc)
         print_notice(printer, "Couldn't open the picture it sent.", "Check the URL in Settings.", icon="image-broken")
         return False
+
+
+MAX_SAVED_TEXT_CHARS = 200_000
+REPLY_KEY_PREFIX = "webhook-"
+REPLY_MAX_AGE = timedelta(days=30)  # a preview older than this asks for a new fetch
+
+
+class SavedReply:
+    """The parts of a webhook answer that printing reads, rebuilt from the last fetch.
+
+    It answers like a ``requests`` response (``status_code``, ``headers``, ``content``,
+    ``text``, ``json()``), so a preview prints it through the same code as a live fetch.
+    """
+
+    def __init__(self, content_type: str, content: bytes):
+        self.status_code = 200
+        self.headers = {"content-type": content_type}
+        self.content = content
+        self.text = content.decode("utf-8", errors="replace")
+
+    def json(self):
+        return json.loads(self.text)
+
+
+def _reply_key(action: WebhookConfig) -> str:
+    """One saved answer per request: address, method, body, headers and sign-in.
+
+    Change any of them (a new API key, another account) and the preview waits for a new
+    fetch instead of showing an answer meant for a different request.
+    """
+    source = json.dumps(
+        [
+            (action.method or "GET").upper(),
+            action.url or "",
+            action.body or "",
+            # Header names are case-insensitive: one entry per name, as requests sends it.
+            sorted({str(k).lower(): str(v) for k, v in (action.headers or {}).items()}.items()),
+            (action.auth_type or "none").lower(),
+            action.auth_username or "",
+            action.auth_password or "",
+        ]
+    )
+    return REPLY_KEY_PREFIX + hashlib.sha256(source.encode("utf-8")).hexdigest()[:24]
+
+
+def remember_reply(action: WebhookConfig, response) -> None:
+    """Keep a good answer so the settings preview can draw it without going online.
+
+    A picture is kept already shrunk to the paper, so a big camera frame stays small.
+    """
+    try:
+        if _response_is_image(response):
+            with Image.open(io.BytesIO(response.content)) as image:
+                image.load()
+                small = _prepare_image_for_print(image)
+            out = io.BytesIO()
+            small.save(out, format="PNG", optimize=True)
+            content_type, content = "image/png", out.getvalue()
+        else:
+            if len(response.text) > MAX_SAVED_TEXT_CHARS:
+                return  # cut short, JSON wouldn't parse: the preview asks for a fetch instead
+            content_type = _response_content_type(response) or "text/plain"
+            content = response.text.encode("utf-8")
+    except Exception:
+        logger.warning("Could not keep the webhook answer for previews", exc_info=True)
+        return
+    last_good.save(
+        _reply_key(action),
+        {"content_type": content_type, "content": base64.b64encode(content).decode("ascii")},
+    )
+    if not preview.is_active():
+        last_good.prune(REPLY_KEY_PREFIX, REPLY_MAX_AGE)  # answers for old addresses or keys
+
+
+def forget_reply(config: dict, keep_for=()) -> None:
+    """Delete the saved answer for a webhook module's request (when the module goes),
+    unless one of the ``keep_for`` configs sends the same request and still needs it."""
+    try:
+        key = _reply_key(WebhookConfig(**(config or {})))
+        for other in keep_for:
+            try:
+                if _reply_key(WebhookConfig(**(other or {}))) == key:
+                    return
+            except Exception:
+                continue
+        last_good.forget(key)
+    except Exception:
+        logger.warning("Could not delete a saved webhook answer", exc_info=True)
+
+
+def _saved_reply(action: WebhookConfig) -> Optional[SavedReply]:
+    saved = last_good.load(_reply_key(action), max_age=REPLY_MAX_AGE)
+    if not saved or not isinstance(saved[0], dict):
+        return None
+    try:
+        return SavedReply(saved[0]["content_type"], base64.b64decode(saved[0]["content"]))
+    except Exception:
+        return None
+
+
+def _fetch_reply(action: WebhookConfig, printer: PrinterDriver, name: str):
+    """The answer to print, or None after printing why there isn't one.
+
+    A settings preview can't go online, so it uses the last answer PC-1 fetched.
+    """
+    if preview.is_active():
+        reply = _saved_reply(action)
+        if reply is None:
+            print_notice(
+                printer,
+                "Nothing fetched yet.",
+                "Tap Try it to fetch an answer for this preview.",
+                icon="webhooks-logo",
+            )
+        return reply
+
+    try:
+        response = request_webhook_response(action)
+    except Exception:
+        print_notice(printer, f"Can't reach {name}.", "Check the URL in Settings, or PC-1's Wi-Fi.", icon="link-break")
+        return None
+
+    if response.status_code >= 400:
+        print_notice(
+            printer,
+            f"Can't reach {name}.",
+            f"It answered {response.status_code}. Check the URL in Settings, or try again in a minute.",
+            icon="link-break",
+        )
+        return None
+
+    remember_reply(action, response)
+    return response
 
 
 def _webhook_auth(action: WebhookConfig):
@@ -325,19 +468,8 @@ def run_webhook(action: WebhookConfig, printer: PrinterDriver, module_name: str 
     name = module_name or "the webhook"
     print_top(printer, header_label, icon="webhooks-logo")
 
-    try:
-        response = request_webhook_response(action)
-    except Exception:
-        print_notice(printer, f"Can't reach {name}.", "Check the URL in Settings, or PC-1's Wi-Fi.", icon="link-break")
-        return
-
-    if response.status_code >= 400:
-        print_notice(
-            printer,
-            f"Can't reach {name}.",
-            f"It answered {response.status_code}. Check the URL in Settings, or try again in a minute.",
-            icon="link-break",
-        )
+    response = _fetch_reply(action, printer, name)
+    if response is None:
         return
 
     if _response_is_image(response):

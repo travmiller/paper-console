@@ -9,13 +9,14 @@ import os
 import hmac
 import hashlib
 import json
-from typing import Dict, Optional, List
+from typing import Any, Dict, Optional, List
 from datetime import datetime, timedelta
 from pathlib import Path
 from pydantic import BaseModel
 import subprocess
 import platform
 import pytz
+import functools
 import logging
 import re
 import shutil
@@ -148,10 +149,46 @@ from app.receipt_notices import print_notice
 config_lock = asyncio.Lock()
 
 
-async def save_settings_background(settings_snapshot: Settings):
-    """Save settings to disk in background with a lock to prevent race conditions."""
-    async with config_lock:
-        await asyncio.to_thread(save_config, settings_snapshot)
+def settings_transaction(endpoint):
+    """Run an endpoint that changes settings as one step, saved before it answers.
+
+    Changes are made one at a time under ``config_lock``. The new settings are written
+    to disk before the request succeeds; if the write fails, the change is undone and
+    the request fails, so PC-1 never reports a change it would lose on restart.
+    """
+
+    @functools.wraps(endpoint)
+    async def run(*args, **kwargs):
+        async with config_lock:
+            before = settings.model_copy(deep=True)
+            try:
+                result = await endpoint(*args, **kwargs)
+                write = asyncio.ensure_future(
+                    asyncio.to_thread(save_config, settings.model_copy(deep=True))
+                )
+                try:
+                    await asyncio.shield(write)
+                except asyncio.CancelledError:
+                    # The request was cancelled, but the write can't be: hold the lock
+                    # until it ends, so a later change can't be overwritten by it.
+                    try:
+                        await write
+                    except Exception:
+                        _install_settings(before)
+                    raise
+            except HTTPException:
+                _install_settings(before)
+                raise
+            except Exception as exc:
+                _install_settings(before)
+                logger.exception("Could not save settings; the change was undone")
+                raise HTTPException(
+                    status_code=500,
+                    detail="PC-1 couldn't save that change, so nothing changed. Try again.",
+                ) from exc
+            return result
+
+    return run
 
 
 email_polling_task = None
@@ -1354,6 +1391,14 @@ async def lifespan(app: FastAPI):
         except Exception:
             logger.exception("WiFi powersave persistence repair failed at startup")
 
+    # Move Adventure saves out of app/ so the next update can't take them.
+    try:
+        from app.modules.adventure import migrate_legacy_saves
+
+        migrate_legacy_saves()
+    except Exception:
+        logger.exception("Adventure save migration failed at startup")
+
     # Check for first boot and print welcome message
     asyncio.create_task(check_first_boot())
 
@@ -1674,10 +1719,82 @@ def _install_settings(new_settings: Settings) -> Settings:
 
 
 @app.post("/api/settings", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def update_settings(new_settings: Settings, background_tasks: BackgroundTasks):
-    """Updates the configuration and saves it to disk."""
-    global settings
-    import app.config as config_module
+    """Replace the whole configuration and save it to disk.
+
+    The settings page uses PATCH /api/settings instead, which changes only the fields
+    it sends. This full replace is for API clients that send a complete config.
+    """
+    # A body without modules or channels would be filled in with factory defaults
+    # and replace the user's modules: refuse it rather than guess.
+    missing = {"modules", "channels"} - new_settings.model_fields_set
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=f"A full settings save must include {', '.join(sorted(missing))}. "
+            "Use PATCH /api/settings to change single fields.",
+        )
+
+    # Modules are deleted one at a time (DELETE /api/modules/{id}) or all at once by a
+    # reset, never by this endpoint. A save that drops all of them is a page that never
+    # loaded the real settings and is sending its blank placeholders: refuse it.
+    if settings.modules and not new_settings.modules:
+        raise HTTPException(
+            status_code=409,
+            detail="Refusing to save settings with no modules. Reload the page and try again.",
+        )
+
+    return _apply_settings(new_settings, background_tasks)
+
+
+# Fields PATCH /api/settings may change. Modules and channels have their own endpoints,
+# so a page with an old copy of them can't write that copy back.
+PATCHABLE_SETTINGS_FIELDS = frozenset(Settings.model_fields) - {"modules", "channels"}
+
+
+@app.patch("/api/settings", dependencies=[Depends(require_admin_access)])
+@settings_transaction
+async def patch_settings(updates: Dict[str, Any], background_tasks: BackgroundTasks):
+    """Change only the given global settings, leaving everything else as it is now.
+
+    Keys that aren't settings (a search result's zipcode, say) are ignored, as a full
+    save always did. Modules and channels are refused: they have their own endpoints.
+    """
+    blocked = {"modules", "channels"} & set(updates)
+    if blocked:
+        raise HTTPException(
+            status_code=400,
+            detail=f"These can't be changed here: {', '.join(sorted(blocked))}",
+        )
+    updates = {key: value for key, value in updates.items() if key in PATCHABLE_SETTINGS_FIELDS}
+    try:
+        new_settings = Settings(**{**settings.model_dump(), **updates})
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid settings: {exc}") from exc
+    return _apply_settings(new_settings, background_tasks)
+
+
+@app.post("/api/channels/swap", dependencies=[Depends(require_admin_access)])
+@settings_transaction
+async def swap_channels(payload: Dict[str, int], background_tasks: BackgroundTasks):
+    """Swap what two dial positions print, using the channels as they are now."""
+    first, second = payload.get("first"), payload.get("second")
+    if first not in range(1, 9) or second not in range(1, 9) or first == second:
+        raise HTTPException(status_code=400, detail="Give two different channels from 1 to 8")
+    channels = {position: channel.model_copy(deep=True) for position, channel in settings.channels.items()}
+    empty = ChannelConfig(modules=[])
+    channels[first], channels[second] = (
+        settings.channels.get(second, empty).model_copy(deep=True),
+        settings.channels.get(first, empty).model_copy(deep=True),
+    )
+    new_settings = settings.model_copy(deep=True)
+    new_settings.channels = channels
+    return _apply_settings(new_settings, background_tasks)
+
+
+def _apply_settings(new_settings: Settings, background_tasks: BackgroundTasks) -> dict:
+    """Make ``new_settings`` live, queue the save, and sync the system timezone."""
     previous_timezone = getattr(settings, "timezone", None)
     timezone_changed = new_settings.timezone != previous_timezone
 
@@ -1687,7 +1804,6 @@ async def update_settings(new_settings: Settings, background_tasks: BackgroundTa
     validation_warnings = _collect_settings_validation_warnings(settings)
 
     # Save to disk
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     # Reconnect/disconnect Slack workspaces if Slack modules changed.
     background_tasks.add_task(slack_manager.reconcile)
@@ -1724,6 +1840,7 @@ async def export_settings():
 
 
 @app.post("/api/settings/import", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def import_settings(
     request: Request,
     background_tasks: BackgroundTasks,
@@ -1746,6 +1863,14 @@ async def import_settings(
     if not isinstance(data, dict):
         raise HTTPException(status_code=400, detail="Config file must contain a JSON object")
 
+    # An import replaces everything; a file without these would wipe them to defaults.
+    missing = {"modules", "channels"} - set(data)
+    if missing:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Config file is missing {', '.join(sorted(missing))}. Use a file from Export.",
+        )
+
     try:
         imported_settings = Settings(**_normalize_imported_settings_data(data))
     except Exception as exc:
@@ -1756,7 +1881,6 @@ async def import_settings(
 
     _install_settings(imported_settings)
     validation_warnings = _collect_settings_validation_warnings(settings)
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
     background_tasks.add_task(slack_manager.reconcile)
 
     response = {
@@ -1778,6 +1902,7 @@ async def import_settings(
 
 
 @app.post("/api/settings/reset", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def reset_settings(background_tasks: BackgroundTasks):
     """Resets all settings to their default values."""
     global settings
@@ -1786,7 +1911,6 @@ async def reset_settings(background_tasks: BackgroundTasks):
     _install_settings(Settings())
 
     # Save to disk (overwriting existing config.json)
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Settings reset to defaults", "config": settings}
@@ -1798,10 +1922,9 @@ async def reload_settings():
     global settings
     import app.config as config_module
 
-    new_settings = load_config()
-
-    # Update in-memory globals
-    _install_settings(new_settings)
+    async with config_lock:  # never read the file halfway through a save
+        new_settings = await asyncio.to_thread(load_config)
+        _install_settings(new_settings)
 
     asyncio.create_task(slack_manager.reconcile())
 
@@ -2784,17 +2907,18 @@ def _install_release_bundle(
         _validate_production_update_bundle(source_dir)
 
         version_file = project_root / ".version"
-        config_backup = Path(tmp_dir) / "config.json.backup"
-        env_backup = Path(tmp_dir) / ".env.backup"
-        config_path = project_root / "config.json"
-        env_path = project_root / ".env"
 
-        if config_path.exists():
-            shutil.copy2(config_path, config_backup)
-        if env_path.exists():
-            shutil.copy2(env_path, env_backup)
+        # Older builds kept Adventure saves inside app/, which is about to be replaced.
+        # If they can't be moved out, stop here rather than lose them.
+        from app.modules.adventure import migrate_legacy_saves
 
-        excluded = {".git", ".github", "__pycache__", ".venv"}
+        if not migrate_legacy_saves():
+            raise RuntimeError("Could not move Adventure saves out of app/; update stopped")
+
+        # The user's own files are never in a release bundle; skipping them by name means
+        # an update can't touch them even if one slips in. They stay in place rather than
+        # being copied out and back, which could undo a settings save made meanwhile.
+        excluded = {".git", ".github", "__pycache__", ".venv", *USER_STATE_NAMES}
         for item in source_dir.iterdir():
             if item.name in excluded:
                 continue
@@ -2809,14 +2933,26 @@ def _install_release_bundle(
             else:
                 shutil.copy2(item, dest)
 
-        if config_backup.exists():
-            shutil.copy2(config_backup, config_path)
-        if env_backup.exists():
-            shutil.copy2(env_backup, env_path)
-
         version_file.write_text(tag_name, encoding="utf-8")
 
     return tag_name
+
+
+# Files and folders at the project root that belong to the user, not to a release.
+USER_STATE_NAMES = frozenset(
+    {
+        "config.json",
+        "config.json.bak",
+        "config.json.tmp",
+        "config.json.corrupt",
+        "config.json.restore",
+        ".env",
+        "last_good",
+        "adventure_saves",
+        ".welcome_printed",
+        "printer-incidents.log",
+    }
+)
 
 
 def _restart_pc1_service() -> None:
@@ -4298,6 +4434,7 @@ def _convert_and_resize_image_module_config(module: ModuleInstance) -> None:
 
 
 @app.post("/api/modules", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def create_module(module: ModuleInstance, background_tasks: BackgroundTasks):
     """Create a new module instance."""
     global settings
@@ -4319,7 +4456,6 @@ async def create_module(module: ModuleInstance, background_tasks: BackgroundTask
         module,
     )
     settings.modules[module.id] = module
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Module created", "module": module}
@@ -4367,6 +4503,7 @@ async def get_module(module_id: str):
 
 
 @app.put("/api/modules/{module_id}", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def update_module(
     module_id: str, module: ModuleInstance, background_tasks: BackgroundTasks
 ):
@@ -4391,7 +4528,6 @@ async def update_module(
         module,
     )
     settings.modules[module_id] = module
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     # Update module-level reference so modules that access app.config.settings will see the update
     config_module.settings = settings
@@ -4402,6 +4538,7 @@ async def update_module(
 
 
 @app.delete("/api/modules/{module_id}", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def delete_module(module_id: str, background_tasks: BackgroundTasks):
     """Delete a module instance."""
     global settings
@@ -4423,8 +4560,13 @@ async def delete_module(module_id: str, background_tasks: BackgroundTasks):
             detail=f"Cannot delete module: it is assigned to channels {assigned_channels}. Remove it from channels first.",
         )
 
-    del settings.modules[module_id]
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
+    deleted = settings.modules.pop(module_id)
+    if deleted.type == "webhook":
+        # Its saved answer goes with it, unless another module sends the same request.
+        webhook.forget_reply(
+            deleted.config,
+            keep_for=[m.config for m in settings.modules.values() if m.type == "webhook"],
+        )
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Module deleted"}
@@ -4477,6 +4619,7 @@ async def execute_module_action(
 
 
 @app.post("/api/channels/{position}/modules", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def assign_module_to_channel(
     position: int,
     module_id: str,
@@ -4514,7 +4657,6 @@ async def assign_module_to_channel(
 
     # Add assignment
     channel.modules.append(ChannelModuleAssignment(module_id=module_id, order=order))
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Module assigned to channel", "channel": channel}
 
@@ -4523,6 +4665,7 @@ async def assign_module_to_channel(
     "/api/channels/{position}/modules/{module_id}",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def remove_module_from_channel(
     position: int, module_id: str, background_tasks: BackgroundTasks
 ):
@@ -4541,7 +4684,6 @@ async def remove_module_from_channel(
 
     # Remove assignment
     channel.modules = [a for a in channel.modules if a.module_id != module_id]
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Module removed from channel", "channel": channel}
 
@@ -4550,6 +4692,7 @@ async def remove_module_from_channel(
     "/api/channels/{position}/modules/reorder",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def reorder_channel_modules(
     position: int, module_orders: Dict[str, int], background_tasks: BackgroundTasks
 ):
@@ -4569,7 +4712,6 @@ async def reorder_channel_modules(
         if assignment.module_id in module_orders:
             assignment.order = module_orders[assignment.module_id]
 
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Modules reordered", "channel": channel}
 
@@ -4578,6 +4720,7 @@ async def reorder_channel_modules(
     "/api/channels/{position}/schedule",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def update_channel_schedule(
     position: int,
     background_tasks: BackgroundTasks,
@@ -4616,7 +4759,6 @@ async def update_channel_schedule(
     # Legacy HH:MM list is superseded once cron rules are written.
     channel.schedule = []
 
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {
         "message": "Schedule updated",
@@ -4629,6 +4771,7 @@ async def update_channel_schedule(
     "/api/modules/{module_id}/schedule",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def update_module_schedule(
     module_id: str,
     background_tasks: BackgroundTasks,
@@ -4654,7 +4797,6 @@ async def update_module_schedule(
 
     module.schedule_rules = [ScheduleRule(**rule) for rule in rule_payloads]
 
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Schedule updated", "module": module}
 
@@ -5251,6 +5393,9 @@ def _preview_webhook_sync(config: dict):
                 "status_code": response.status_code,
             }
 
+        # The receipt preview above the form draws this answer from now on.
+        webhook.remember_reply(action, response)
+
         content_type = (response.headers.get("content-type") or "").split(";", 1)[
             0
         ].strip().lower()
@@ -5261,8 +5406,11 @@ def _preview_webhook_sync(config: dict):
                 from PIL import Image
 
                 with Image.open(io.BytesIO(response.content)) as image:
+                    image.load()
                     dimensions = f"{image.width}x{image.height}"
-                    preview_image = webhook._prepare_image_for_print(image)
+                    # Dithered to black and white the way the printer does it, so
+                    # this shows the dots that will print, not the colour photo.
+                    preview_image = webhook._prepare_image_for_print(image).convert("1")
                     preview_buffer = io.BytesIO()
                     preview_image.save(preview_buffer, format="PNG")
                 preview_data_url = (
@@ -5294,25 +5442,16 @@ def _preview_webhook_sync(config: dict):
 
         # Extract value at json_path if specified
         if json_path:
-            keys = json_path.split(".")
-            value = data
-            for k in keys:
-                if isinstance(value, dict):
-                    value = value.get(k, {})
-                elif isinstance(value, list) and k.isdigit():
-                    idx = int(k)
-                    if 0 <= idx < len(value):
-                        value = value[idx]
-                    else:
-                        value = None
-                else:
-                    value = None
-                    break
-
-            if value and not isinstance(value, (dict, list)):
+            # The same lookup the print uses, so 0, false and nested values count too.
+            value = webhook._json_path_value(data, json_path)
+            if value is not None and value != {}:
                 return {
                     "success": True,
-                    "content": str(value),
+                    "content": (
+                        json.dumps(value, indent=2, ensure_ascii=False)[:500]
+                        if isinstance(value, (dict, list))
+                        else str(value)
+                    ),
                     "content_type": "extracted",
                     "json_path": json_path,
                     "status_code": response.status_code,

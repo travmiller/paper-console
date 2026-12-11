@@ -1194,8 +1194,6 @@ def test_scheduler_loop_uses_configured_local_time(monkeypatch):
 
 def test_update_settings_reports_timezone_sync_failure_without_blocking_save(monkeypatch):
     base_settings = main_module.Settings()
-    new_settings = base_settings.model_copy(deep=True)
-    new_settings.timezone = "Europe/Paris"
 
     monkeypatch.setattr(main_module, "settings", base_settings)
     monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
@@ -1212,11 +1210,236 @@ def test_update_settings_reports_timezone_sync_failure_without_blocking_save(mon
         },
     )
 
-    response = asyncio.run(main_module.update_settings(new_settings, BackgroundTasks()))
+    response = asyncio.run(main_module.patch_settings({"timezone": "Europe/Paris"}, BackgroundTasks()))
 
     assert response["config"].timezone == "Europe/Paris"
     assert response["timezone_sync"]["status"] == "failed"
     assert main_module.settings.timezone == "Europe/Paris"
+
+
+def test_update_settings_refuses_a_save_that_drops_every_module(monkeypatch):
+    """A settings page that never loaded sends blank placeholders: they must not be saved."""
+    base_settings = main_module.Settings()
+    assert base_settings.modules
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    saved = []
+    monkeypatch.setattr(main_module, "save_config", saved.append)
+
+    placeholders = main_module.Settings(
+        timezone="", latitude=0, longitude=0, city_name="", modules={}, channels={}
+    )
+    tasks = BackgroundTasks()
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(main_module.update_settings(placeholders, tasks))
+
+    assert excinfo.value.status_code == 409
+    assert main_module.settings == base_settings
+    assert tasks.tasks == []
+    assert saved == []
+
+
+def test_patch_settings_keeps_modules_added_since_the_page_loaded(monkeypatch):
+    """Tab A loads, tab B adds a module, tab A changes the theme: the module stays."""
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    newer = ModuleInstance(id="added-in-tab-b", type="quotes", name="New")
+    base_settings.modules[newer.id] = newer
+
+    response = asyncio.run(main_module.patch_settings({"theme": "dark"}, BackgroundTasks()))
+
+    assert response["config"].theme == "dark"
+    assert "added-in-tab-b" in main_module.settings.modules
+    assert main_module.settings.channels == base_settings.channels
+
+
+def test_patch_settings_refuses_modules_and_channels(monkeypatch):
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    for field in ("modules", "channels"):
+        with pytest.raises(HTTPException) as excinfo:
+            asyncio.run(main_module.patch_settings({field: {}}, BackgroundTasks()))
+        assert excinfo.value.status_code == 400
+
+
+def test_full_settings_save_must_include_modules_and_channels(monkeypatch):
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(main_module.update_settings(main_module.Settings(theme="dark"), BackgroundTasks()))
+    assert excinfo.value.status_code == 422
+    assert main_module.settings == base_settings
+
+
+def test_swap_channels_uses_the_current_channels(monkeypatch):
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    first = base_settings.channels[1].model_copy(deep=True)
+    second = base_settings.channels[2].model_copy(deep=True)
+
+    asyncio.run(main_module.swap_channels({"first": 1, "second": 2}, BackgroundTasks()))
+
+    assert main_module.settings.channels[1] == second
+    assert main_module.settings.channels[2] == first
+    with pytest.raises(HTTPException):
+        asyncio.run(main_module.swap_channels({"first": 1, "second": 1}, BackgroundTasks()))
+
+
+def test_import_refuses_a_file_without_modules_and_channels(monkeypatch):
+    base_settings = main_module.Settings()
+    monkeypatch.setattr(main_module, "settings", base_settings)
+
+    class _Request:
+        async def body(self):
+            return b'{"theme": "dark"}'
+
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(main_module.import_settings(_Request(), BackgroundTasks()))
+    assert excinfo.value.status_code == 400
+    assert main_module.settings == base_settings
+
+
+def test_a_change_is_on_disk_before_the_request_answers(monkeypatch):
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    saved = []
+    monkeypatch.setattr(main_module, "save_config", lambda s: saved.append(s.model_copy(deep=True)))
+
+    module = ModuleInstance(id="new-one", type="quotes", name="New")
+    asyncio.run(main_module.create_module(module, BackgroundTasks()))
+
+    assert len(saved) == 1 and "new-one" in saved[0].modules
+
+
+def test_a_change_that_cant_be_saved_is_undone(monkeypatch):
+    base_settings = main_module.Settings()
+    before = base_settings.model_copy(deep=True)
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+
+    def disk_full(_settings):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(main_module, "save_config", disk_full)
+
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(
+            main_module.create_module(ModuleInstance(id="big", type="quotes"), BackgroundTasks())
+        )
+    assert excinfo.value.status_code == 500
+    assert "big" not in main_module.settings.modules
+    assert main_module.settings == before
+
+    with pytest.raises(HTTPException):
+        asyncio.run(main_module.patch_settings({"theme": "dark"}, BackgroundTasks()))
+    assert main_module.settings.theme == before.theme
+
+
+def test_patch_settings_ignores_fields_that_arent_settings(monkeypatch):
+    """The location search sends a zipcode, which isn't a setting."""
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(main_module, "_sync_system_timezone", lambda tz: {"status": "ok"})
+
+    response = asyncio.run(
+        main_module.patch_settings(
+            {"city_name": "Boston", "state": "MA", "latitude": 42.36, "longitude": -71.06,
+             "timezone": "America/New_York", "zipcode": ""},
+            BackgroundTasks(),
+        )
+    )
+    assert response["config"].city_name == "Boston"
+
+
+def test_deleting_a_webhook_module_forgets_its_saved_answer(monkeypatch):
+    from app.modules import webhook as webhook_module
+    from app import last_good
+
+    base_settings = main_module.Settings()
+    config = {"url": "https://example.test/cam.png"}
+    base_settings.modules["hook"] = ModuleInstance(id="hook", type="webhook", config=config)
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    key = webhook_module._reply_key(webhook_module.WebhookConfig(**config))
+    last_good.save(key, {"content_type": "text/plain", "content": ""})
+    assert last_good.load(key)
+
+    asyncio.run(main_module.delete_module("hook", BackgroundTasks()))
+
+    assert last_good.load(key) is None
+
+
+def test_a_shared_webhook_answer_stays_while_another_module_uses_it(monkeypatch):
+    from app.modules import webhook as webhook_module
+    from app import last_good
+
+    base_settings = main_module.Settings()
+    config = {"url": "https://example.test/cam.png"}
+    for module_id, path in (("one", "a"), ("two", "b")):
+        base_settings.modules[module_id] = ModuleInstance(
+            id=module_id, type="webhook", config={**config, "json_path": path}
+        )
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    key = webhook_module._reply_key(webhook_module.WebhookConfig(**config))
+    last_good.save(key, {"content_type": "text/plain", "content": ""})
+
+    asyncio.run(main_module.delete_module("one", BackgroundTasks()))
+    assert last_good.load(key)
+
+    asyncio.run(main_module.delete_module("two", BackgroundTasks()))
+    assert last_good.load(key) is None
+
+
+def test_a_cancelled_change_keeps_the_lock_until_its_write_ends(monkeypatch):
+    """A cancelled request's write can't overtake a later change on disk."""
+    import threading
+
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    release_first = threading.Event()
+    written = []
+
+    def slow_then_fast(new_settings):
+        if not written:
+            release_first.wait(5)
+        written.append(new_settings.max_print_lines)
+
+    monkeypatch.setattr(main_module, "save_config", slow_then_fast)
+
+    async def scenario():
+        main_module.config_lock = asyncio.Lock()  # bound to this test's loop
+        first = asyncio.create_task(main_module.patch_settings({"max_print_lines": 1}, BackgroundTasks()))
+        await asyncio.sleep(0.05)
+        first.cancel()
+        second = asyncio.create_task(main_module.patch_settings({"max_print_lines": 2}, BackgroundTasks()))
+        await asyncio.sleep(0.05)
+        assert written == []  # the second change waits for the first write
+        release_first.set()
+        await second
+        try:
+            await first
+        except asyncio.CancelledError:
+            pass
+
+    original_lock = main_module.config_lock
+    try:
+        asyncio.run(scenario())
+    finally:
+        main_module.config_lock = original_lock
+
+    assert written == [1, 2]
+    assert main_module.settings.max_print_lines == 2
+
+
+def test_update_settings_still_saves_when_there_were_no_modules(monkeypatch):
+    base_settings = main_module.Settings(modules={}, channels={})
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+
+    new_settings = base_settings.model_copy(deep=True)
+    new_settings.theme = "dark"
+    response = asyncio.run(main_module.update_settings(new_settings, BackgroundTasks()))
+
+    assert response["config"].theme == "dark"
 
 
 def test_run_weather_prefetch_cycle_warms_upcoming_scheduled_weather(monkeypatch):

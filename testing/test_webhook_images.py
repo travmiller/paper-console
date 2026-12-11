@@ -1,4 +1,5 @@
 import base64
+import json
 import io
 
 from PIL import Image
@@ -178,3 +179,138 @@ def test_webhook_request_uses_digest_auth(monkeypatch):
     assert isinstance(captured["auth"], requests.auth.HTTPDigestAuth)
     assert captured["auth"].username == "admin"
     assert captured["auth"].password == "secret"
+
+
+def _preview_receipt(config: dict) -> Image.Image:
+    import asyncio
+    from app.config import ModuleInstance
+
+    module = ModuleInstance(type="webhook", name="Front door", config=config)
+    response = asyncio.run(main_module.preview_module(module))
+    return Image.open(io.BytesIO(response.body)).convert("L")
+
+
+def _black_dots(image: Image.Image) -> int:
+    return image.histogram()[0]
+
+
+def test_webhook_preview_waits_for_a_fetch_instead_of_showing_an_error(monkeypatch):
+    printer = _RecordingPrinter()
+    notices = []
+    monkeypatch.setattr(webhook, "print_notice", lambda p, title, hint="", **kw: notices.append(title))  # noqa: ARG005
+
+    import app.preview as preview
+
+    with preview.preview_context():
+        webhook.run_webhook(WebhookConfig(url="https://example.test/cam.png"), printer)
+
+    assert notices == ["Nothing fetched yet."]
+    assert printer.images == []
+
+
+def test_try_it_answer_feeds_the_receipt_preview(monkeypatch):
+    config = {"url": "https://example.test/cam.png"}
+    before = _black_dots(_preview_receipt(config))
+
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda url, headers=None, timeout=None, auth=None: _ImageResponse(_png_bytes(200, 120)),  # noqa: ARG005
+    )
+    assert main_module._preview_webhook_sync(config)["success"] is True
+
+    # The saved answer prints a solid black picture: far more ink than the notice.
+    assert _black_dots(_preview_receipt(config)) > before + 200 * 100
+
+    # Another address doesn't borrow it.
+    assert _black_dots(_preview_receipt({"url": "https://example.test/other.png"})) == before
+
+
+def test_try_it_shows_a_colour_photo_in_black_and_white(monkeypatch):
+    photo = Image.new("RGB", (40, 20), (200, 40, 40))
+    buffer = io.BytesIO()
+    photo.save(buffer, format="PNG")
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda url, headers=None, timeout=None, auth=None: _ImageResponse(buffer.getvalue()),  # noqa: ARG005
+    )
+
+    result = main_module._preview_webhook_sync({"url": "https://example.test/cam.png"})
+
+    prefix = "data:image/png;base64,"
+    with Image.open(io.BytesIO(base64.b64decode(result["preview_data_url"][len(prefix):]))) as shown:
+        assert shown.mode == "1"
+
+
+def test_webhook_prints_transparent_areas_as_white_paper():
+    clear = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
+    prepared = webhook._prepare_image_for_print(clear)
+    assert prepared.getextrema() == (255, 255)
+
+
+def test_saved_replies_are_kept_apart_by_headers_and_sign_in():
+    plain = WebhookConfig(url="https://example.test/me")
+    keys = {
+        webhook._reply_key(plain),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", headers={"Authorization": "Bearer a"})),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", headers={"Authorization": "Bearer b"})),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", auth_type="basic", auth_username="x", auth_password="1")),
+        webhook._reply_key(WebhookConfig(url="https://example.test/me", auth_type="basic", auth_username="x", auth_password="2")),
+    }
+    assert len(keys) == 5
+    assert webhook._reply_key(plain) == webhook._reply_key(WebhookConfig(url="https://example.test/me"))
+
+
+def test_try_it_counts_zero_and_false_as_values(monkeypatch):
+    class _JsonResponse:
+        status_code = 200
+        headers = {"content-type": "application/json"}
+        text = '{"count": 0, "open": false}'
+        content = text.encode()
+
+        def json(self):
+            return {"count": 0, "open": False}
+
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _JsonResponse())  # noqa: ARG005
+    for path, shown in (("count", "0"), ("open", "False")):
+        result = main_module._preview_webhook_sync({"url": "https://example.test/x", "json_path": path})
+        assert result["success"] is True
+        assert result["content"] == shown
+
+
+def test_header_names_differing_only_in_case_are_one_header():
+    a = WebhookConfig(url="https://example.test/me", headers={"X-API-Key": "one"})
+    b = WebhookConfig(url="https://example.test/me", headers={"x-api-key": "two"})
+    same = WebhookConfig(url="https://example.test/me", headers={"x-api-key": "one"})
+    assert webhook._reply_key(a) != webhook._reply_key(b)
+    assert webhook._reply_key(a) == webhook._reply_key(same)
+
+
+def test_old_saved_answers_expire(monkeypatch):
+    import os
+    import time
+    from app import last_good
+
+    action = WebhookConfig(url="https://example.test/old")
+    key = webhook._reply_key(action)
+    last_good.save(key, {"content_type": "text/plain", "content": base64.b64encode(b"hi").decode()})
+    assert webhook._saved_reply(action) is not None
+
+    old = time.time() - webhook.REPLY_MAX_AGE.total_seconds() - 60
+    entry = last_good._path(key)
+    data = json.loads(entry.read_text())
+    data["saved_at"] = old
+    entry.write_text(json.dumps(data))
+    os.utime(entry, (old, old))
+    assert webhook._saved_reply(action) is None
+
+    # The next good fetch of any webhook clears it out.
+    class _Text:
+        status_code = 200
+        headers = {"content-type": "text/plain"}
+        text = "new"
+        content = b"new"
+
+    webhook.remember_reply(WebhookConfig(url="https://example.test/new"), _Text())
+    assert not entry.exists()
