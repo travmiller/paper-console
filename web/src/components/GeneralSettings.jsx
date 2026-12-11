@@ -1102,13 +1102,14 @@ const GeneralSettings = ({
         </div>
       </div>
 
-      {/* Appearance */}
+      {/* Settings page theme */}
       <div className='rounded-xl p-[4px] shadow-lg' style={{ background: inkGradients[4] }}>
         <div className='bg-bg-card rounded-lg p-4 flex flex-col'>
-          <h3 className='font-bold text-black  text-lg tracking-tight mb-3'>Appearance</h3>
+          <h3 className='font-bold text-black  text-lg tracking-tight mb-3'>Settings Theme</h3>
           <div className='flex flex-wrap items-center justify-between gap-4'>
             <p className='flex-1 min-w-40 text-sm text-gray-600 '>
-              System follows the appearance setting of the device you're browsing from.
+              Light or dark for this settings page. It doesn't change your prints. System matches
+              the device you're browsing from.
             </p>
             <div className='inline-flex rounded-full border-2 border-black bg-white p-1 shadow-sm'>
               {[

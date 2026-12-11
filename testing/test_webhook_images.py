@@ -178,3 +178,71 @@ def test_webhook_request_uses_digest_auth(monkeypatch):
     assert isinstance(captured["auth"], requests.auth.HTTPDigestAuth)
     assert captured["auth"].username == "admin"
     assert captured["auth"].password == "secret"
+
+
+def _preview_receipt(config: dict) -> Image.Image:
+    import asyncio
+    from app.config import ModuleInstance
+
+    module = ModuleInstance(type="webhook", name="Front door", config=config)
+    response = asyncio.run(main_module.preview_module(module))
+    return Image.open(io.BytesIO(response.body)).convert("L")
+
+
+def _black_dots(image: Image.Image) -> int:
+    return image.histogram()[0]
+
+
+def test_webhook_preview_waits_for_a_fetch_instead_of_showing_an_error(monkeypatch):
+    printer = _RecordingPrinter()
+    notices = []
+    monkeypatch.setattr(webhook, "print_notice", lambda p, title, hint="", **kw: notices.append(title))  # noqa: ARG005
+
+    import app.preview as preview
+
+    with preview.preview_context():
+        webhook.run_webhook(WebhookConfig(url="https://example.test/cam.png"), printer)
+
+    assert notices == ["Nothing fetched yet."]
+    assert printer.images == []
+
+
+def test_try_it_answer_feeds_the_receipt_preview(monkeypatch):
+    config = {"url": "https://example.test/cam.png"}
+    before = _black_dots(_preview_receipt(config))
+
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda url, headers=None, timeout=None, auth=None: _ImageResponse(_png_bytes(200, 120)),  # noqa: ARG005
+    )
+    assert main_module._preview_webhook_sync(config)["success"] is True
+
+    # The saved answer prints a solid black picture: far more ink than the notice.
+    assert _black_dots(_preview_receipt(config)) > before + 200 * 100
+
+    # Another address doesn't borrow it.
+    assert _black_dots(_preview_receipt({"url": "https://example.test/other.png"})) == before
+
+
+def test_try_it_shows_a_colour_photo_in_black_and_white(monkeypatch):
+    photo = Image.new("RGB", (40, 20), (200, 40, 40))
+    buffer = io.BytesIO()
+    photo.save(buffer, format="PNG")
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda url, headers=None, timeout=None, auth=None: _ImageResponse(buffer.getvalue()),  # noqa: ARG005
+    )
+
+    result = main_module._preview_webhook_sync({"url": "https://example.test/cam.png"})
+
+    prefix = "data:image/png;base64,"
+    with Image.open(io.BytesIO(base64.b64decode(result["preview_data_url"][len(prefix):]))) as shown:
+        assert shown.mode == "1"
+
+
+def test_webhook_prints_transparent_areas_as_white_paper():
+    clear = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
+    prepared = webhook._prepare_image_for_print(clear)
+    assert prepared.getextrema() == (255, 255)

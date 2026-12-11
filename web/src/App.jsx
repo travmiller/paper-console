@@ -41,6 +41,9 @@ function App() {
   useTheme(settings.theme);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [loading, setLoading] = useState(true);
+  // The page holds placeholder settings until the real ones arrive. Nothing may be
+  // edited or saved before then, or the placeholders would overwrite config.json.
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -74,6 +77,7 @@ function App() {
     ]);
     setSettings(settingsData);
     setModules(modulesData.modules || {});
+    setSettingsLoaded(true);
   };
 
   // Check WiFi status on mount
@@ -308,6 +312,7 @@ function App() {
   // --- Settings Save ---
 
   const saveGlobalSettings = async (updates) => {
+    if (!settingsLoaded) return; // never save the placeholders
     // Optimistic update
     setSettings((prev) => ({ ...prev, ...updates }));
 
@@ -805,6 +810,24 @@ function App() {
         isSubmitting={isAuthenticating}
         error={authError}
       />
+    );
+  }
+
+  if (!settingsLoaded) {
+    // PC-1 may still be starting up (after an update or a restart).
+    return (
+      <div className='max-w-[480px] w-full mx-auto p-8 text-center'>
+        <h1 className='text-xl font-bold mb-2'>Couldn't load settings</h1>
+        <p className='text-sm text-gray-600 mb-6'>
+          PC-1 may still be starting up. Your settings are safe. Try again in a moment.
+        </p>
+        <button
+          type='button'
+          className='px-4 py-2 border-2 border-black rounded-lg font-bold text-sm'
+          onClick={() => window.location.reload()}>
+          Try again
+        </button>
+      </div>
     );
   }
 

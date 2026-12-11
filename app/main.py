@@ -1678,6 +1678,16 @@ async def update_settings(new_settings: Settings, background_tasks: BackgroundTa
     """Updates the configuration and saves it to disk."""
     global settings
     import app.config as config_module
+
+    # Modules are deleted one at a time (DELETE /api/modules/{id}) or all at once by a
+    # reset, never by this endpoint. A save that drops all of them is a page that never
+    # loaded the real settings and is sending its blank placeholders: refuse it.
+    if settings.modules and not new_settings.modules:
+        raise HTTPException(
+            status_code=409,
+            detail="Refusing to save settings with no modules. Reload the page and try again.",
+        )
+
     previous_timezone = getattr(settings, "timezone", None)
     timezone_changed = new_settings.timezone != previous_timezone
 
@@ -5251,6 +5261,9 @@ def _preview_webhook_sync(config: dict):
                 "status_code": response.status_code,
             }
 
+        # The receipt preview above the form draws this answer from now on.
+        webhook.remember_reply(action, response)
+
         content_type = (response.headers.get("content-type") or "").split(";", 1)[
             0
         ].strip().lower()
@@ -5261,8 +5274,11 @@ def _preview_webhook_sync(config: dict):
                 from PIL import Image
 
                 with Image.open(io.BytesIO(response.content)) as image:
+                    image.load()
                     dimensions = f"{image.width}x{image.height}"
-                    preview_image = webhook._prepare_image_for_print(image)
+                    # Dithered to black and white the way the printer does it, so
+                    # this shows the dots that will print, not the colour photo.
+                    preview_image = webhook._prepare_image_for_print(image).convert("1")
                     preview_buffer = io.BytesIO()
                     preview_image.save(preview_buffer, format="PNG")
                 preview_data_url = (

@@ -13,7 +13,14 @@ const ReceiptPreview = ({ module, online = false }) => {
   const [image, setImage] = useState(null); // { url, height }
   const [state, setState] = useState('loading'); // loading | ready | busy | empty | error
   const [full, setFull] = useState(false);
+  const [refreshes, setRefreshes] = useState(0); // bumped when a widget fetches new data
   const latest = useRef(0);
+
+  useEffect(() => {
+    const onRefresh = () => setRefreshes((count) => count + 1);
+    window.addEventListener('pc1:preview-refresh', onRefresh);
+    return () => window.removeEventListener('pc1:preview-refresh', onRefresh);
+  }, []);
 
   const payload = JSON.stringify({ id: module.id, type: module.type, name: module.name, config: module.config || {} });
 
@@ -63,7 +70,7 @@ const ReceiptPreview = ({ module, online = false }) => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [payload]);
+  }, [payload, refreshes]);
 
   useEffect(() => () => image && URL.revokeObjectURL(image.url), [image]);
 

@@ -16,7 +16,10 @@ const WebhookTest = ({ formData = {} }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
-      setResult(await response.json());
+      const data = await response.json();
+      setResult(data);
+      // PC-1 keeps this answer for the receipt preview at the top; redraw it.
+      if (data?.success) window.dispatchEvent(new Event('pc1:preview-refresh'));
     } catch (error) {
       setResult({ success: false, error: error.message });
     } finally {

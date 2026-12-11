@@ -1,4 +1,6 @@
 import requests
+import base64
+import hashlib
 import json
 import io
 import logging
@@ -8,6 +10,8 @@ from app.drivers.printer_mock import PrinterDriver
 from app.config import WebhookConfig
 from app.module_registry import register_module
 from app.receipt_notices import print_notice
+from app.modules.print_image import _on_white
+from app import last_good, preview
 from urllib.parse import urlsplit
 
 from app.receipt import print_caption, print_divider, print_headline, print_rows, print_top, space
@@ -91,8 +95,12 @@ def _response_is_image(response) -> bool:
 
 
 def _prepare_image_for_print(image: Image.Image) -> Image.Image:
-    """Constrain arbitrary remote images to a generous receipt-safe box."""
-    image = image.copy()
+    """Greyscale on white paper, shrunk to a generous receipt-safe box.
+
+    Transparent areas become white: PNG transparency usually stores black pixels,
+    which would otherwise print as a dark block.
+    """
+    image = _on_white(image)
     image.thumbnail(
         (WEBHOOK_IMAGE_MAX_WIDTH_DOTS, WEBHOOK_IMAGE_MAX_HEIGHT_DOTS),
         Image.Resampling.LANCZOS,
@@ -103,12 +111,110 @@ def _prepare_image_for_print(image: Image.Image) -> Image.Image:
 def _print_image_response(response, printer: PrinterDriver) -> bool:
     try:
         with Image.open(io.BytesIO(response.content)) as image:
+            image.load()
             printer.print_image(_prepare_image_for_print(image))
         return True
     except Exception as exc:
         logger.error("Failed to print webhook image response: %s", exc)
         print_notice(printer, "Couldn't open the picture it sent.", "Check the URL in Settings.", icon="image-broken")
         return False
+
+
+MAX_SAVED_TEXT_CHARS = 200_000
+
+
+class SavedReply:
+    """The parts of a webhook answer that printing reads, rebuilt from the last fetch.
+
+    It answers like a ``requests`` response (``status_code``, ``headers``, ``content``,
+    ``text``, ``json()``), so a preview prints it through the same code as a live fetch.
+    """
+
+    def __init__(self, content_type: str, content: bytes):
+        self.status_code = 200
+        self.headers = {"content-type": content_type}
+        self.content = content
+        self.text = content.decode("utf-8", errors="replace")
+
+    def json(self):
+        return json.loads(self.text)
+
+
+def _reply_key(action: WebhookConfig) -> str:
+    """One saved answer per address, method and body: change any of them and the
+    preview waits for a new fetch instead of showing another address's answer."""
+    source = "\n".join(((action.method or "GET").upper(), action.url or "", action.body or ""))
+    return "webhook-" + hashlib.sha1(source.encode("utf-8")).hexdigest()[:16]
+
+
+def remember_reply(action: WebhookConfig, response) -> None:
+    """Keep a good answer so the settings preview can draw it without going online.
+
+    A picture is kept already shrunk to the paper, so a big camera frame stays small.
+    """
+    try:
+        if _response_is_image(response):
+            with Image.open(io.BytesIO(response.content)) as image:
+                image.load()
+                small = _prepare_image_for_print(image)
+            out = io.BytesIO()
+            small.save(out, format="PNG", optimize=True)
+            content_type, content = "image/png", out.getvalue()
+        else:
+            content_type = _response_content_type(response) or "text/plain"
+            content = response.text[:MAX_SAVED_TEXT_CHARS].encode("utf-8")
+    except Exception:
+        logger.warning("Could not keep the webhook answer for previews", exc_info=True)
+        return
+    last_good.save(
+        _reply_key(action),
+        {"content_type": content_type, "content": base64.b64encode(content).decode("ascii")},
+    )
+
+
+def _saved_reply(action: WebhookConfig) -> Optional[SavedReply]:
+    saved = last_good.load(_reply_key(action))
+    if not saved or not isinstance(saved[0], dict):
+        return None
+    try:
+        return SavedReply(saved[0]["content_type"], base64.b64decode(saved[0]["content"]))
+    except Exception:
+        return None
+
+
+def _fetch_reply(action: WebhookConfig, printer: PrinterDriver, name: str):
+    """The answer to print, or None after printing why there isn't one.
+
+    A settings preview can't go online, so it uses the last answer PC-1 fetched.
+    """
+    if preview.is_active():
+        reply = _saved_reply(action)
+        if reply is None:
+            print_notice(
+                printer,
+                "Nothing fetched yet.",
+                "Tap Try it to fetch an answer for this preview.",
+                icon="webhooks-logo",
+            )
+        return reply
+
+    try:
+        response = request_webhook_response(action)
+    except Exception:
+        print_notice(printer, f"Can't reach {name}.", "Check the URL in Settings, or PC-1's Wi-Fi.", icon="link-break")
+        return None
+
+    if response.status_code >= 400:
+        print_notice(
+            printer,
+            f"Can't reach {name}.",
+            f"It answered {response.status_code}. Check the URL in Settings, or try again in a minute.",
+            icon="link-break",
+        )
+        return None
+
+    remember_reply(action, response)
+    return response
 
 
 def _webhook_auth(action: WebhookConfig):
@@ -325,19 +431,8 @@ def run_webhook(action: WebhookConfig, printer: PrinterDriver, module_name: str 
     name = module_name or "the webhook"
     print_top(printer, header_label, icon="webhooks-logo")
 
-    try:
-        response = request_webhook_response(action)
-    except Exception:
-        print_notice(printer, f"Can't reach {name}.", "Check the URL in Settings, or PC-1's Wi-Fi.", icon="link-break")
-        return
-
-    if response.status_code >= 400:
-        print_notice(
-            printer,
-            f"Can't reach {name}.",
-            f"It answered {response.status_code}. Check the URL in Settings, or try again in a minute.",
-            icon="link-break",
-        )
+    response = _fetch_reply(action, printer, name)
+    if response is None:
         return
 
     if _response_is_image(response):

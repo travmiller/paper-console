@@ -1219,6 +1219,39 @@ def test_update_settings_reports_timezone_sync_failure_without_blocking_save(mon
     assert main_module.settings.timezone == "Europe/Paris"
 
 
+def test_update_settings_refuses_a_save_that_drops_every_module(monkeypatch):
+    """A settings page that never loaded sends blank placeholders: they must not be saved."""
+    base_settings = main_module.Settings()
+    assert base_settings.modules
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    saved = []
+    monkeypatch.setattr(main_module, "save_config", saved.append)
+
+    placeholders = main_module.Settings(
+        timezone="", latitude=0, longitude=0, city_name="", modules={}, channels={}
+    )
+    tasks = BackgroundTasks()
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(main_module.update_settings(placeholders, tasks))
+
+    assert excinfo.value.status_code == 409
+    assert main_module.settings is base_settings
+    assert tasks.tasks == []
+    assert saved == []
+
+
+def test_update_settings_still_saves_when_there_were_no_modules(monkeypatch):
+    base_settings = main_module.Settings(modules={}, channels={})
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+
+    new_settings = base_settings.model_copy(deep=True)
+    new_settings.theme = "dark"
+    response = asyncio.run(main_module.update_settings(new_settings, BackgroundTasks()))
+
+    assert response["config"].theme == "dark"
+
+
 def test_run_weather_prefetch_cycle_warms_upcoming_scheduled_weather(monkeypatch):
     calls = []
     main_module._weather_prefetch_state.clear()
