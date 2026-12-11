@@ -184,10 +184,6 @@ class TestUpdateChannelScheduleEndpoint:
             main_module.settings, "channels", {position: ChannelConfig(modules=[])}
         )
 
-        async def fake_save(_snapshot):
-            return None
-
-        monkeypatch.setattr(main_module, "save_settings_background", fake_save)
         return asyncio.run(
             main_module.update_channel_schedule(position, BackgroundTasks(), payload)
         )
@@ -390,10 +386,6 @@ class TestUpdateModuleScheduleEndpoint:
         module = ModuleInstance(id="m1", type="text", name="Note")
         monkeypatch.setattr(main_module.settings, "modules", {"m1": module})
 
-        async def fake_save(_snapshot):
-            return None
-
-        monkeypatch.setattr(main_module, "save_settings_background", fake_save)
         return module
 
     def test_writes_normalized_rules(self, monkeypatch):

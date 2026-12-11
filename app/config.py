@@ -434,8 +434,12 @@ def load_config() -> Settings:
     if os.path.exists(backup_path):
         settings = _try_load_config_file(backup_path)
         if settings is not None:
+            # Copy to a temporary file, then swap it in, so a power cut mid-copy can't
+            # leave a half-written config.json.
+            restore_path = os.path.join(base_dir, "config.json.restore")
             try:
-                shutil.copy2(backup_path, config_path)
+                shutil.copy2(backup_path, restore_path)
+                os.replace(restore_path, config_path)
             except Exception:
                 logger.exception("Could not restore config.json from config.json.bak")
             return settings

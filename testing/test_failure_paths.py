@@ -1233,7 +1233,7 @@ def test_update_settings_refuses_a_save_that_drops_every_module(monkeypatch):
         asyncio.run(main_module.update_settings(placeholders, tasks))
 
     assert excinfo.value.status_code == 409
-    assert main_module.settings is base_settings
+    assert main_module.settings == base_settings
     assert tasks.tasks == []
     assert saved == []
 
@@ -1267,7 +1267,7 @@ def test_full_settings_save_must_include_modules_and_channels(monkeypatch):
     with pytest.raises(HTTPException) as excinfo:
         asyncio.run(main_module.update_settings(main_module.Settings(theme="dark"), BackgroundTasks()))
     assert excinfo.value.status_code == 422
-    assert main_module.settings is base_settings
+    assert main_module.settings == base_settings
 
 
 def test_swap_channels_uses_the_current_channels(monkeypatch):
@@ -1296,7 +1296,76 @@ def test_import_refuses_a_file_without_modules_and_channels(monkeypatch):
     with pytest.raises(HTTPException) as excinfo:
         asyncio.run(main_module.import_settings(_Request(), BackgroundTasks()))
     assert excinfo.value.status_code == 400
-    assert main_module.settings is base_settings
+    assert main_module.settings == base_settings
+
+
+def test_a_change_is_on_disk_before_the_request_answers(monkeypatch):
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    saved = []
+    monkeypatch.setattr(main_module, "save_config", lambda s: saved.append(s.model_copy(deep=True)))
+
+    module = ModuleInstance(id="new-one", type="quotes", name="New")
+    asyncio.run(main_module.create_module(module, BackgroundTasks()))
+
+    assert len(saved) == 1 and "new-one" in saved[0].modules
+
+
+def test_a_change_that_cant_be_saved_is_undone(monkeypatch):
+    base_settings = main_module.Settings()
+    before = base_settings.model_copy(deep=True)
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+
+    def disk_full(_settings):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(main_module, "save_config", disk_full)
+
+    with pytest.raises(HTTPException) as excinfo:
+        asyncio.run(
+            main_module.create_module(ModuleInstance(id="big", type="quotes"), BackgroundTasks())
+        )
+    assert excinfo.value.status_code == 500
+    assert "big" not in main_module.settings.modules
+    assert main_module.settings == before
+
+    with pytest.raises(HTTPException):
+        asyncio.run(main_module.patch_settings({"theme": "dark"}, BackgroundTasks()))
+    assert main_module.settings.theme == before.theme
+
+
+def test_patch_settings_ignores_fields_that_arent_settings(monkeypatch):
+    """The location search sends a zipcode, which isn't a setting."""
+    monkeypatch.setattr(main_module, "settings", main_module.Settings())
+    monkeypatch.setattr(main_module, "validate_module_config", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(main_module, "_sync_system_timezone", lambda tz: {"status": "ok"})
+
+    response = asyncio.run(
+        main_module.patch_settings(
+            {"city_name": "Boston", "state": "MA", "latitude": 42.36, "longitude": -71.06,
+             "timezone": "America/New_York", "zipcode": ""},
+            BackgroundTasks(),
+        )
+    )
+    assert response["config"].city_name == "Boston"
+
+
+def test_deleting_a_webhook_module_forgets_its_saved_answer(monkeypatch):
+    from app.modules import webhook as webhook_module
+    from app import last_good
+
+    base_settings = main_module.Settings()
+    config = {"url": "https://example.test/cam.png"}
+    base_settings.modules["hook"] = ModuleInstance(id="hook", type="webhook", config=config)
+    monkeypatch.setattr(main_module, "settings", base_settings)
+    key = webhook_module._reply_key(webhook_module.WebhookConfig(**config))
+    last_good.save(key, {"content_type": "text/plain", "content": ""})
+    assert last_good.load(key)
+
+    asyncio.run(main_module.delete_module("hook", BackgroundTasks()))
+
+    assert last_good.load(key) is None
 
 
 def test_update_settings_still_saves_when_there_were_no_modules(monkeypatch):

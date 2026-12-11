@@ -914,7 +914,9 @@ const GeneralSettings = ({
             <label className='block mb-2 text-sm text-black font-bold'>Set Location</label>
             <LocationSearch 
               value={settings} 
-              onChange={(newLoc) => saveGlobalSettings(newLoc)} 
+              onChange={({ city_name, state, latitude, longitude, timezone }) =>
+                saveGlobalSettings({ city_name, state, latitude, longitude, timezone })
+              } 
             />
           </div>
         </div>

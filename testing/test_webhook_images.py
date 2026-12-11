@@ -1,4 +1,5 @@
 import base64
+import json
 import io
 
 from PIL import Image
@@ -276,3 +277,40 @@ def test_try_it_counts_zero_and_false_as_values(monkeypatch):
         result = main_module._preview_webhook_sync({"url": "https://example.test/x", "json_path": path})
         assert result["success"] is True
         assert result["content"] == shown
+
+
+def test_header_names_differing_only_in_case_are_one_header():
+    a = WebhookConfig(url="https://example.test/me", headers={"X-API-Key": "one"})
+    b = WebhookConfig(url="https://example.test/me", headers={"x-api-key": "two"})
+    same = WebhookConfig(url="https://example.test/me", headers={"x-api-key": "one"})
+    assert webhook._reply_key(a) != webhook._reply_key(b)
+    assert webhook._reply_key(a) == webhook._reply_key(same)
+
+
+def test_old_saved_answers_expire(monkeypatch):
+    import os
+    import time
+    from app import last_good
+
+    action = WebhookConfig(url="https://example.test/old")
+    key = webhook._reply_key(action)
+    last_good.save(key, {"content_type": "text/plain", "content": base64.b64encode(b"hi").decode()})
+    assert webhook._saved_reply(action) is not None
+
+    old = time.time() - webhook.REPLY_MAX_AGE.total_seconds() - 60
+    entry = last_good._path(key)
+    data = json.loads(entry.read_text())
+    data["saved_at"] = old
+    entry.write_text(json.dumps(data))
+    os.utime(entry, (old, old))
+    assert webhook._saved_reply(action) is None
+
+    # The next good fetch of any webhook clears it out.
+    class _Text:
+        status_code = 200
+        headers = {"content-type": "text/plain"}
+        text = "new"
+        content = b"new"
+
+    webhook.remember_reply(WebhookConfig(url="https://example.test/new"), _Text())
+    assert not entry.exists()

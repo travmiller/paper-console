@@ -4,6 +4,7 @@ import hashlib
 import json
 import io
 import logging
+from datetime import timedelta
 from typing import Optional
 from PIL import Image
 from app.drivers.printer_mock import PrinterDriver
@@ -121,6 +122,8 @@ def _print_image_response(response, printer: PrinterDriver) -> bool:
 
 
 MAX_SAVED_TEXT_CHARS = 200_000
+REPLY_KEY_PREFIX = "webhook-"
+REPLY_MAX_AGE = timedelta(days=30)  # a preview older than this asks for a new fetch
 
 
 class SavedReply:
@@ -151,13 +154,14 @@ def _reply_key(action: WebhookConfig) -> str:
             (action.method or "GET").upper(),
             action.url or "",
             action.body or "",
-            sorted((str(k).lower(), str(v)) for k, v in (action.headers or {}).items()),
+            # Header names are case-insensitive: one entry per name, as requests sends it.
+            sorted({str(k).lower(): str(v) for k, v in (action.headers or {}).items()}.items()),
             (action.auth_type or "none").lower(),
             action.auth_username or "",
             action.auth_password or "",
         ]
     )
-    return "webhook-" + hashlib.sha256(source.encode("utf-8")).hexdigest()[:24]
+    return REPLY_KEY_PREFIX + hashlib.sha256(source.encode("utf-8")).hexdigest()[:24]
 
 
 def remember_reply(action: WebhookConfig, response) -> None:
@@ -185,10 +189,20 @@ def remember_reply(action: WebhookConfig, response) -> None:
         _reply_key(action),
         {"content_type": content_type, "content": base64.b64encode(content).decode("ascii")},
     )
+    if not preview.is_active():
+        last_good.prune(REPLY_KEY_PREFIX, REPLY_MAX_AGE)  # answers for old addresses or keys
+
+
+def forget_reply(config: dict) -> None:
+    """Delete the saved answer for a webhook module's request (when the module goes)."""
+    try:
+        last_good.forget(_reply_key(WebhookConfig(**(config or {}))))
+    except Exception:
+        logger.warning("Could not delete a saved webhook answer", exc_info=True)
 
 
 def _saved_reply(action: WebhookConfig) -> Optional[SavedReply]:
-    saved = last_good.load(_reply_key(action))
+    saved = last_good.load(_reply_key(action), max_age=REPLY_MAX_AGE)
     if not saved or not isinstance(saved[0], dict):
         return None
     try:

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 import subprocess
 import platform
 import pytz
+import functools
 import logging
 import re
 import shutil
@@ -148,10 +149,34 @@ from app.receipt_notices import print_notice
 config_lock = asyncio.Lock()
 
 
-async def save_settings_background(settings_snapshot: Settings):
-    """Save settings to disk in background with a lock to prevent race conditions."""
-    async with config_lock:
-        await asyncio.to_thread(save_config, settings_snapshot)
+def settings_transaction(endpoint):
+    """Run an endpoint that changes settings as one step, saved before it answers.
+
+    Changes are made one at a time under ``config_lock``. The new settings are written
+    to disk before the request succeeds; if the write fails, the change is undone and
+    the request fails, so PC-1 never reports a change it would lose on restart.
+    """
+
+    @functools.wraps(endpoint)
+    async def run(*args, **kwargs):
+        async with config_lock:
+            before = settings.model_copy(deep=True)
+            try:
+                result = await endpoint(*args, **kwargs)
+                await asyncio.to_thread(save_config, settings.model_copy(deep=True))
+            except HTTPException:
+                _install_settings(before)
+                raise
+            except Exception as exc:
+                _install_settings(before)
+                logger.exception("Could not save settings; the change was undone")
+                raise HTTPException(
+                    status_code=500,
+                    detail="PC-1 couldn't save that change, so nothing changed. Try again.",
+                ) from exc
+            return result
+
+    return run
 
 
 email_polling_task = None
@@ -1354,6 +1379,14 @@ async def lifespan(app: FastAPI):
         except Exception:
             logger.exception("WiFi powersave persistence repair failed at startup")
 
+    # Move Adventure saves out of app/ so the next update can't take them.
+    try:
+        from app.modules.adventure import migrate_legacy_saves
+
+        migrate_legacy_saves()
+    except Exception:
+        logger.exception("Adventure save migration failed at startup")
+
     # Check for first boot and print welcome message
     asyncio.create_task(check_first_boot())
 
@@ -1674,6 +1707,7 @@ def _install_settings(new_settings: Settings) -> Settings:
 
 
 @app.post("/api/settings", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def update_settings(new_settings: Settings, background_tasks: BackgroundTasks):
     """Replace the whole configuration and save it to disk.
 
@@ -1708,14 +1742,20 @@ PATCHABLE_SETTINGS_FIELDS = frozenset(Settings.model_fields) - {"modules", "chan
 
 
 @app.patch("/api/settings", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def patch_settings(updates: Dict[str, Any], background_tasks: BackgroundTasks):
-    """Change only the given global settings, leaving everything else as it is now."""
-    unknown = set(updates) - PATCHABLE_SETTINGS_FIELDS
-    if unknown:
+    """Change only the given global settings, leaving everything else as it is now.
+
+    Keys that aren't settings (a search result's zipcode, say) are ignored, as a full
+    save always did. Modules and channels are refused: they have their own endpoints.
+    """
+    blocked = {"modules", "channels"} & set(updates)
+    if blocked:
         raise HTTPException(
             status_code=400,
-            detail=f"These settings can't be changed here: {', '.join(sorted(unknown))}",
+            detail=f"These can't be changed here: {', '.join(sorted(blocked))}",
         )
+    updates = {key: value for key, value in updates.items() if key in PATCHABLE_SETTINGS_FIELDS}
     try:
         new_settings = Settings(**{**settings.model_dump(), **updates})
     except Exception as exc:
@@ -1724,6 +1764,7 @@ async def patch_settings(updates: Dict[str, Any], background_tasks: BackgroundTa
 
 
 @app.post("/api/channels/swap", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def swap_channels(payload: Dict[str, int], background_tasks: BackgroundTasks):
     """Swap what two dial positions print, using the channels as they are now."""
     first, second = payload.get("first"), payload.get("second")
@@ -1751,7 +1792,6 @@ def _apply_settings(new_settings: Settings, background_tasks: BackgroundTasks) -
     validation_warnings = _collect_settings_validation_warnings(settings)
 
     # Save to disk
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     # Reconnect/disconnect Slack workspaces if Slack modules changed.
     background_tasks.add_task(slack_manager.reconcile)
@@ -1788,6 +1828,7 @@ async def export_settings():
 
 
 @app.post("/api/settings/import", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def import_settings(
     request: Request,
     background_tasks: BackgroundTasks,
@@ -1828,7 +1869,6 @@ async def import_settings(
 
     _install_settings(imported_settings)
     validation_warnings = _collect_settings_validation_warnings(settings)
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
     background_tasks.add_task(slack_manager.reconcile)
 
     response = {
@@ -1850,6 +1890,7 @@ async def import_settings(
 
 
 @app.post("/api/settings/reset", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def reset_settings(background_tasks: BackgroundTasks):
     """Resets all settings to their default values."""
     global settings
@@ -1858,7 +1899,6 @@ async def reset_settings(background_tasks: BackgroundTasks):
     _install_settings(Settings())
 
     # Save to disk (overwriting existing config.json)
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Settings reset to defaults", "config": settings}
@@ -1870,10 +1910,9 @@ async def reload_settings():
     global settings
     import app.config as config_module
 
-    new_settings = load_config()
-
-    # Update in-memory globals
-    _install_settings(new_settings)
+    async with config_lock:  # never read the file halfway through a save
+        new_settings = await asyncio.to_thread(load_config)
+        _install_settings(new_settings)
 
     asyncio.create_task(slack_manager.reconcile())
 
@@ -2857,6 +2896,11 @@ def _install_release_bundle(
 
         version_file = project_root / ".version"
 
+        # Older builds kept Adventure saves inside app/, which is about to be replaced.
+        from app.modules.adventure import migrate_legacy_saves
+
+        migrate_legacy_saves()
+
         # The user's own files are never in a release bundle; skipping them by name means
         # an update can't touch them even if one slips in. They stay in place rather than
         # being copied out and back, which could undo a settings save made meanwhile.
@@ -2887,6 +2931,7 @@ USER_STATE_NAMES = frozenset(
         "config.json.bak",
         "config.json.tmp",
         "config.json.corrupt",
+        "config.json.restore",
         ".env",
         "last_good",
         "adventure_saves",
@@ -4375,6 +4420,7 @@ def _convert_and_resize_image_module_config(module: ModuleInstance) -> None:
 
 
 @app.post("/api/modules", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def create_module(module: ModuleInstance, background_tasks: BackgroundTasks):
     """Create a new module instance."""
     global settings
@@ -4396,7 +4442,6 @@ async def create_module(module: ModuleInstance, background_tasks: BackgroundTask
         module,
     )
     settings.modules[module.id] = module
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Module created", "module": module}
@@ -4444,6 +4489,7 @@ async def get_module(module_id: str):
 
 
 @app.put("/api/modules/{module_id}", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def update_module(
     module_id: str, module: ModuleInstance, background_tasks: BackgroundTasks
 ):
@@ -4468,7 +4514,6 @@ async def update_module(
         module,
     )
     settings.modules[module_id] = module
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     # Update module-level reference so modules that access app.config.settings will see the update
     config_module.settings = settings
@@ -4479,6 +4524,7 @@ async def update_module(
 
 
 @app.delete("/api/modules/{module_id}", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def delete_module(module_id: str, background_tasks: BackgroundTasks):
     """Delete a module instance."""
     global settings
@@ -4500,8 +4546,9 @@ async def delete_module(module_id: str, background_tasks: BackgroundTasks):
             detail=f"Cannot delete module: it is assigned to channels {assigned_channels}. Remove it from channels first.",
         )
 
-    del settings.modules[module_id]
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
+    deleted = settings.modules.pop(module_id)
+    if deleted.type == "webhook":
+        webhook.forget_reply(deleted.config)  # its saved answer goes with it
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Module deleted"}
@@ -4554,6 +4601,7 @@ async def execute_module_action(
 
 
 @app.post("/api/channels/{position}/modules", dependencies=[Depends(require_admin_access)])
+@settings_transaction
 async def assign_module_to_channel(
     position: int,
     module_id: str,
@@ -4591,7 +4639,6 @@ async def assign_module_to_channel(
 
     # Add assignment
     channel.modules.append(ChannelModuleAssignment(module_id=module_id, order=order))
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Module assigned to channel", "channel": channel}
 
@@ -4600,6 +4647,7 @@ async def assign_module_to_channel(
     "/api/channels/{position}/modules/{module_id}",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def remove_module_from_channel(
     position: int, module_id: str, background_tasks: BackgroundTasks
 ):
@@ -4618,7 +4666,6 @@ async def remove_module_from_channel(
 
     # Remove assignment
     channel.modules = [a for a in channel.modules if a.module_id != module_id]
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Module removed from channel", "channel": channel}
 
@@ -4627,6 +4674,7 @@ async def remove_module_from_channel(
     "/api/channels/{position}/modules/reorder",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def reorder_channel_modules(
     position: int, module_orders: Dict[str, int], background_tasks: BackgroundTasks
 ):
@@ -4646,7 +4694,6 @@ async def reorder_channel_modules(
         if assignment.module_id in module_orders:
             assignment.order = module_orders[assignment.module_id]
 
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Modules reordered", "channel": channel}
 
@@ -4655,6 +4702,7 @@ async def reorder_channel_modules(
     "/api/channels/{position}/schedule",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def update_channel_schedule(
     position: int,
     background_tasks: BackgroundTasks,
@@ -4693,7 +4741,6 @@ async def update_channel_schedule(
     # Legacy HH:MM list is superseded once cron rules are written.
     channel.schedule = []
 
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {
         "message": "Schedule updated",
@@ -4706,6 +4753,7 @@ async def update_channel_schedule(
     "/api/modules/{module_id}/schedule",
     dependencies=[Depends(require_admin_access)],
 )
+@settings_transaction
 async def update_module_schedule(
     module_id: str,
     background_tasks: BackgroundTasks,
@@ -4731,7 +4779,6 @@ async def update_module_schedule(
 
     module.schedule_rules = [ScheduleRule(**rule) for rule in rule_payloads]
 
-    background_tasks.add_task(save_settings_background, settings.model_copy(deep=True))
 
     return {"message": "Schedule updated", "module": module}
 

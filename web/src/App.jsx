@@ -64,7 +64,24 @@ function App() {
   // Debounce timer for location search (respects Nominatim 1 req/sec limit)
   const locationSearchTimer = useRef(null);
 
+  // Responses that carry the whole settings can arrive out of order. Each change or
+  // reload starts a new generation; a whole-settings response is shown only if nothing
+  // newer has started since, so an older copy never replaces a newer one on screen.
+  const snapshotGeneration = useRef(0);
+  const nextGeneration = () => {
+    snapshotGeneration.current += 1;
+    return snapshotGeneration.current;
+  };
+  const isCurrent = (generation) => generation === snapshotGeneration.current;
+
+  // Every request that changes settings, modules or channels goes through here.
+  const changeFetch = (url, options) => {
+    nextGeneration();
+    return adminAuthFetch(url, options);
+  };
+
   const loadProtectedData = async () => {
+    const generation = nextGeneration();
     const [settingsData, modulesData] = await Promise.all([
       adminAuthFetch('/api/settings').then(async (res) => {
         if (!res.ok) throw new Error('Failed to load settings');
@@ -75,6 +92,7 @@ function App() {
         return res.json();
       }),
     ]);
+    if (!isCurrent(generation)) return; // a newer change or reload has started
     setSettings(settingsData);
     setModules(modulesData.modules || {});
     setSettingsLoaded(true);
@@ -139,7 +157,9 @@ function App() {
     fetchWifiStatus();
 
     const handleAuthRequired = (event) => {
-      // Lock the editor until a fresh load after signing in again.
+      // Lock the editor until a fresh load after signing in again, and drop any
+      // response still on its way from before.
+      nextGeneration();
       setSettingsLoaded(false);
       setAuthInfo((prev) => ({ ...(prev || {}), authenticated: false, login_required: true }));
       setAuthError(event?.detail?.message || 'Your session expired. Enter the Device Password again.');
@@ -156,6 +176,8 @@ function App() {
         clearTimeout(locationSearchTimer.current);
       }
     };
+    // Runs once on mount; loadProtectedData only uses setters and a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogin = async (password, remember) => {
@@ -238,7 +260,7 @@ function App() {
 
   const updateChannelSchedule = async (position, schedule) => {
     try {
-      const response = await adminAuthFetch(`/api/channels/${position}/schedule`, {
+      const response = await changeFetch(`/api/channels/${position}/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(schedule),
@@ -261,7 +283,7 @@ function App() {
 
   const updateModuleSchedule = async (moduleId, schedule) => {
     try {
-      const response = await adminAuthFetch(`/api/modules/${moduleId}/schedule`, {
+      const response = await changeFetch(`/api/modules/${moduleId}/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(schedule),
@@ -323,7 +345,7 @@ function App() {
     // Send only the changed fields. Sending the whole page's copy would write back
     // modules and channels as this page last saw them, undoing newer changes.
     await applyServerSettings(
-      adminAuthFetch('/api/settings', {
+      changeFetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates),
@@ -334,11 +356,12 @@ function App() {
   // Take the server's answer to a settings change as the truth. If the change failed,
   // reload so the page doesn't keep showing an optimistic edit that never saved.
   const applyServerSettings = async (request) => {
+    const generation = snapshotGeneration.current; // the change itself just started one
     try {
       const response = await request;
       if (!response.ok) throw new Error('Failed to save settings');
       const data = await response.json();
-      if (data?.config) {
+      if (data?.config && isCurrent(generation)) {
         setSettings(data.config);
         setModules(data.config.modules || {});
       }
@@ -432,7 +455,7 @@ function App() {
 
   const createModule = async (moduleType, name = '') => {
     try {
-      const response = await adminAuthFetch('/api/modules', {
+      const response = await changeFetch('/api/modules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -509,7 +532,7 @@ function App() {
       const moduleToUpdate = { ...targetModule, ...updates };
       moduleToUpdate.id = moduleId;
 
-      const response = await adminAuthFetch(`/api/modules/${moduleId}`, {
+      const response = await changeFetch(`/api/modules/${moduleId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(moduleToUpdate),
@@ -559,12 +582,12 @@ function App() {
       }
 
       for (const pos of assignments) {
-        await adminAuthFetch(`/api/channels/${pos}/modules/${moduleId}`, {
+        await changeFetch(`/api/channels/${pos}/modules/${moduleId}`, {
           method: 'DELETE',
         });
       }
 
-      const response = await adminAuthFetch(`/api/modules/${moduleId}`, {
+      const response = await changeFetch(`/api/modules/${moduleId}`, {
         method: 'DELETE',
       });
 
@@ -622,7 +645,7 @@ function App() {
         });
       }
 
-      const response = await adminAuthFetch(`/api/channels/${position}/modules?module_id=${moduleId}${order !== null ? `&order=${order}` : ''}`, {
+      const response = await changeFetch(`/api/channels/${position}/modules?module_id=${moduleId}${order !== null ? `&order=${order}` : ''}`, {
         method: 'POST',
       });
 
@@ -665,7 +688,7 @@ function App() {
         });
       }
 
-      const response = await adminAuthFetch(`/api/channels/${position}/modules/${moduleId}`, {
+      const response = await changeFetch(`/api/channels/${position}/modules/${moduleId}`, {
         method: 'DELETE',
       });
 
@@ -714,7 +737,7 @@ function App() {
         });
       }
 
-      const response = await adminAuthFetch(`/api/channels/${position}/modules/reorder`, {
+      const response = await changeFetch(`/api/channels/${position}/modules/reorder`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(moduleOrders),
@@ -770,7 +793,7 @@ function App() {
       },
     }));
     await applyServerSettings(
-      adminAuthFetch('/api/channels/swap', {
+      changeFetch('/api/channels/swap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ first: Number(pos1), second: Number(pos2) }),
