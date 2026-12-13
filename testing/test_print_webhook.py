@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import io
 from typing import Optional
 
@@ -121,6 +122,86 @@ def _png_bytes(width: int = 16, height: int = 8) -> bytes:
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
+
+
+def test_load_embedded_image_data_uri_decodes_and_resizes_png():
+    encoded = base64.b64encode(_png_bytes(width=16, height=8)).decode("ascii")
+
+    image = print_webhook.load_embedded_image_data_uri(
+        f"data:image/png;base64,{encoded}",
+        max_height=4,
+    )
+
+    assert image.size == (8, 4)
+
+
+def test_load_image_bytes_for_print_decodes_and_resizes_jpeg():
+    image = Image.new("RGB", (16, 8), "black")
+    output = io.BytesIO()
+    image.save(output, format="JPEG")
+
+    prepared = print_webhook.load_image_bytes_for_print(
+        output.getvalue(),
+        "image/jpeg",
+        max_height=4,
+    )
+
+    assert prepared.size == (8, 4)
+
+
+def test_load_image_bytes_for_print_rejects_excessive_dimensions(monkeypatch):
+    monkeypatch.setattr(
+        print_webhook,
+        "INCOMING_WEBHOOK_EMBEDDED_IMAGE_MAX_PIXELS",
+        100,
+    )
+
+    with pytest.raises(ValueError, match="dimensions are too large"):
+        print_webhook.load_image_bytes_for_print(
+            _png_bytes(width=16, height=8),
+            "image/png",
+        )
+
+
+def test_load_image_bytes_for_print_rejects_excessive_bytes(monkeypatch):
+    monkeypatch.setattr(
+        print_webhook,
+        "INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_BYTES",
+        8,
+    )
+
+    with pytest.raises(ValueError, match="too large"):
+        print_webhook.load_image_bytes_for_print(
+            _png_bytes(),
+            "image/png",
+        )
+
+
+def test_load_embedded_image_data_uri_rejects_excessive_dimensions(monkeypatch):
+    encoded = base64.b64encode(_png_bytes(width=16, height=8)).decode("ascii")
+    monkeypatch.setattr(
+        print_webhook,
+        "INCOMING_WEBHOOK_EMBEDDED_IMAGE_MAX_PIXELS",
+        100,
+    )
+
+    with pytest.raises(ValueError, match="dimensions are too large"):
+        print_webhook.load_embedded_image_data_uri(
+            f"data:image/png;base64,{encoded}"
+        )
+
+
+@pytest.mark.parametrize(
+    ("data_uri", "message"),
+    [
+        ("https://example.test/image.png", "Only embedded"),
+        ("data:image/png;base64,not-base64", "not valid base64"),
+        ("data:image/jpeg;base64," + base64.b64encode(_png_bytes()).decode(), "does not match"),
+    ],
+)
+def test_load_embedded_image_data_uri_rejects_unsupported_data(data_uri, message):
+    with pytest.raises(ValueError, match=message):
+        print_webhook.load_embedded_image_data_uri(data_uri)
 
 
 def test_print_webhook_module_type_is_registered():

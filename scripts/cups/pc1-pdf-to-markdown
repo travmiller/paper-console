@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+PROJECT_ROOT=$(cat /etc/cups/pc1-project-root 2>/dev/null) || {
+    echo "ERROR: Paper Console project path is unavailable." >&2
+    exit 1
+}
+
+case "$PROJECT_ROOT" in
+    /*) ;;
+    *)
+        echo "ERROR: Paper Console project path is invalid." >&2
+        exit 1
+        ;;
+esac
+
+PYTHON="$PROJECT_ROOT/.venv/bin/python"
+if [ ! -x "$PYTHON" ]; then
+    echo "ERROR: Paper Console virtual-environment Python is unavailable." >&2
+    exit 1
+fi
+
+exec "$PYTHON" "$PROJECT_ROOT/scripts/cups/pc1_cups.py" --filter "$@"

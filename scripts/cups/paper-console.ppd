@@ -1,0 +1,36 @@
+*PPD-Adobe: "4.3"
+*FormatVersion: "4.3"
+*FileVersion: "1.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "PC1.PPD"
+*Manufacturer: "Paper Console"
+*Product: "(Paper Console)"
+*ModelName: "Paper Console Markdown Printer"
+*NickName: "Paper Console (Markdown reflow)"
+*ShortNickName: "Paper Console"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: Letter
+*PageSize Letter/Letter: "<</PageSize[612 792]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+*OpenUI *PageRegion/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: Letter
+*PageRegion Letter/Letter: "<</PageSize[612 792]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+*DefaultImageableArea: Letter
+*DefaultPaperDimension: Letter
+*ImageableArea Letter: "18 18 594 774"
+*PaperDimension Letter: "612 792"
+*HWMargins: "18 18 18 18"
+*cupsVersion: 2.2
+*cupsManualCopies: True
+*cupsFilter2: "application/pdf printer/pc1 0 pc1-pdf-to-markdown"
+*cupsFilter2: "image/urf printer/pc1 0 pc1-pdf-to-markdown"

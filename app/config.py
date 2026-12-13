@@ -42,6 +42,13 @@ class PrintWebhookConfig(BaseModel):
     print_user_agent: bool = False
 
 
+class CupsPrinterConfig(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    enabled: bool = False
+    max_pdf_pages: int = Field(default=5, ge=1, le=10)
+    token: str = ""
+
+
 class NewsConfig(BaseModel):
     model_config = ConfigDict(extra="ignore")
     news_api_key: Optional[str] = None
@@ -310,6 +317,7 @@ class Settings(BaseModel):
     # These are reusable module configurations that can be assigned to channels
     # Default includes offline modules for out-of-box experience
     modules: Dict[str, ModuleInstance] = Field(default_factory=_default_modules)
+    cups_printer: CupsPrinterConfig = Field(default_factory=CupsPrinterConfig)
 
     # Universal Channel Configuration
     # Key is position (1-8), Value is the configuration for that channel

@@ -1,10 +1,11 @@
 import base64
+import binascii
 import io
 import ipaddress
 import json
 import logging
 import socket
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -27,6 +28,7 @@ INCOMING_WEBHOOK_JSON_MEDIA_TYPE = "application/vnd.pc1.print+json"
 # which rejects larger requests before they reach the app.
 INCOMING_WEBHOOK_MAX_REQUEST_BYTES = 3 * 1024 * 1024
 INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+INCOMING_WEBHOOK_EMBEDDED_IMAGE_MAX_PIXELS = 16 * 1024 * 1024
 INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_REDIRECTS = 3
 MARKDOWN_MEDIA_TYPES = ("text/markdown", "text/x-markdown")
 
@@ -114,6 +116,70 @@ def prepare_image_for_print(
         prepared = background.convert("RGB")
     prepared.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
     return prepared
+
+
+def load_embedded_image_data_uri(
+    data_uri: str,
+    *,
+    max_height: int = INCOMING_WEBHOOK_DEFAULT_MAX_HEIGHT_DOTS,
+) -> Image.Image:
+    header, separator, encoded = str(data_uri or "").partition(",")
+    image_types = {
+        "data:image/jpeg;base64": "image/jpeg",
+        "data:image/png;base64": "image/png",
+    }
+    content_type = image_types.get(header.lower())
+    if not separator or not content_type:
+        raise ValueError("Only embedded PNG and JPEG data images are supported.")
+
+    max_bytes = INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_BYTES
+    max_encoded_length = ((max_bytes + 2) // 3) * 4
+    if len(encoded) > max_encoded_length:
+        raise ValueError(
+            f"Embedded image is too large. Max {_format_size_limit_mb(max_bytes)}."
+        )
+    try:
+        image_bytes = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("Embedded image data is not valid base64.") from exc
+    return load_image_bytes_for_print(
+        image_bytes,
+        content_type,
+        max_height=max_height,
+    )
+
+
+def load_image_bytes_for_print(
+    image_bytes: bytes,
+    content_type: str,
+    *,
+    max_height: int = INCOMING_WEBHOOK_DEFAULT_MAX_HEIGHT_DOTS,
+) -> Image.Image:
+    image_types = {
+        "image/jpeg": "JPEG",
+        "image/png": "PNG",
+    }
+    image_format = image_types.get(normalize_content_type(content_type))
+    if not image_format:
+        raise ValueError("Only PNG and JPEG images are supported.")
+
+    max_bytes = INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_BYTES
+    if len(image_bytes) > max_bytes:
+        raise ValueError(
+            f"Image is too large. Max {_format_size_limit_mb(max_bytes)}."
+        )
+
+    _validate_raster_image_bytes(image_bytes)
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            if image.format != image_format:
+                raise ValueError("Image format does not match its content type.")
+            if image.width * image.height > INCOMING_WEBHOOK_EMBEDDED_IMAGE_MAX_PIXELS:
+                raise ValueError("Image dimensions are too large to print.")
+            image.load()
+            return prepare_image_for_print(image, max_height=max_height)
+    except OSError as exc:
+        raise ValueError("Image could not be decoded.") from exc
 
 
 def _validate_raster_image_bytes(image_bytes: bytes) -> None:
@@ -335,16 +401,27 @@ def _print_image_bytes(
         print_notice(printer, "Couldn't open the picture.", "Send a PNG or JPEG.", icon="image-broken")
 
 
-def _print_markdown(printer: PrinterDriver, text: str, config: PrintWebhookConfig) -> None:
-    def load_image(url: str):
-        image_bytes = fetch_remote_image_bytes(validate_remote_image_url(url))
-        with Image.open(io.BytesIO(image_bytes)) as image:
-            return prepare_image_for_print(image, max_height=config.max_image_height_dots)
+def _print_markdown(
+    printer: PrinterDriver,
+    text: str,
+    config: PrintWebhookConfig,
+    image_loader: Optional[Callable[[str], object]] = None,
+) -> None:
+    if image_loader is None:
+        def load_remote_image(url: str):
+            image_bytes = fetch_remote_image_bytes(validate_remote_image_url(url))
+            with Image.open(io.BytesIO(image_bytes)) as image:
+                return prepare_image_for_print(
+                    image,
+                    max_height=config.max_image_height_dots,
+                )
+
+        image_loader = load_remote_image
 
     receipt_markdown.print_markdown(
         printer,
         text,
-        load_image=load_image if config.accept_images else None,
+        load_image=image_loader if config.accept_images else None,
     )
 
 
@@ -353,6 +430,8 @@ def print_parsed_job(
     job: Dict[str, Any],
     config: PrintWebhookConfig,
     module_name: str,
+    *,
+    markdown_image_loader: Optional[Callable[[str], object]] = None,
 ) -> None:
     """Print a job: the module's top, the job's own title as a headline, the content,
     then any sender details. A JSON job with ``"title": null`` prints the content alone."""
@@ -368,7 +447,12 @@ def print_parsed_job(
             receipt.print_caption(printer, subtitle)
             receipt.space(printer, 6)
 
-    _print_job_content(printer, job, config)
+    _print_job_content(
+        printer,
+        job,
+        config,
+        markdown_image_loader=markdown_image_loader,
+    )
 
     details = [line for line in job.get("metadata_lines") or [] if line]
     if show_top and details:
@@ -377,13 +461,24 @@ def print_parsed_job(
             receipt.print_caption(printer, line)
 
 
-def _print_job_content(printer: PrinterDriver, job: Dict[str, Any], config: PrintWebhookConfig) -> None:
+def _print_job_content(
+    printer: PrinterDriver,
+    job: Dict[str, Any],
+    config: PrintWebhookConfig,
+    *,
+    markdown_image_loader: Optional[Callable[[str], object]] = None,
+) -> None:
     if job["job_type"] == "text":
         printer.print_body(job.get("text") or "")
         return
 
     if job["job_type"] == "markdown":
-        _print_markdown(printer, job.get("text") or "", config)
+        _print_markdown(
+            printer,
+            job.get("text") or "",
+            config,
+            image_loader=markdown_image_loader,
+        )
         return
 
     if job["job_type"] == "image":
@@ -405,7 +500,12 @@ def _print_job_content(printer: PrinterDriver, job: Dict[str, Any], config: Prin
         if item_type == "text":
             printer.print_body(item.get("text") or "")
         elif item_type == "markdown":
-            _print_markdown(printer, item.get("text") or "", config)
+            _print_markdown(
+                printer,
+                item.get("text") or "",
+                config,
+                image_loader=markdown_image_loader,
+            )
         elif item_type == "image_url":
             try:
                 _print_image_bytes(

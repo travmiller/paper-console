@@ -15,6 +15,22 @@ This script will:
 
 Pi-only GPIO dependencies are installed via `requirements-pi.txt` and are not part of the local test workflow.
 
+The CUPS filter uses PyMuPDF for PDF text extraction, embedded-image
+conversion, page counting, and scanned-page OCR. OCR uses the system
+Tesseract installation; `cupsfilter` remains responsible for converting
+driverless raster jobs to PDF. PyMuPDF is installed from `requirements-dev.txt`
+for tests and `requirements-pi.txt` on Pi devices.
+
+Render the recipe fixture through the receipt printer renderer:
+
+```bash
+./.venv/bin/python -m pytest testing/test_pymupdf.py -q
+```
+
+This tests conversion of the sample PDF through the production CUPS conversion
+and receipt-rendering paths, then writes
+`testing/artifacts/debug/chocolate_chip_recipe_pymupdf.jpg`.
+
 Generate console dot-map previews (useful for printer layout debugging):
 
 ```bash

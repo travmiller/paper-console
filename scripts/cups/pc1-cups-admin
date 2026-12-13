@@ -1,0 +1,241 @@
+#!/bin/bash
+set -euo pipefail
+
+if [ "$EUID" -ne 0 ]; then
+    echo "This helper must run as root." >&2
+    exit 1
+fi
+
+if [ "$#" -ne 0 ]; then
+    echo "This helper does not accept arguments." >&2
+    exit 1
+fi
+
+AVAHI_SERVICE_FILE=/etc/avahi/services/paper-console.service
+AVAHI_SERVICE_TEMP="${AVAHI_SERVICE_FILE}.tmp"
+CUPS_SOCKET_DROPIN_DIR=/etc/systemd/system/cups.socket.d
+CUPS_SOCKET_DROPIN="$CUPS_SOCKET_DROPIN_DIR/10-paper-console-ipp.conf"
+CUPS_SOCKET_DROPIN_TEMP="${CUPS_SOCKET_DROPIN}.tmp"
+CUPS_SOCKET_CONFIG_CHANGED=0
+
+install_cups_network_listener() {
+    if ! systemctl list-unit-files cups.socket --no-legend | grep -q '^cups.socket'; then
+        return
+    fi
+
+    install -d -o root -g root -m 0755 "$CUPS_SOCKET_DROPIN_DIR"
+    cat > "$CUPS_SOCKET_DROPIN_TEMP" <<EOL
+[Socket]
+ListenStream=631
+EOL
+    chown root:root "$CUPS_SOCKET_DROPIN_TEMP"
+    chmod 0644 "$CUPS_SOCKET_DROPIN_TEMP"
+    if ! cmp -s "$CUPS_SOCKET_DROPIN_TEMP" "$CUPS_SOCKET_DROPIN"; then
+        mv "$CUPS_SOCKET_DROPIN_TEMP" "$CUPS_SOCKET_DROPIN"
+        CUPS_SOCKET_CONFIG_CHANGED=1
+        systemctl daemon-reload
+    else
+        rm -f "$CUPS_SOCKET_DROPIN_TEMP"
+    fi
+
+    systemctl enable --now cups.socket
+    if [ "$CUPS_SOCKET_CONFIG_CHANGED" -eq 1 ]; then
+        systemctl restart cups.socket
+    fi
+}
+
+remove_cups_network_listener() {
+    rm -f "$CUPS_SOCKET_DROPIN_TEMP"
+    if [ -f "$CUPS_SOCKET_DROPIN" ]; then
+        rm -f "$CUPS_SOCKET_DROPIN"
+        systemctl daemon-reload
+    fi
+}
+
+install_plain_ipp_service() {
+    local printer_uuid
+    printer_uuid=$(python3 - <<'PY'
+from pathlib import Path
+import re
+import time
+import uuid
+
+printers_path = Path("/etc/cups/printers.conf")
+deadline = time.monotonic() + 5
+printer = None
+while time.monotonic() < deadline:
+    try:
+        contents = printers_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        contents = ""
+    printer = re.search(
+        r"(?ms)^<Printer PaperConsole>\s*(.*?)^</Printer>\s*$",
+        contents,
+    )
+    if printer:
+        break
+    time.sleep(0.1)
+if not printer:
+    raise SystemExit("Paper Console queue is missing from CUPS configuration.")
+match = re.search(
+    r"(?m)^\s*UUID\s+urn:uuid:([0-9a-f-]+)\s*$",
+    printer.group(1),
+)
+if not match:
+    raise SystemExit("Paper Console queue has no CUPS UUID.")
+try:
+    print(str(uuid.UUID(match.group(1))))
+except ValueError as exc:
+    raise SystemExit(f"Invalid Paper Console CUPS UUID: {exc}")
+PY
+)
+    install -d -o root -g root -m 0755 /etc/avahi/services
+    cat > "$AVAHI_SERVICE_TEMP" <<EOL
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">PaperConsole @ %h</name>
+  <service>
+    <type>_ipp._tcp</type>
+    <subtype>_universal._sub._ipp._tcp</subtype>
+    <port>631</port>
+    <txt-record>txtvers=1</txt-record>
+    <txt-record>qtotal=1</txt-record>
+    <txt-record>rp=printers/PaperConsole</txt-record>
+    <txt-record>ty=Paper Console (Markdown reflow)</txt-record>
+    <txt-record>product=(Paper Console)</txt-record>
+    <txt-record>priority=0</txt-record>
+    <txt-record>pdl=application/pdf,image/urf</txt-record>
+    <txt-record>UUID=$printer_uuid</txt-record>
+    <txt-record>URF=V1.4,CP1,W8,PQ4,RS300,FN3</txt-record>
+    <txt-record>printer-type=0x1006</txt-record>
+    <txt-record>Color=F</txt-record>
+  </service>
+</service-group>
+EOL
+    chown root:root "$AVAHI_SERVICE_TEMP"
+    chmod 0644 "$AVAHI_SERVICE_TEMP"
+    if ! cmp -s "$AVAHI_SERVICE_TEMP" "$AVAHI_SERVICE_FILE"; then
+        mv "$AVAHI_SERVICE_TEMP" "$AVAHI_SERVICE_FILE"
+        systemctl restart avahi-daemon.service
+    else
+        rm -f "$AVAHI_SERVICE_TEMP"
+    fi
+}
+
+remove_plain_ipp_service() {
+    if [ -f "$AVAHI_SERVICE_FILE" ]; then
+        rm -f "$AVAHI_SERVICE_FILE"
+        systemctl restart avahi-daemon.service
+    fi
+    rm -f "$AVAHI_SERVICE_TEMP"
+}
+
+enabled_cups_settings_present() {
+    local config=/etc/cups/cupsd.conf
+    grep -Eq '^[[:space:]]*Port[[:space:]]+631([[:space:]]|$)' "$config" &&
+        grep -Eq '^[[:space:]]*Browsing[[:space:]]+On([[:space:]]|$)' "$config" &&
+        grep -Eq '^[[:space:]]*BrowseLocalProtocols[[:space:]]+none([[:space:]]|$)' "$config"
+}
+
+disabled_cups_settings_present() {
+    local config=/etc/cups/cupsd.conf
+    ! grep -Eq '^[[:space:]]*Port[[:space:]]+631([[:space:]]|$)' "$config" &&
+        grep -Eq '^[[:space:]]*Browsing[[:space:]]+Off([[:space:]]|$)' "$config" &&
+        grep -Eq '^[[:space:]]*BrowseLocalProtocols[[:space:]]+dnssd([[:space:]]|$)' "$config"
+}
+
+STATE=$(python3 - <<'PY'
+import grp
+import json
+import os
+from pathlib import Path
+
+project_root_path = Path("/etc/cups/pc1-project-root")
+try:
+    project_root = Path(project_root_path.read_text(encoding="utf-8").strip())
+    if not project_root.is_absolute():
+        raise ValueError("project_root must be absolute")
+    app_config = json.loads(
+        (project_root / "config.json").read_text(encoding="utf-8")
+    )
+    if not isinstance(app_config, dict):
+        raise ValueError("settings must be an object")
+    cups_config = app_config.get(
+        "cups_printer",
+        {"enabled": False, "max_pdf_pages": 5},
+    )
+    if not isinstance(cups_config, dict):
+        raise ValueError("cups_printer must be an object")
+    enabled = cups_config.get("enabled", False)
+    max_pages = cups_config.get("max_pdf_pages", 5)
+    if not isinstance(enabled, bool):
+        raise ValueError("enabled must be a boolean")
+    if (
+        isinstance(max_pages, bool)
+        or not isinstance(max_pages, int)
+        or not 1 <= max_pages <= 10
+    ):
+        raise ValueError("max_pdf_pages must be between 1 and 10")
+except (KeyError, OSError, TypeError, ValueError, json.JSONDecodeError) as exc:
+    raise SystemExit(f"Could not read valid computer-printing settings: {exc}")
+
+settings_path = Path("/etc/cups/pc1-settings.json")
+temporary_path = settings_path.with_suffix(".json.tmp")
+temporary_path.write_text(
+    json.dumps({"max_pdf_pages": max_pages}) + "\n",
+    encoding="utf-8",
+)
+os.chown(temporary_path, 0, grp.getgrnam("lp").gr_gid)
+os.chmod(temporary_path, 0o640)
+os.replace(temporary_path, settings_path)
+print("enabled" if enabled else "disabled")
+PY
+)
+
+if [ "$STATE" = "enabled" ]; then
+    install_cups_network_listener
+    systemctl enable --now avahi-daemon.service
+    systemctl enable --now cups.service
+    if [ "$CUPS_SOCKET_CONFIG_CHANGED" -eq 1 ]; then
+        systemctl restart cups.service
+    fi
+    if ! enabled_cups_settings_present; then
+        if ! cupsctl --share-printers --remote-any BrowseLocalProtocols=none &&
+            ! enabled_cups_settings_present; then
+            echo "Could not apply the required CUPS sharing settings." >&2
+            exit 1
+        fi
+        systemctl restart cups.service
+    fi
+    if ! ss -H -ltn "sport = :631" | grep -q .; then
+        echo "CUPS is enabled but is not listening on TCP port 631." >&2
+        exit 1
+    fi
+    lpadmin \
+        -p PaperConsole \
+        -E \
+        -v pc1://localhost \
+        -P /etc/cups/paper-console.ppd \
+        -o printer-is-shared=true
+    install_plain_ipp_service
+    echo enabled
+    exit 0
+fi
+
+systemctl start cups.service
+if ! disabled_cups_settings_present; then
+    if ! cupsctl --no-share-printers --no-remote-any BrowseLocalProtocols=dnssd &&
+        ! disabled_cups_settings_present; then
+        echo "Could not disable the CUPS sharing settings." >&2
+        exit 1
+    fi
+    systemctl restart cups.service
+fi
+remove_plain_ipp_service
+remove_cups_network_listener
+if systemctl list-unit-files cups.socket --no-legend | grep -q '^cups.socket'; then
+    systemctl disable --now cups.socket
+fi
+systemctl disable --now cups.service
+echo disabled
