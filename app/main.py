@@ -90,6 +90,7 @@ from app.config import (
     WebhookConfig,
     TextConfig,
     CalendarConfig,
+    CupsPrinterConfig,
     EmailConfig,
     ModuleInstance,
     ChannelModuleAssignment,
@@ -119,9 +120,10 @@ from app.module_registry import (
 )
 
 # Legacy imports for modules with special handling (can be removed after full migration)
-from app.modules import email_client, webhook, text, calendar, weather
+from app.modules import email_client, webhook, text, calendar, weather, print_webhook
 import app.agent_guide as agent_guide_module
 import app.print_webhook_service as print_webhook_service
+import app.cups_printing as cups_printing
 
 from app.routers import wifi
 import app.device_password as device_password
@@ -1363,6 +1365,16 @@ async def lifespan(app: FastAPI):
     # Capture the running loop
     global_loop = asyncio.get_running_loop()
 
+    if cups_printing.ensure_token(settings.cups_printer):
+        await asyncio.to_thread(save_config, settings.model_copy(deep=True))
+
+    if settings.cups_printer.enabled or (
+        platform.system() == "Linux"
+        and os.path.isfile(cups_printing.CUPS_ADMIN_HELPER)
+    ):
+        cups_printing.mark_reconciliation_pending(settings.cups_printer)
+        asyncio.create_task(asyncio.to_thread(cups_printing.reconcile))
+
     admin_auth = get_admin_auth_status()
     logger.info("Settings auth mode: %s", admin_auth["auth_mode"])
 
@@ -1516,6 +1528,145 @@ async def read_root():
 async def get_printer_status():
     """Return advisory job readiness, not physical health or a job reservation."""
     return _read_printer_status()
+
+
+@app.get("/api/cups/status", dependencies=[Depends(require_admin_access)])
+async def get_cups_printer_status():
+    return {
+        "enabled": settings.cups_printer.enabled,
+        **cups_printing.get_status(),
+    }
+
+
+_CUPS_PRINT_WAIT_SECONDS = 50.0
+_cups_print_wait_tasks = set()
+
+
+async def _run_cups_print_job(markdown: str) -> dict:
+    try:
+        result = await asyncio.to_thread(
+            cups_printing.print_markdown_job,
+            printer,
+            markdown,
+            settings.max_print_lines,
+        )
+    except PrinterPaperOutError as exc:
+        logger.warning("Computer print job stopped because the printer is out of paper")
+        result = {"status": "paper_out", "partial": exc.bytes_written > 0}
+    except Exception as exc:
+        logger.exception("Computer print job failed")
+        result = {"status": "error", "detail": str(exc) or type(exc).__name__}
+    finally:
+        clear_print_reservation(clear_hold=False)
+    if not isinstance(result, dict):
+        result = {"status": "error", "detail": "Unexpected print result"}
+    return result
+
+
+async def _run_cups_image_print_job(image_bytes: bytes, content_type: str) -> dict:
+    try:
+        result = await asyncio.to_thread(
+            cups_printing.print_image_job,
+            printer,
+            image_bytes,
+            content_type,
+            settings.max_print_lines,
+        )
+    except PrinterPaperOutError as exc:
+        logger.warning("Computer image print stopped because the printer is out of paper")
+        result = {"status": "paper_out", "partial": exc.bytes_written > 0}
+    except ValueError as exc:
+        logger.warning("Computer image print rejected: %s", exc)
+        result = {"status": "invalid_image", "detail": str(exc)}
+    except Exception as exc:
+        logger.exception("Computer image print failed")
+        result = {"status": "error", "detail": str(exc) or type(exc).__name__}
+    finally:
+        clear_print_reservation(clear_hold=False)
+    if not isinstance(result, dict):
+        result = {"status": "error", "detail": "Unexpected print result"}
+    return result
+
+
+@app.post("/api/printer/cups")
+async def receive_cups_print(request: Request):
+    """Receive a CUPS Markdown document or raw image and print it as a receipt."""
+    cups_config = settings.cups_printer
+    auth_header = (request.headers.get("authorization") or "").strip()
+    bearer_token = (
+        auth_header[7:].strip()
+        if auth_header.lower().startswith("bearer ")
+        else ""
+    )
+    if not cups_config.enabled or not cups_config.token:
+        raise HTTPException(status_code=503, detail="Computer printing is disabled")
+    if not hmac.compare_digest(bearer_token, cups_config.token):
+        raise HTTPException(status_code=401, detail="Invalid CUPS printer token")
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if content_type == "text/markdown":
+        body = await print_webhook_service.read_limited_request_body(
+            request,
+            max_bytes=2 * 1024 * 1024,
+        )
+        try:
+            markdown = body.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="Print job must be UTF-8 Markdown",
+            ) from exc
+        job_payload: str | tuple[bytes, str] = markdown
+    elif content_type in ("image/png", "image/jpeg"):
+        image_bytes = await print_webhook_service.read_limited_request_body(
+            request,
+            max_bytes=print_webhook.INCOMING_WEBHOOK_REMOTE_IMAGE_MAX_BYTES,
+        )
+        job_payload = (image_bytes, content_type)
+    else:
+        raise HTTPException(
+            status_code=415,
+            detail="Expected Markdown, PNG, or JPEG print data",
+        )
+
+    if getattr(printer, "paper_out", False) is True:
+        raise HTTPException(status_code=503, detail="Printer is out of paper")
+    if not try_begin_print_job(debounce=False):
+        raise HTTPException(status_code=423, detail="Printer is already busy")
+
+    if isinstance(job_payload, str):
+        print_task = asyncio.create_task(_run_cups_print_job(job_payload))
+    else:
+        image_bytes, image_content_type = job_payload
+        print_task = asyncio.create_task(
+            _run_cups_image_print_job(image_bytes, image_content_type)
+        )
+    _cups_print_wait_tasks.add(print_task)
+    print_task.add_done_callback(_cups_print_wait_tasks.discard)
+    try:
+        result = await asyncio.wait_for(
+            asyncio.shield(print_task),
+            timeout=_CUPS_PRINT_WAIT_SECONDS,
+        )
+    except asyncio.TimeoutError:
+        return JSONResponse(
+            {
+                "status": "printing",
+                "detail": "Still printing; check /api/printer/status",
+            },
+            status_code=202,
+        )
+
+    status_codes = {
+        "printed": 200,
+        "cancelled": 409,
+        "paper_out": 503,
+        "invalid_image": 400,
+        "error": 500,
+    }
+    return JSONResponse(
+        result,
+        status_code=status_codes.get(result.get("status"), 500),
+    )
 
 
 class AuthLoginRequest(BaseModel):
@@ -1718,6 +1869,17 @@ def _install_settings(new_settings: Settings) -> Settings:
     return new_settings
 
 
+def _schedule_cups_printer_reconciliation(
+    background_tasks: BackgroundTasks,
+    previous: CupsPrinterConfig,
+    current: CupsPrinterConfig,
+) -> None:
+    if previous == current or (not previous.enabled and not current.enabled):
+        return
+    cups_printing.mark_reconciliation_pending(current)
+    background_tasks.add_task(cups_printing.reconcile)
+
+
 @app.post("/api/settings", dependencies=[Depends(require_admin_access)])
 @settings_transaction
 async def update_settings(new_settings: Settings, background_tasks: BackgroundTasks):
@@ -1797,13 +1959,20 @@ def _apply_settings(new_settings: Settings, background_tasks: BackgroundTasks) -
     """Make ``new_settings`` live, queue the save, and sync the system timezone."""
     previous_timezone = getattr(settings, "timezone", None)
     timezone_changed = new_settings.timezone != previous_timezone
+    previous_cups_printer = settings.cups_printer.model_copy(deep=True)
+    cups_printing.ensure_token(new_settings.cups_printer)
 
     # Update in-memory - create new settings object
     _install_settings(new_settings)
 
     validation_warnings = _collect_settings_validation_warnings(settings)
 
-    # Save to disk
+    # The settings transaction persists the change before returning.
+    _schedule_cups_printer_reconciliation(
+        background_tasks,
+        previous_cups_printer,
+        settings.cups_printer,
+    )
 
     # Reconnect/disconnect Slack workspaces if Slack modules changed.
     background_tasks.add_task(slack_manager.reconcile)
@@ -1878,9 +2047,16 @@ async def import_settings(
 
     previous_timezone = getattr(settings, "timezone", None)
     timezone_changed = imported_settings.timezone != previous_timezone
+    previous_cups_printer = settings.cups_printer.model_copy(deep=True)
+    cups_printing.ensure_token(imported_settings.cups_printer)
 
     _install_settings(imported_settings)
     validation_warnings = _collect_settings_validation_warnings(settings)
+    _schedule_cups_printer_reconciliation(
+        background_tasks,
+        previous_cups_printer,
+        settings.cups_printer,
+    )
     background_tasks.add_task(slack_manager.reconcile)
 
     response = {
@@ -1908,25 +2084,45 @@ async def reset_settings(background_tasks: BackgroundTasks):
     global settings
 
     # Create fresh settings instance (uses defaults from config.py)
+    previous_cups_printer = settings.cups_printer.model_copy(deep=True)
     _install_settings(Settings())
 
-    # Save to disk (overwriting existing config.json)
+    # The settings transaction persists the reset before returning.
+    _schedule_cups_printer_reconciliation(
+        background_tasks,
+        previous_cups_printer,
+        settings.cups_printer,
+    )
     background_tasks.add_task(slack_manager.reconcile)
 
     return {"message": "Settings reset to defaults", "config": settings}
 
 
 @app.post("/api/settings/reload", dependencies=[Depends(require_admin_access)])
-async def reload_settings():
+async def reload_settings(background_tasks: BackgroundTasks):
     """Reloads settings from config.json on disk."""
     global settings
     import app.config as config_module
 
     async with config_lock:  # never read the file halfway through a save
+        previous_settings = settings.model_copy(deep=True)
         new_settings = await asyncio.to_thread(load_config)
+        previous_cups_printer = settings.cups_printer.model_copy(deep=True)
+        cups_printing.ensure_token(new_settings.cups_printer)
         _install_settings(new_settings)
+        if previous_cups_printer != settings.cups_printer:
+            try:
+                await asyncio.to_thread(save_config, settings.model_copy(deep=True))
+            except Exception:
+                _install_settings(previous_settings)
+                raise
 
     asyncio.create_task(slack_manager.reconcile())
+    _schedule_cups_printer_reconciliation(
+        background_tasks,
+        previous_cups_printer,
+        settings.cups_printer,
+    )
 
     return {"message": "Settings reloaded from disk", "config": settings}
 

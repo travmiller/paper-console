@@ -198,6 +198,8 @@ Configuration is handled entirely via the **Web UI** at `http://pc-1.local` (or 
 ### Global Settings
 * **Location:** City name, Latitude, Longitude, Timezone (with search functionality)
 * **Time Format:** 12-hour (AM/PM) or 24-hour format
+* **Network Printing:** Enable a device-managed CUPS/IPP printer and set its PDF page limit
+* **Network Printing:** Enable a device-managed CUPS/IPP printer and set its PDF page limit
 
 ### Channel System
 * **8 Channel Positions:** Each position (1-8) represents a slot on the rotary dial
@@ -297,6 +299,14 @@ For non-git production units, build versioned release artifacts with:
 
 Devices can opt into beta OTA builds from **General Settings → Updates → Beta Releases**.
 See `scripts/RELEASE.md` for the current stable and beta release paths, including the tag-driven GitHub publish workflow, the recommended `main` and `beta` branch lanes, and hotfix guidance for stable OTA releases.
+
+### Printing from a computer/phone over the network
+
+Enable **Network Printing** in Settings. PC-1 provisions and manages its own shared **Paper Console** network printer; the CUPS server, document conversion, and printing all run on the device. Add the discovered printer from your computer's built-in printer settings. No Print Endpoint module or computer-side installation is required.
+
+PC-1 devices provisioned before this feature need a one-time administrator update to install the root-owned CUPS helper and its restricted sudo permission. For existing CUPS installations, rerun `sudo scripts/setup_pi.sh` from the project root after updating.
+
+CUPS advertises the printer over plain IPP so clients do not need to trust a device certificate. Print jobs are unencrypted in transit, and the shared queue does not require user authentication. Only enable this on a trusted network; do not forward port 631 to the public internet.
 
 ---
 

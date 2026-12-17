@@ -58,7 +58,10 @@ echo "Serial port configured for printer use."
 # 3. Install dependencies
 echo "Installing dependencies..."
 apt-get update
-apt-get install -y nginx avahi-daemon python3-venv python3-pip network-manager dnsmasq-base rfkill dnsutils
+apt-get install -y \
+    nginx avahi-daemon python3-venv python3-pip network-manager \
+    dnsmasq-base rfkill dnsutils cups cups-client cups-filters \
+    tesseract-ocr acl
 
 # Configure journald to stay bounded and SD-card friendly
 echo "Configuring systemd journal limits for SD-card longevity..."
@@ -239,6 +242,30 @@ else
     echo "Warning: requirements.txt not found!"
 fi
 
+echo "Provisioning optional computer printing support..."
+SERVER_BIN=$(awk '$1 == "ServerBin" { print $2 }' /etc/cups/cups-files.conf)
+SERVER_BIN=${SERVER_BIN:-/usr/lib/cups}
+USER_HOME=$(getent passwd "$USER_NAME" | cut -d: -f6)
+if [ -n "$USER_HOME" ]; then
+    case "$PROJECT_DIR/" in
+        "$USER_HOME/"*)
+            setfacl -m u:lp:--x "$USER_HOME"
+            ;;
+    esac
+fi
+install -o root -g root -m 0700 \
+    "$PROJECT_DIR/scripts/cups/pc1_cups.py" \
+    "$SERVER_BIN/backend/pc1"
+install -o root -g root -m 0755 \
+    "$PROJECT_DIR/scripts/cups/pc1-pdf-to-markdown" \
+    "$SERVER_BIN/filter/pc1-pdf-to-markdown"
+install -o root -g root -m 0644 \
+    "$PROJECT_DIR/scripts/cups/paper-console.ppd" \
+    /etc/cups/paper-console.ppd
+install -o root -g root -m 0750 \
+    "$PROJECT_DIR/scripts/cups/pc1-cups-admin" \
+    /usr/local/sbin/pc1-cups-admin
+
 # Check for venv (now guaranteed to exist)
 PYTHON_EXEC="python3"
 if [ -d "$VENV_DIR" ]; then
@@ -258,6 +285,11 @@ chown root:"$USER_NAME" "$DEVICE_CONFIG_DIR"
 # Keep the directory group-writable so the app service user can recreate the
 # managed password file after image scrubbing or first-boot recovery.
 chmod 0770 "$DEVICE_CONFIG_DIR"
+
+printf '%s\n' "$PROJECT_DIR" > /etc/cups/pc1-project-root.tmp
+chown root:root /etc/cups/pc1-project-root.tmp
+chmod 0644 /etc/cups/pc1-project-root.tmp
+mv /etc/cups/pc1-project-root.tmp /etc/cups/pc1-project-root
 
 if [ -f "$DEVICE_PASSWORD_FILE" ]; then
     DEVICE_PASSWORD=$(tr -d '\r\n' < "$DEVICE_PASSWORD_FILE")
@@ -323,8 +355,15 @@ $USER_NAME ALL=(ALL) NOPASSWD: /usr/bin/systemctl disable ssh
 $USER_NAME ALL=(ALL) NOPASSWD: /usr/bin/systemctl start ssh
 $USER_NAME ALL=(ALL) NOPASSWD: /usr/bin/systemctl stop ssh
 $USER_NAME ALL=(ALL) NOPASSWD: /usr/bin/raspi-config nonint do_ssh *
+$USER_NAME ALL=(root) NOPASSWD: /usr/local/sbin/pc1-cups-admin
 EOL
 chmod 0440 /etc/sudoers.d/pc-1-wifi
+
+cat > /etc/sudoers.d/pc1-cups-admin <<EOL
+$USER_NAME ALL=(root) NOPASSWD: /usr/local/sbin/pc1-cups-admin ""
+EOL
+chmod 0440 /etc/sudoers.d/pc1-cups-admin
+visudo -cf /etc/sudoers
 
 # Remove any user service if it exists (switching back to system service)
 echo "Checking for old user service to remove..."

@@ -45,6 +45,16 @@ const GeneralSettings = ({
       ? 'Password changes will be available after managed device credential storage is provisioned on this unit.'
       : 'Device Password changes are only available on managed PC-1 builds.';
 
+  const [cupsPrinterStatus, setCupsPrinterStatus] = useState(null);
+  const cupsPrinterConfig = settings?.cups_printer || {};
+  const cupsPrinterStatusLabel = {
+    ready: 'Ready',
+    disabled: 'Disabled',
+    configuring: 'Setting up',
+    disabling: 'Disabling',
+    error: 'Error',
+  }[cupsPrinterStatus?.state] || (cupsPrinterStatus ? 'Unknown' : 'Checking');
+
   // SSH management state
   const [sshStatus, setSshStatus] = useState(null);
   const [sshLoading, setSshLoading] = useState(false);
@@ -144,6 +154,31 @@ const GeneralSettings = ({
     };
 
     fetchDevicePasswordStatus();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const fetchCupsPrinterStatus = async () => {
+      try {
+        const response = await adminAuthFetch('/api/cups/status');
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data?.detail || data?.message || 'Could not load computer-printing status');
+        }
+        if (active) setCupsPrinterStatus(data);
+      } catch (err) {
+        if (active) {
+          setCupsPrinterStatus({ state: 'error', message: err.message });
+        }
+      }
+    };
+
+    fetchCupsPrinterStatus();
+    const interval = setInterval(fetchCupsPrinterStatus, 3000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   // Fetch current version on mount
@@ -1193,6 +1228,61 @@ const GeneralSettings = ({
             <p className='text-xs text-gray-600 mt-1 '>
               Maximum lines per print job to prevent endless prints. Set to 0 for no limit (default: 200)
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Network Printing */}
+      <div className='rounded-xl p-[4px] shadow-lg' style={{ background: inkGradients[4] }}>
+        <div className='bg-bg-card rounded-lg p-4 flex flex-col'>
+          <h3 className='font-bold text-black text-lg tracking-tight mb-3'>Network Printing</h3>
+          <p className='text-sm text-gray-600 mb-4'>
+            Share Paper Console as a network printer. Documents are converted on PC-1; no software is needed on your computer.
+          </p>
+
+          <div className='mb-4' aria-live='polite'>
+            <p className='text-sm text-gray-700'>
+              <span className='font-bold text-black'>Print driver status:</span>{' '}
+              {cupsPrinterStatusLabel}
+            </p>
+            <p className='text-xs text-gray-600 mt-1'>
+              {cupsPrinterStatus?.message || 'Checking CUPS configuration...'}
+            </p>
+          </div>
+
+          <div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
+            <span className='text-sm text-black font-bold'>Network printer</span>
+            <button
+              type='button'
+              className={`rounded-full border-2 border-black px-4 py-2 text-sm font-bold transition ${
+                cupsPrinterConfig.enabled ? 'active-inverted' : 'bg-white text-black hover:bg-gray-100'
+              }`}
+              onClick={() => saveGlobalSettings({
+                cups_printer: {
+                  ...cupsPrinterConfig,
+                  enabled: !cupsPrinterConfig.enabled,
+                },
+              })}>
+              {cupsPrinterConfig.enabled ? 'Disable network printer' : 'Enable network printer'}
+            </button>
+          </div>
+
+          <div className='mb-4'>
+            <label className={labelClass} htmlFor='cups-pdf-page-limit'>Maximum PDF pages per job</label>
+            <select
+              id='cups-pdf-page-limit'
+              value={cupsPrinterConfig.max_pdf_pages || 5}
+              onChange={(e) => saveGlobalSettings({
+                cups_printer: {
+                  ...cupsPrinterConfig,
+                  max_pdf_pages: Number(e.target.value),
+                },
+              })}
+              className={inputClass}>
+              {Array.from({ length: 10 }, (_, index) => index + 1).map((pageCount) => (
+                <option key={pageCount} value={pageCount}>{pageCount} pages</option>
+              ))}
+            </select>
           </div>
         </div>
       </div>
